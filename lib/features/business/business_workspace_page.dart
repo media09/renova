@@ -172,7 +172,73 @@ class _CreateRecordDialogState extends State<_CreateRecordDialog>{
  final _form=GlobalKey<FormState>();final Map<String,TextEditingController> _controllers={};
  @override void initState(){super.initState();for(final f in widget.module.fields){_controllers[f.key]=TextEditingController(text:f.defaultValue);}}
  @override void dispose(){for(final c in _controllers.values){c.dispose();}super.dispose();}
- @override Widget build(BuildContext context)=>AlertDialog(title:Text('Ajouter : '+widget.module.title),content:ConstrainedBox(constraints:const BoxConstraints(maxWidth:440,maxHeight:520),child:SingleChildScrollView(child:Form(key:_form,child:Column(mainAxisSize:MainAxisSize.min,children:widget.module.fields.map((f)=>Padding(padding:const EdgeInsets.only(bottom:12),child:TextFormField(controller:_controllers[f.key],keyboardType:f.numeric?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,decoration:InputDecoration(labelText:f.label,border:const OutlineInputBorder()),validator:(v){if(f.required&&(v==null||v.trim().isEmpty))return 'Ce champ est obligatoire.';if(f.numeric&&v!=null&&v.trim().isNotEmpty&&num.tryParse(v.replaceAll(',','.'))==null)return 'Saisissez un montant valide.';return null;}))).toList()))),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annuler')),FilledButton(onPressed:(){if(!_form.currentState!.validate())return;final result=<String,String>{};for(final f in widget.module.fields){final v=_controllers[f.key]!.text.trim();if(v.isNotEmpty)result[f.key]=f.numeric?v.replaceAll(',','.'):v;}Navigator.pop(context,result);},child:const Text('Enregistrer'))]);
+ @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Ajouter : ' + widget.module.title),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440, maxHeight: 520),
+        child: SingleChildScrollView(
+          child: Form(
+            key: _form,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: widget.module.fields.map((field) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: TextFormField(
+                    controller: _controllers[field.key],
+                    keyboardType: field.numeric
+                        ? const TextInputType.numberWithOptions(decimal: true)
+                        : TextInputType.text,
+                    decoration: InputDecoration(
+                      labelText: field.label,
+                      border: const OutlineInputBorder(),
+                    ),
+                    validator: (value) {
+                      if (field.required &&
+                          (value == null || value.trim().isEmpty)) {
+                        return 'Ce champ est obligatoire.';
+                      }
+                      if (field.numeric &&
+                          value != null &&
+                          value.trim().isNotEmpty &&
+                          num.tryParse(value.replaceAll(',', '.')) == null) {
+                        return 'Saisissez un montant valide.';
+                      }
+                      return null;
+                    },
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Annuler'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (!_form.currentState!.validate()) return;
+            final result = <String, String>{};
+            for (final field in widget.module.fields) {
+              final value = _controllers[field.key]!.text.trim();
+              if (value.isNotEmpty) {
+                result[field.key] = field.numeric
+                    ? value.replaceAll(',', '.')
+                    : value;
+              }
+            }
+            Navigator.pop(context, result);
+          },
+          child: const Text('Enregistrer'),
+        ),
+      ],
+    );
+  }
 }
 class _RecordTile extends StatelessWidget{
  const _RecordTile({required this.row,required this.module,this.onTap});final Map<String,dynamic> row;final _BusinessModule module;final VoidCallback? onTap;
