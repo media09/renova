@@ -8,7 +8,7 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 
 ## Vérifications du projet Supabase live
 
-- 49 tables publiques; RLS activé sur les 45.
+- 49 tables publiques; RLS activé sur les 49.
 - 30 migrations enregistrées et déployées.
 - 4 buckets Storage privés.
 - 2 Edge Functions actives avec vérification JWT : création et acceptation d'invitation propriétaire.
@@ -36,7 +36,7 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 - Marché BTP : annonces publiées, recherche, demandes acheteur/vendeur et notifications.
 - Bibliothèque technique : guides, catégories, mots-clés, sources et favoris.
 - Notifications in-app et accusé de lecture.
-- Workflow GitHub Actions Android sur `main`; aucun run ni APK artefact n'a encore été récupéré.
+- Workflow GitHub Actions #182 réussi : analyse, tests et APK release généré; artefact téléchargé et vérifié (56 Mo, signature debug).
 
 ## Tests backend exécutés dans des transactions annulées
 
@@ -57,7 +57,7 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 - Les politiques SELECT permissives multiples ont été consolidées.
 - La suite pgTAP complète n'a pas encore été exécutée (l'extension pgTAP n'est pas installée dans le projet).
 - Validation CI #182 : `flutter analyze`, `flutter test` et `flutter build apk --release` réussis.
-- Aucun APK release n'est encore disponible. Le workflow existe, mais aucun run n'est visible depuis la connexion GitHub utilisée; l'exécution GitHub Actions doit être activée/déclenchée depuis le dépôt.
+- Premier APK de test généré et vérifié : artefact #15649330877, 56 Mo. Build release signé avec la clé debug; signature de production et recette sur appareil restent à faire.
 
 ## Travail restant avant une première version fiable
 
@@ -72,7 +72,7 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 
 ## Prochaine étape vérifiable
 
-1. Activer/déclencher le workflow Android dans GitHub Actions, corriger analyse/tests/build et récupérer l'APK.
-2. Compléter les états financiers et les exports PDF.
-3. Terminer les documents, ressources humaines, marketplace et administration.
-4. Ne déclarer RENOVA terminé qu'après tests de bout en bout et APK installé/vérifié.
+1. Installer l'APK sur plusieurs appareils Android et corriger les retours de recette.
+2. Terminer paie, FCM, hors ligne, modération marketplace, abonnements, analytics et administration.
+3. Compléter les exports PDF, GED avancée, rapprochement/clôture comptable et workflows RH.
+4. Configurer la signature de production, tester Android/iOS/Web et préparer la publication Play Store.
