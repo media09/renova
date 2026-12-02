@@ -8,7 +8,7 @@ class MarketplacePage extends StatefulWidget{
  @override State<MarketplacePage> createState()=>_MarketplacePageState();
 }
 class _MarketplacePageState extends State<MarketplacePage>{
- final _search=TextEditingController();List<Map<String,dynamic>> _listings=[];bool _loading=true,_canManage=false,_busy=false;String _category='all';String? _error;
+ final _search=TextEditingController();List<Map<String,dynamic>> _listings=[],_inquiries=[];bool _loading=true,_canManage=false,_busy=false;int _tab=0;String _category='all';String? _error;
  @override void initState(){super.initState();_load();}
  @override void dispose(){_search.dispose();super.dispose();}
  Future<void> _load() async{
@@ -17,11 +17,17 @@ class _MarketplacePageState extends State<MarketplacePage>{
    final r=await Future.wait([
     widget.client.from('marketplace_listings').select('id,organization_id,title,description,category,price,currency_code,unit,city,country_code,contact_phone,status,created_at').order('created_at',ascending:false).limit(150),
     widget.client.rpc('has_organization_permission',params:{'p_organization_id':widget.organizationId,'p_permission':'marketplace.manage'}),
+    widget.client.from('marketplace_inquiries').select('id,message,status,response_body,created_at,buyer_user_id,listing_id,marketplace_listings(title)').eq('seller_organization_id',widget.organizationId).order('created_at',ascending:false).limit(50),
+    widget.client.from('marketplace_inquiries').select('id,message,status,response_body,created_at,buyer_user_id,listing_id,marketplace_listings(title)').eq('buyer_user_id',widget.client.auth.currentUser!.id).order('created_at',ascending:false).limit(50),
    ]);
    if(!mounted)return;
    setState((){
     _listings=(r[0] as List).map((x)=>Map<String,dynamic>.from(x)).toList();
-    _canManage=r[1]==true;_error=null;
+    _canManage=r[1]==true;
+    final combined=[...(r[2] as List),...(r[3] as List)];
+    final seen=<String>{};
+    _inquiries=combined.map((x)=>Map<String,dynamic>.from(x)).where((x)=>seen.add(x['id'] as String)).toList();
+    _error=null;
    });
   }catch(_){if(mounted)setState(()=>_error='Les annonces du marché BTP ne peuvent pas être chargées.');}
   finally{if(mounted)setState(()=>_loading=false);}
@@ -36,6 +42,12 @@ class _MarketplacePageState extends State<MarketplacePage>{
  floatingActionButton:_canManage?FloatingActionButton.extended(onPressed:_busy?null:_newListing,icon:const Icon(Icons.add),label:const Text('Publier une annonce')):null,
  body:_loading?const Center(child:CircularProgressIndicator()):_error!=null?_Message(_error!,_load):RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.all(18),children:[
   Text('Fournisseurs, matériaux, équipements et services BTP.',style:Theme.of(context).textTheme.bodyLarge),
+  const SizedBox(height:14),SegmentedButton<int>(segments:const [ButtonSegment(value:0,label:Text('Annonces')),ButtonSegment(value:1,label:Text('Mes demandes'))],selected:{_tab},onSelectionChanged:(s)=>setState(()=>_tab=s.first)),
+  if(_tab==1)...[
+   const SizedBox(height:14),
+   if(_inquiries.isEmpty)const _Message('Aucune demande reçue ou envoyée.')
+   else ..._inquiries.map(_inquiryCard),
+  ] else [
   const SizedBox(height:14),TextField(controller:_search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Rechercher une offre, un fournisseur…',border:OutlineInputBorder())),
   const SizedBox(height:10),DropdownButtonFormField<String>(value:_category,decoration:const InputDecoration(labelText:'Catégorie'),items:const [
    DropdownMenuItem(value:'all',child:Text('Toutes les catégories')),
@@ -47,6 +59,7 @@ class _MarketplacePageState extends State<MarketplacePage>{
   const SizedBox(height:16),
   if(_filtered.isEmpty)const _Message('Aucune annonce ne correspond à votre recherche.')
   else ..._filtered.map(_listingCard),
+  ],
  ])));
  Widget _listingCard(Map<String,dynamic> l){
   final own=l['organization_id']==widget.organizationId;final category=switch(l['category']){'materials'=>'Matériaux','equipment'=>'Équipements','services'=>'Services','professionals'=>'Professionnels',_=>'BTP'};
@@ -63,6 +76,24 @@ class _MarketplacePageState extends State<MarketplacePage>{
    if(!own)Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:_busy?null:()=>_inquire(l),icon:const Icon(Icons.mail_outline),label:const Text('Contacter le vendeur'))),
    if(own&&_canManage&&l['status']=='draft')Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:_busy?null:()=>_publish(l),icon:const Icon(Icons.publish_outlined),label:const Text('Publier'))),
   ])));
+ }
+ Widget _inquiryCard(Map<String,dynamic> inquiry){
+  final listing=inquiry['marketplace_listings'] as Map?;
+  final isSeller=inquiry['buyer_user_id']!=widget.client.auth.currentUser!.id;
+  return Card(margin:const EdgeInsets.only(bottom:10),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   Text(listing?['title']?.toString()??'Annonce',style:const TextStyle(fontWeight:FontWeight.w800)),
+   const SizedBox(height:6),Text(inquiry['message'].toString()),
+   if(inquiry['response_body']!=null)...[const Divider(height:20),const Text('Réponse du vendeur',style:TextStyle(fontWeight:FontWeight.w700)),Text(inquiry['response_body'].toString())],
+   if(isSeller&&_canManage&&inquiry['status']=='open')Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:_busy?null:()=>_respond(inquiry),icon:const Icon(Icons.reply_outlined),label:const Text('Répondre'))),
+  ])));
+ }
+ Future<void> _respond(Map<String,dynamic> inquiry) async{
+  final controller=TextEditingController();
+  final response=await showDialog<String>(context:context,builder:(context)=>AlertDialog(title:const Text('Répondre à la demande'),content:TextField(controller:controller,minLines:3,maxLines:5,decoration:const InputDecoration(labelText:'Réponse au client')),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annuler')),FilledButton(onPressed:()=>Navigator.pop(context,controller.text.trim()),child:const Text('Envoyer'))]));
+  controller.dispose();if(response==null||response.trim().length<3)return;setState(()=>_busy=true);
+  try{await widget.client.rpc('respond_marketplace_inquiry',params:{'p_inquiry_id':inquiry['id'],'p_response':response});if(mounted)RenovaFeedback.show(context,message:'Votre réponse a été envoyée au demandeur.',kind:FeedbackKind.success);await _load();}
+  catch(_){if(mounted)RenovaFeedback.show(context,message:'La réponse n’a pas été enregistrée.',kind:FeedbackKind.error);}
+  finally{if(mounted)setState(()=>_busy=false);}
  }
  Future<void> _newListing() async{
   final draft=await showDialog<_ListingDraft>(context:context,builder:(_)=>const _ListingDialog());
