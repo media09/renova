@@ -39,7 +39,7 @@ class _MarketplacePageState extends State<MarketplacePage>{
   return matches&&(_category=='all'||l['category']==_category);
  }).toList();
  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Marché BTP'),actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh))]),
- floatingActionButton:_canManage?FloatingActionButton.extended(onPressed:_busy?null:_newListing,icon:const Icon(Icons.add),label:const Text('Publier une annonce')):null,
+ floatingActionButton:_canManage&&_tab==0?FloatingActionButton.extended(onPressed:_busy?null:_newListing,icon:const Icon(Icons.add),label:const Text('Publier une annonce')):null,
  body:_loading?const Center(child:CircularProgressIndicator()):_error!=null?_Message(_error!,_load):RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.all(18),children:[
   Text('Fournisseurs, matériaux, équipements et services BTP.',style:Theme.of(context).textTheme.bodyLarge),
   const SizedBox(height:14),SegmentedButton<int>(segments:const [ButtonSegment(value:0,label:Text('Annonces')),ButtonSegment(value:1,label:Text('Mes demandes'))],selected:{_tab},onSelectionChanged:(s)=>setState(()=>_tab=s.first)),
@@ -47,7 +47,7 @@ class _MarketplacePageState extends State<MarketplacePage>{
    const SizedBox(height:14),
    if(_inquiries.isEmpty)const _Message('Aucune demande reçue ou envoyée.')
    else ..._inquiries.map(_inquiryCard),
-  ] else [
+  ] else ...[
   const SizedBox(height:14),TextField(controller:_search,onChanged:(_)=>setState((){}),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Rechercher une offre, un fournisseur…',border:OutlineInputBorder())),
   const SizedBox(height:10),DropdownButtonFormField<String>(value:_category,decoration:const InputDecoration(labelText:'Catégorie'),items:const [
    DropdownMenuItem(value:'all',child:Text('Toutes les catégories')),
