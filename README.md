@@ -1,27 +1,58 @@
 # RENOVA — Construire mieux. Gérer intelligemment.
 
-RENOVA est une application Flutter multiplateforme dédiée aux métiers du BTP. L'interface utilisateur est en français et le socle de données est Supabase.
+RENOVA est une application Flutter multiplateforme destinée aux professionnels du BTP. L'interface est en français; le backend utilise Supabase (PostgreSQL, Auth, RLS, Storage, Realtime et Edge Functions).
 
-## Configuration
-Le projet Supabase de RENOVA est configuré par défaut avec son URL publique. La clé publishable doit être fournie à la compilation, jamais écrite dans le code source.
+## Plateformes
+- Android, iOS et Web depuis une base Flutter commune.
+- Interface responsive, thèmes clair/sombre.
+- Le premier APK Android est encore en attente de compilation et de vérification.
+
+## Configuration locale
+
+Le projet Supabase RENOVA utilise l'URL :
+
+`https://qfbrvvoblxcsryrdiinz.supabase.co`
+
+La clé publishable est injectée à la compilation. Ne jamais embarquer une clé `service_role` dans Flutter, Android, iOS ou Web.
 
 ```bash
 flutter pub get
+flutter analyze
+flutter test
 flutter run --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 flutter build apk --release --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
-Ne jamais embarquer une clé service_role dans une application mobile ou web.
+La clé publishable est destinée au client; la sécurité dépend des politiques RLS et des contrôles d'autorisation côté serveur. Les secrets privés restent dans Supabase.
 
-## Développement
-- Branche de travail : `renova/build-foundation`
-- Schéma SQL versionné dans `supabase/migrations`
-- Tests Flutter : `flutter test`
-- Analyse statique : `flutter analyze`
-- APK : `build/app/outputs/flutter-apk/app-release.apk`
+## Modules actuellement présents
 
-## État du projet
-Consulter [PROJECT_STATUS.md](PROJECT_STATUS.md) et [PROGRESS.md](PROGRESS.md). Le schéma Supabase est déployé par migrations versionnées. Les modules métier et la validation de bout en bout restent en cours : ne pas présenter le projet comme prêt pour la production tant que les critères de recette ne sont pas validés.
+- Authentification, profil et onboarding.
+- Organisations, projets, chantiers, tâches et portail propriétaire.
+- Calculatrices BTP.
+- Rapports versionnés, jalons pondérés, observations et réponses.
+- Comptabilité double entrée et journal.
+- Devis, factures et paiements avec écritures comptables.
+- Achats, réceptions et gestion de stock par entrepôt.
+- Documents privés et PDFs commerciaux.
+- Notifications in-app.
+
+Consulter `FEATURES.md`, `PROJECT_STATUS.md` et `PROGRESS.md` pour distinguer les fonctions présentes de celles qui restent à terminer.
+
+## Supabase
+
+- 25 migrations versionnées dans `supabase/migrations`.
+- 44 tables publiques; RLS activé sur toutes.
+- 4 buckets privés.
+- 2 Edge Functions d'invitation propriétaire.
+- Tests SQL dans `supabase/tests`; les scénarios transactionnels manuels ont été vérifiés avec rollback. La suite pgTAP complète reste à exécuter.
+
+## Android
+
+Le workflow `.github/workflows/android-apk.yml` exécute `flutter analyze`, `flutter test`, construit l'APK release et publie l'artefact `renova-android-release-apk`. Aucun run ni APK vérifié n'est encore disponible depuis la connexion GitHub actuelle.
+
+Pour une publication Play Store, configurer une clé de signature Android dédiée et les secrets de déploiement. L'APK de test ne doit pas être considéré comme une version Play Store prête.
 
 ## Sécurité
-RLS activé sur les tables métier. Les données comptables et RH sont protégées par permissions explicites. Les fonctions privilégiées valident les autorisations côté PostgreSQL. Les clés privées et secrets ne doivent jamais être stockés dans Flutter.
+
+RLS, permissions organisation/chantier, journalisation et RPC transactionnelles sont utilisés pour protéger les données. Aucun secret `service_role` ne doit être stocké dans le client.
