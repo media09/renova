@@ -49,7 +49,7 @@ Consulter `FEATURES.md`, `PROJECT_STATUS.md` et `PROGRESS.md` pour distinguer le
 
 ## Android
 
-Le workflow `.github/workflows/android-apk.yml` exécute `flutter analyze`, `flutter test`, construit l'APK release et publie l'artefact `renova-android-release-apk`. Aucun run ni APK vérifié n'est encore disponible depuis la connexion GitHub actuelle.
+Le workflow `.github/workflows/android-apk.yml` exécute `flutter analyze`, `flutter test`, construit l'APK release et publie l'artefact `renova-android-release-apk`. Le premier APK de test a été généré avec succès (workflow #182) et l'artefact GitHub a été vérifié. Il est signé avec la clé debug et n'est pas destiné à Play Store.
 
 Pour une publication Play Store, configurer une clé de signature Android dédiée et les secrets de déploiement. L'APK de test ne doit pas être considéré comme une version Play Store prête.
 
