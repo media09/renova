@@ -1,7 +1,7 @@
 create table if not exists public.site_tasks (
   id uuid primary key default gen_random_uuid(),
-  site_id uuid not null references public.construction_sites(id) on delete cascade,
-  organization_id uuid not null references public.organizations(id) on delete cascade,
+  site_id uuid not null,
+  organization_id uuid not null,
   title text not null check (length(trim(title)) between 3 and 180),
   description text,
   status text not null default 'todo' check (status in ('todo','in_progress','blocked','done')),
@@ -13,7 +13,8 @@ create table if not exists public.site_tasks (
   completed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  check (due_on is null or starts_on is null or due_on >= starts_on)
+  check (due_on is null or starts_on is null or due_on >= starts_on),
+  foreign key (site_id, organization_id) references public.construction_sites(id, organization_id) on delete cascade
 );
 
 create index if not exists site_tasks_site_schedule_idx on public.site_tasks(site_id, starts_on, due_on);
