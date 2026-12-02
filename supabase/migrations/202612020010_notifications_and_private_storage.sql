@@ -85,16 +85,16 @@ on conflict(id) do update set public=false,file_size_limit=excluded.file_size_li
 
 create policy renova_site_docs_read on storage.objects for select to authenticated
 using(bucket_id='renova-site-documents'
- and (storage.foldername(name))[1] ~* '^[0-9a-f-]{36}$'
- and (storage.foldername(name))[2] ~* '^[0-9a-f-]{36}$'
+ and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+ and (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
  and exists(select 1 from public.construction_sites s
   where s.organization_id::text=(storage.foldername(name))[1]
    and s.id::text=(storage.foldername(name))[2]
    and public.has_site_permission(s.id,'documents.read')));
 create policy renova_site_docs_insert on storage.objects for insert to authenticated
 with check(bucket_id='renova-site-documents'
- and (storage.foldername(name))[1] ~* '^[0-9a-f-]{36}$'
- and (storage.foldername(name))[2] ~* '^[0-9a-f-]{36}$'
+ and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+ and (storage.foldername(name))[2] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
  and exists(select 1 from public.construction_sites s
   where s.organization_id::text=(storage.foldername(name))[1]
    and s.id::text=(storage.foldername(name))[2]
@@ -102,11 +102,11 @@ with check(bucket_id='renova-site-documents'
 
 create policy renova_org_docs_read on storage.objects for select to authenticated
 using(bucket_id='renova-org-documents'
- and (storage.foldername(name))[1] ~* '^[0-9a-f-]{36}$'
+ and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
  and public.has_organization_permission(((storage.foldername(name))[1])::uuid,'documents.manage'));
 create policy renova_org_docs_insert on storage.objects for insert to authenticated
 with check(bucket_id='renova-org-documents'
- and (storage.foldername(name))[1] ~* '^[0-9a-f-]{36}$'
+ and (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
  and public.has_organization_permission(((storage.foldername(name))[1])::uuid,'documents.manage'));
 
 create policy renova_profile_media_read on storage.objects for select to authenticated
