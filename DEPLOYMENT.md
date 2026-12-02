@@ -45,7 +45,7 @@ flutter build apk --release --dart-define=SUPABASE_URL=https://qfbrvvoblxcsryrdi
 
 Fichier attendu : `build/app/outputs/flutter-apk/app-release.apk`.
 
-Le workflow GitHub Actions `.github/workflows/android-apk.yml` exécute automatiquement l'analyse, les tests et le build sur PR/push. L'artefact porte le nom `renova-android-release-apk`. Aucun run n'a encore été observé; si Actions est désactivé dans les paramètres du dépôt, l'activer puis lancer le workflow.
+Le workflow GitHub Actions `.github/workflows/android-apk.yml` exécute automatiquement l'analyse, les tests et le build sur PR/push. L'artefact porte le nom `renova-android-release-apk`. Workflow #182 réussi le 2 décembre 2026 : analyse Dart, tests Flutter et APK release généré. L'artefact est disponible dans GitHub Actions.
 
 ## Signature et publication
 
