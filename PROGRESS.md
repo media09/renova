@@ -3,7 +3,7 @@
 ## Travail réalisé pendant la reprise directe
 
 - Branche `renova/build-release` créée depuis le dernier `main`; PR brouillon #2 ouverte.
-- 26 migrations déployées sur Supabase.
+- 28 migrations déployées sur Supabase.
 - Vérification live : 45 tables publiques, RLS sur les 45, 4 buckets privés.
 - Deux Edge Functions actives avec vérification JWT.
 - Schéma métier : clients, fournisseurs, matériaux, entrepôts, mouvements/soldes stock, devis, factures, paiements, commandes/réceptions, dépenses, employés, feuilles de travail, documents, notifications, préférences, jetons push et abonnements.
@@ -14,7 +14,7 @@
 - Tableau de bord Flutter avec indicateurs réels par organisation.
 - Espace Gestion : clients, fournisseurs, entrepôts, matériaux, dépenses et personnel.
 - Workforce : dossiers employés, affectations aux chantiers, feuilles de temps et validation.
-- Comptabilité : plan de comptes, journal, détail débit/crédit et posting RPC.
+- Comptabilité : plan de comptes, journal, posting RPC, balance, compte de résultat, bilan et trésorerie.
 - Stocks : soldes, réceptions, sorties, ajustements, transferts.
 - Achats : commandes multi-articles, soumission, approbation, réception en entrepôt.
 - Ventes : devis multi-lignes, acceptation, conversion facture, émission et paiements.
@@ -35,7 +35,7 @@
 ## Reprise exacte
 
 1. Activer/déclencher GitHub Actions et construire l'APK Android; corriger toute erreur de compilation.
-2. Compléter grand livre, balance, bilan, compte de résultat et rapprochement.
+2. Compléter grand livre détaillé, rapprochement et clôture.
 3. Ajouter PDF rapports, upload/preview avancé et versionnage des documents.
 4. Terminer RH, marketplace, bibliothèque technique, analytics et administration.
 5. FCM, hors ligne, recette Android/iOS/Web et publication.
