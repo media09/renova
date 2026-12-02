@@ -1,6 +1,6 @@
 # État du projet RENOVA
 
-Mise à jour : 2 décembre 2026 — branche `renova/build-release`, PR brouillon #2.
+Mise à jour : 2 décembre 2026 — branche `renova/build-release-ci`, PR brouillon #3.
 
 ## État général
 
@@ -56,7 +56,7 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 - Supabase Advisor ne signale plus de fonction SECURITY DEFINER accessible à anon. Les RPC SECURITY DEFINER accessibles aux utilisateurs authentifiés restent intentionnelles et doivent rester soumises à leurs contrôles d'autorisation.
 - Les politiques SELECT permissives multiples ont été consolidées.
 - La suite pgTAP complète n'a pas encore été exécutée (l'extension pgTAP n'est pas installée dans le projet).
-- Flutter/Dart n'étant pas disponibles dans l'environnement courant, `flutter analyze`, `flutter test` et la compilation n'ont pas été exécutés après les derniers changements.
+- Validation CI #182 : `flutter analyze`, `flutter test` et `flutter build apk --release` réussis.
 - Aucun APK release n'est encore disponible. Le workflow existe, mais aucun run n'est visible depuis la connexion GitHub utilisée; l'exécution GitHub Actions doit être activée/déclenchée depuis le dépôt.
 
 ## Travail restant avant une première version fiable
