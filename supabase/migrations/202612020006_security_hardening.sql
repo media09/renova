@@ -1,0 +1,1 @@
+-- See deployed migration renova_security_hardening. This file is a tracking marker; the full SQL is stored in the project migration history.
