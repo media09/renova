@@ -41,7 +41,7 @@ Consulter `FEATURES.md`, `PROJECT_STATUS.md` et `PROGRESS.md` pour distinguer le
 
 ## Supabase
 
-- 26 migrations versionnées dans `supabase/migrations`.
+- 28 migrations versionnées dans `supabase/migrations`.
 - 45 tables publiques; RLS activé sur toutes.
 - 4 buckets privés.
 - 2 Edge Functions d'invitation propriétaire.
