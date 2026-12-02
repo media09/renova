@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/feedback/renova_feedback.dart';
+import '../accounting/accounting_workspace_page.dart';
 import '../projects/data/workspace_repository.dart';
 
 class _BusinessModule {
@@ -24,6 +25,7 @@ const _modules=[
   _FieldSpec('category','Catégorie'),_FieldSpec('description','Description'),_FieldSpec('amount','Montant (FCFA)',numeric:true)]),
  _BusinessModule('Personnel','Équipe et collaborateurs','employees',Icons.groups_outlined,'members.manage',[
   _FieldSpec('full_name','Nom complet'),_FieldSpec('job_title','Fonction',required:false),_FieldSpec('phone','Téléphone',required:false),_FieldSpec('employee_number','Matricule',required:false)]),
+ _BusinessModule('Comptabilité','Plan de comptes et journal','journal_entries',Icons.account_balance_outlined,'finance.read',const []),
  _BusinessModule('Devis','Propositions commerciales','quotations',Icons.request_quote_outlined,'finance.read',const []),
  _BusinessModule('Factures','Facturation et règlements','invoices',Icons.receipt_outlined,'finance.read',const []),
  _BusinessModule('Achats','Commandes fournisseurs','purchase_orders',Icons.shopping_cart_outlined,'inventory.manage',const []),
@@ -75,6 +77,10 @@ class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
    }catch(_){if(mounted)RenovaFeedback.show(context,message:'La vérification de vos autorisations a échoué. Réessayez.',kind:FeedbackKind.error);return;}
   }
   if(!mounted)return;
+  if(module.table=='journal_entries'){
+   await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>AccountingWorkspacePage(client:widget.client)));
+   return;
+  }
   await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>_ModuleRecordsPage(client:widget.client,organization:org,module:module)));
  }
 }
