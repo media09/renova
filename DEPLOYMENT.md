@@ -20,7 +20,7 @@ Ne jamais utiliser la clé `service_role` dans les variables de compilation Flut
 
 ## Migrations Supabase
 
-Les 28 migrations versionnées dans `supabase/migrations` ont été appliquées au projet RENOVA. Pour un environnement local propre :
+Les 30 migrations versionnées dans `supabase/migrations` ont été appliquées au projet RENOVA. Pour un environnement local propre :
 
 ```bash
 supabase start
