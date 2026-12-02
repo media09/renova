@@ -9,7 +9,7 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 ## Vérifications du projet Supabase live
 
 - 45 tables publiques; RLS activé sur les 45.
-- 26 migrations enregistrées et déployées.
+- 28 migrations enregistrées et déployées.
 - 4 buckets Storage privés.
 - 2 Edge Functions actives avec vérification JWT : création et acceptation d'invitation propriétaire.
 - Notifications in-app générées après publication d'un rapport, observation et réponse technique.
@@ -27,7 +27,7 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 - Tableau de bord avec indicateurs réels par organisation (projets, chantiers, tâches, factures, dépenses et notifications).
 - Espace Gestion avec premières opérations clients, fournisseurs, entrepôts, matériaux, dépenses et personnel.
 - Personnel : création de dossiers employés, affectations aux chantiers, feuilles de temps et validation des heures.
-- Comptabilité : plan de comptes, journal, détails débit/crédit et création d'écritures équilibrées via RPC.
+- Comptabilité : plan de comptes, journal, détails débit/crédit, balance générale, compte de résultat, bilan et trésorerie via RPC.
 - Stocks : soldes par matériau/entrepôt, réceptions, sorties, ajustements et transferts atomiques.
 - Achats : commandes multi-articles, soumission, approbation et réception qui alimente automatiquement le stock.
 - Ventes : devis multi-lignes, envoi/acceptation, conversion en facture, émission comptabilisée et paiements comptabilisés.
@@ -59,7 +59,7 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 
 ## Travail restant avant une première version fiable
 
-- Grand livre, balance, bilan, compte de résultat, trésorerie, rapprochement et clôture.
+- Grand livre détaillé, rapprochement et clôture comptable.
 - PDF professionnels pour rapports, commandes, exports et états financiers.
 - Upload/preview/versionnement avancé des plans et documents.
 - Jalons : transitions complètes d'approbation et clôture, pièces jointes et calendrier.
