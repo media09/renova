@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/feedback/renova_feedback.dart';
 
 class TechnicalLibraryPage extends StatefulWidget{
@@ -77,7 +78,12 @@ class _TechnicalLibraryPageState extends State<TechnicalLibraryPage>{
   ));
  }
  Future<void> _openSource(String url) async{
-  try{await widget.client.functions.invoke('');}catch(_){}
+  final uri=Uri.tryParse(url);
+  if(uri==null||!(uri.scheme=='https'||uri.scheme=='http')){
+   RenovaFeedback.show(context,message:'Le lien de référence n’est pas valide.',kind:FeedbackKind.warning);return;
+  }
+  try{final opened=await launchUrl(uri,mode:LaunchMode.externalApplication);if(!opened&&mounted)RenovaFeedback.show(context,message:'Le lien de référence n’a pas pu être ouvert.',kind:FeedbackKind.error);}
+  catch(_){if(mounted)RenovaFeedback.show(context,message:'Le lien de référence n’a pas pu être ouvert.',kind:FeedbackKind.error);}
  }
  Future<void> _toggleFavorite(String id) async{
   final wasFavorite=_favorites.contains(id);setState(()=>wasFavorite?_favorites.remove(id):_favorites.add(id));
