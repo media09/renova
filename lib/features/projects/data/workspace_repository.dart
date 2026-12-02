@@ -118,6 +118,20 @@ class SiteReportVersionSummary {
   final num? progressPercent;
 }
 
+class SiteMilestoneSummary {
+  const SiteMilestoneSummary({
+    required this.id,
+    required this.title,
+    required this.status,
+    required this.progressPercent,
+    required this.weightPercent,
+    this.dueOn,
+  });
+  final String id, title, status;
+  final double progressPercent, weightPercent;
+  final String? dueOn;
+}
+
 class SiteObservationSummary {
   const SiteObservationSummary({
     required this.id,
@@ -382,6 +396,45 @@ class WorkspaceRepository {
       canViewFinances: row['can_view_finances'] as bool,
       canPostObservations: row['can_post_observations'] as bool,
     );
+  }
+
+  Future<List<SiteMilestoneSummary>> milestones(String siteId) async {
+    final rows = await _client
+        .from('site_milestones')
+        .select('id,title,status,progress_percent,weight_percent,due_on')
+        .eq('site_id', siteId)
+        .neq('status', 'cancelled')
+        .order('due_on');
+    return rows.map((row) => SiteMilestoneSummary(
+      id: row['id'] as String,
+      title: row['title'] as String,
+      status: row['status'] as String,
+      progressPercent: (row['progress_percent'] as num).toDouble(),
+      weightPercent: (row['weight_percent'] as num).toDouble(),
+      dueOn: row['due_on'] as String?,
+    )).toList();
+  }
+
+  Future<num?> siteOverallProgress(String siteId) async {
+    final row = await _client
+        .from('construction_sites')
+        .select('overall_progress_percent')
+        .eq('id', siteId)
+        .maybeSingle();
+    return row?['overall_progress_percent'] as num?;
+  }
+
+  Future<void> updateMilestoneProgress({
+    required String milestoneId,
+    required double progressPercent,
+  }) async {
+    await _client.rpc('update_site_milestone', params: {
+      'p_milestone_id': milestoneId,
+      'p_status': null,
+      'p_progress_percent': progressPercent,
+      'p_weight_percent': null,
+      'p_due_on': null,
+    });
   }
 
   Future<List<SiteReportVersionSummary>> reportVersions(String siteId) async {
