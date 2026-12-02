@@ -292,7 +292,7 @@ class _DashboardContentState extends State<_DashboardContent> {
       _projects = projects;
       _activeSites = sites.where((s) => s['status'] == 'active').length;
       _openTasks = tasks
-          .where((t) => !{'completed', 'cancelled'}.contains(t['status']))
+          .where((t) => !{'done', 'completed', 'cancelled'}.contains(t['status']))
           .length;
       _outstandingInvoices = outstanding;
       _monthExpenses = monthExpenses;
