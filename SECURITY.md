@@ -2,7 +2,7 @@
 
 ## État live vérifié
 
-- RLS activé sur les 45 tables publiques.
+- RLS activé sur les 49 tables publiques.
 - 4 buckets Storage privés avec politiques d'accès par organisation/chantier.
 - Aucun problème de sévérité critique retourné par Supabase Advisor lors du dernier audit.
 - Les avertissements restants concernent des fonctions `SECURITY DEFINER` exécutables par `authenticated`. Ces fonctions servent les opérations RPC et les helpers RLS; elles doivent conserver les contrôles explicites d'identité, d'organisation, de chantier et de permission.
@@ -18,6 +18,7 @@
 - Écritures comptables équilibrées, corrections par journal, idempotence des opérations.
 - Réceptions et transferts de stock transactionnels, contrôle du stock disponible et idempotence.
 - Affectations de personnel et feuilles de temps via RPC autorisées, avec validation et journalisation.
+- Annonces, demandes marketplace et réponses vendeurs avec isolation des organisations; articles techniques publiés visibles aux utilisateurs authentifiés.
 - Commandes, factures et paiements créés via RPC validées; écritures comptables générées dans la même transaction.
 - Documents privés avec liens signés temporaires.
 - Fonctions trigger révoquées aux rôles API; fonctions RPC sensibles vérifient l'utilisateur et les permissions.
