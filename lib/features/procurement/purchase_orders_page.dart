@@ -137,7 +137,7 @@ class _OrderDialogState extends State<_OrderDialog>{
  String? _nonNegative(String? v){final n=num.tryParse((v??'').replaceAll(',','.'));return n==null||!n.isFinite||n<0?'Prix invalide.':null;}
 }
 class _ReceiptDraft{const _ReceiptDraft({required this.warehouseId,required this.lines,required this.notes});final String warehouseId;final List<Map<String,dynamic>> lines;final String notes;}
-class _ReceiptLineInput{_ReceiptLineInput(this.lineId,this.remaining);final String lineId;final num remaining;final TextEditingController quantity;void dispose()=>quantity.dispose();}
+class _ReceiptLineInput{_ReceiptLineInput(this.lineId,this.remaining):quantity=TextEditingController(text:remaining.toStringAsFixed(2));final String lineId;final num remaining;final TextEditingController quantity;void dispose()=>quantity.dispose();}
 class _ReceiptDialog extends StatefulWidget{
  const _ReceiptDialog({required this.lines,required this.warehouses});final List<Map<String,dynamic>> lines,warehouses;
  @override State<_ReceiptDialog> createState()=>_ReceiptDialogState();
