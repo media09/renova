@@ -28,8 +28,8 @@
 
 ## Validation encore en attente
 
-- Aucun run GitHub Actions visible; aucun APK artefact récupéré.
-- Pas de flutter analyze / flutter test après les derniers changements; Flutter/Dart ne sont pas disponibles dans l'environnement courant.
+- GitHub Actions run #182 réussi : analyse, tests et build APK release. Artefact ZIP récupéré; APK de 56 Mo extrait et vérifié.
+- `flutter analyze` et `flutter test` passent sur le commit CI; APK release construit avec succès.
 - pgTAP ajouté mais pas exécuté en bloc; extension non installée.
 - Pas de recette manuelle auth, invitations, portail propriétaire, comptabilité, ventes, achats, stocks et documents sur appareil réel.
 - Paie, états financiers, PDF rapports, FCM, synchronisation hors ligne, signature Android et publication restent à faire.
