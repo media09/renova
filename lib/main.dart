@@ -11,6 +11,7 @@ import 'features/authentication/authentication_page.dart';
 import 'features/projects/presentation/projects_page.dart';
 import 'features/owner_portal/owner_portal_page.dart';
 import 'features/projects/presentation/site_tasks_page.dart';
+import 'features/business/business_workspace_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -92,7 +93,13 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
         ? const Center(
             child: Text('Connectez votre compte pour consulter le planning.'),
           )
-        : SiteTasksPage(client: widget.client!);
+        : _selectedIndex == 4
+        ? widget.client == null
+              ? const Center(child: Text('Connectez votre compte pour consulter le planning.'))
+              : SiteTasksPage(client: widget.client!)
+        : widget.client == null
+        ? const Center(child: Text('Connectez votre compte pour accéder à la gestion de votre entreprise.'))
+        : BusinessWorkspacePage(client: widget.client!);
 
     return Scaffold(
       body: SafeArea(
@@ -136,6 +143,10 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
                 NavigationDestination(
                   icon: Icon(Icons.event_note_outlined),
                   label: 'Planning',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.business_center_outlined),
+                  label: 'Gestion',
                 ),
               ],
             ),
@@ -626,6 +637,12 @@ class _SideNavigation extends StatelessWidget {
           label: 'Tâches et planning',
           selected: selectedIndex == 4,
           onTap: () => onSelect(4),
+        ),
+        _NavItem(
+          icon: Icons.business_center_outlined,
+          label: 'Gestion de l’entreprise',
+          selected: selectedIndex == 5,
+          onTap: () => onSelect(5),
         ),
         const Spacer(),
         const Padding(
