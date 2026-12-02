@@ -111,6 +111,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                             report: report,
                             canPostObservations:
                                 widget.access.canPostObservations,
+                            canRespond: canPublish,
                           ),
                         ),
                       ),
@@ -259,10 +260,12 @@ class SiteReportDetailPage extends StatefulWidget {
     required this.repository,
     required this.report,
     required this.canPostObservations,
+    required this.canRespond,
   });
   final WorkspaceRepository repository;
   final SiteReportVersionSummary report;
   final bool canPostObservations;
+  final bool canRespond;
   @override
   State<SiteReportDetailPage> createState() => _SiteReportDetailPageState();
 }
@@ -276,6 +279,7 @@ class _SiteReportDetailPageState extends State<SiteReportDetailPage> {
   );
   bool _savingObservation = false;
   bool _acknowledging = false;
+  bool _responding = false;
 
   @override
   void dispose() {
@@ -376,11 +380,46 @@ class _SiteReportDetailPageState extends State<SiteReportDetailPage> {
               children: [
                 for (final observation in snapshot.data!)
                   Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.chat_bubble_outline),
-                      title: Text(observation.body),
-                      subtitle: Text(
-                        'Membre · ${_dateLabel(observation.createdAt)}',
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.chat_bubble_outline, size: 18),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Observation · ${_dateLabel(observation.createdAt)}',
+                                  style: Theme.of(context).textTheme.labelMedium,
+                                ),
+                              ),
+                              if (observation.responseBody != null)
+                                const Chip(label: Text('Répondu')),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(observation.body),
+                          if (observation.responseBody != null) ...[
+                            const Divider(height: 22),
+                            Text('Réponse de l’équipe', style: Theme.of(context).textTheme.labelLarge),
+                            const SizedBox(height: 5),
+                            Text(observation.responseBody!),
+                            if (observation.respondedAt != null)
+                              Text('Répondu le ${_dateLabel(observation.respondedAt!)}', style: Theme.of(context).textTheme.bodySmall),
+                          ] else if (widget.canRespond) ...[
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: _responding ? null : () => _respondToObservation(observation),
+                                icon: const Icon(Icons.reply_outlined),
+                                label: const Text('Répondre'),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
@@ -414,6 +453,65 @@ class _SiteReportDetailPageState extends State<SiteReportDetailPage> {
       ],
     ),
   );
+
+  Future<void> _respondToObservation(
+    SiteObservationSummary observation,
+  ) async {
+    final controller = TextEditingController();
+    final response = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Répondre à l’observation'),
+        content: TextField(
+          controller: controller,
+          minLines: 3,
+          maxLines: 6,
+          decoration: const InputDecoration(
+            labelText: 'Réponse technique',
+            alignLabelWithHint: true,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Envoyer la réponse'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (response == null || response.trim().isEmpty) return;
+    setState(() => _responding = true);
+    try {
+      await widget.repository.respondToObservation(
+        observationId: observation.id,
+        response: response,
+      );
+      if (!mounted) return;
+      setState(() {
+        _observations = widget.repository.observations(widget.report.id);
+      });
+      RenovaFeedback.show(
+        context,
+        message: 'Votre réponse a été transmise au propriétaire du chantier.',
+        kind: FeedbackKind.success,
+      );
+    } catch (error) {
+      if (mounted) {
+        RenovaFeedback.show(
+          context,
+          message: _errorText(error),
+          kind: FeedbackKind.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _responding = false);
+    }
+  }
 
   Future<void> _acknowledge() async {
     setState(() => _acknowledging = true);
