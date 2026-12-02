@@ -34,7 +34,7 @@ class _AccountingWorkspacePageState extends State<AccountingWorkspacePage>{
  }
  Future<void> _loadOrganization() async{
   final org=_organization;if(org==null){setState(()=>_accounts=[]);return;}
-  final results=await Future.wait([
+  final results=await Future.wait<dynamic>([
    widget.client.from('ledger_accounts').select('id,code,name,account_class,currency_code,is_active').eq('organization_id',org.id).order('code'),
    widget.client.from('journal_entries').select('id,entry_number,entry_date,description,status').eq('organization_id',org.id).order('entry_date',ascending:false).limit(50),
    widget.client.rpc('has_organization_permission',params:{'p_organization_id':org.id,'p_permission':'finance.manage'}),
