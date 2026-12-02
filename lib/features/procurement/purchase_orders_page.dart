@@ -72,7 +72,7 @@ class _PurchaseOrdersPageState extends State<PurchaseOrdersPage>{
   final draft=await showDialog<_OrderDraft>(context:context,builder:(_)=>_OrderDialog(materials:_materials,suppliers:_suppliers));
   if(draft==null)return;setState(()=>_busy=true);
   try{
-   final stamp=DateTime.now().toIso8601String().replaceAll(RegExp(r'[^0-9]'),'').substring(0,14);
+   final stamp=DateTime.now().microsecondsSinceEpoch.toString();
    await widget.client.rpc('create_purchase_order',params:{
     'p_organization_id':org.id,'p_supplier_id':draft.supplierId,'p_number':'BC-'+stamp,
     'p_lines':draft.lines,'p_site_id':null,'p_expected_date':null,'p_notes':draft.notes,'p_purchase_order_id':_uuidV4(),
