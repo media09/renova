@@ -12,7 +12,7 @@
 - Tests transactionnels live réussis : séparation des organisations, rejet d'une tâche inter-tenant, idempotence d'une écriture, notification d'un membre. Toutes les données de test ont été annulées par rollback.
 - Espace Flutter Gestion : sélection d'organisation, clients, fournisseurs, entrepôts, matériaux, dépenses, personnel; consultation des devis, factures, achats, stocks, documents et notifications.
 - Accusé de lecture des notifications in-app.
-- Workflow GitHub Actions Android : analyse, tests et build release avec clé publishable publique.
+- Workflow GitHub Actions Android présent sur la branche principale et la branche de travail : analyse, tests et build release avec clé publishable publique.
 
 ## Validation encore en attente
 
