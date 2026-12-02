@@ -1,0 +1,1 @@
+-- See deployed migration renova_business_modules_foundation. This file is a tracking marker; the full SQL is stored in the project migration history.
