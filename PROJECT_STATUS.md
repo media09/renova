@@ -1,50 +1,61 @@
 # État du projet RENOVA
 
-Mise à jour : 2 décembre 2026
+Mise à jour : 2 décembre 2026 — branche de travail `renova/build-foundation`.
 
 ## État général
 
-Développement actif. RENOVA n’est pas terminé ni prêt pour la production. Le workspace est un squelette Flutter sans dépôt Git initialisé et sans accès au tableau de bord Supabase.
+Développement actif. RENOVA n'est pas terminé et ne doit pas encore être utilisé en production. Le socle Supabase a maintenant été déployé directement sur le projet RENOVA. Une branche de travail séparée conserve les changements Flutter et SQL.
 
-## Fonctionnalités implémentées dans le code
+## Éléments vérifiés sur le projet Supabase live
 
-- Base Flutter adaptative en français, navigation mobile/ordinateur et thèmes clair/sombre.
-- Configuration Supabase par `--dart-define-from-file`; la clé publishable n’est pas présente dans le dépôt.
-- Écrans Supabase Auth : connexion, inscription par métier, récupération, vérification e-mail, réinitialisation et déconnexion.
-- Profil et onboarding progressif reliés à `profiles`.
-- Parcours organisation → projets → chantiers avec lectures/écritures réelles soumises à RLS.
-- Invitation propriétaire : réglage des accès finances/documents/observations, lien partageable, acceptation via Edge et lien profond Web/Android/iOS.
-- Catalogue de 25 outils (formules paramétrées et convertisseur), dont le calcul géométrique de volume de béton.
-- Migration initiale multi-tenant pour profils, organisations, adhésions, permissions, projets, sites, invitations, jalons, rapports versionnés, observations, média, stockage privé et audit.
-- Migration de tâches de chantier : échéances, priorités, affectation, statuts, règles RLS et horodatage d’achèvement.
-- Écran de planning des tâches avec création et suivi des statuts par chantier.
-- Fondation comptable en partie double : plan de comptes par organisation, journal, lignes équilibrées, posting transactionnel et politiques RLS.
-- Fonctions Edge Deno de création et acceptation d’invitation sans clé privilégiée côté Flutter.
+- 39 tables dans le schéma public; RLS activé sur les 39.
+- 8 migrations déployées : multi-tenant, intégrité des tâches, comptabilité double entrée, idempotence comptable, modules métier, durcissement RLS, privilèges API, intégrité des entrepôts.
+- 2 Edge Functions actives avec JWT obligatoire : création et acceptation d'invitation propriétaire.
+- Plan de comptes et écritures comptables de base.
+- Tables métier pour clients, fournisseurs, matériaux, entrepôts, mouvements de stock, devis, factures, paiements, commandes d'achat, dépenses, employés, feuilles de travail, documents, notifications et abonnements.
+- Aucune donnée d'organisation métier n'a été créée par ces migrations; les tables sont vides par défaut.
 
-## Vérifications
+## Code Flutter actuellement présent
 
-- Dart 3.12.0; `supabase_flutter` 2.18.3 et `app_links` 7.2.2 résolus.
-- `flutter analyze` : aucune anomalie au dernier passage.
-- `flutter test` : 11 tests réussis après le portail de rapports; relancer après le module planning.
-- `deno check` sur les deux fonctions Edge : réussi.
-- `flutter build web --dart-define-from-file=.env.example.json` : réussi avant l’intégration du planning; reconstruire après libération d’espace disque.
-- `flutter build apk --debug --dart-define-from-file=.env.example.json` : échec sur la machine faute d’espace disque pendant `compressDebugAssets`; les échecs Kotlin additionnels touchent les caches incrémentaux après ce manque d’espace.
-- `flutter analyze` : aucune anomalie après le module planning.
-- Tests pgTAP écrits, non exécutés : Docker et serveur Supabase/Postgres local absents.
+- Authentification Supabase et onboarding français.
+- Organisations, projets, chantiers et accès multi-tenant.
+- Portail propriétaire, invitation, rapports versionnés, observations et accusés de réception.
+- Tâches de chantier.
+- Catalogue de 25 outils BTP.
+- Nouvel espace de gestion d'entreprise avec sélection d'organisation et premières listes réelles pour fournisseurs, matériaux, dépenses et personnel; les autres sections sont actuellement des vues de consultation.
+- Navigation responsive et thèmes clair/sombre.
+- Pipeline GitHub Actions pour lancer analyse, tests et build APK Android. Il n'a pas encore produit d'artefact vérifié.
 
-## Blocages d’intégration réelle
+## Sécurité et points à surveiller
 
-- Clé publishable Supabase manquante.
-- Paramètres Auth/URL de redirection, e-mail transactionnel et secret d’URL publique d’invitation à configurer dans le projet.
-- Migration SQL et tests pgTAP non exécutés faute de Docker/Supabase local. Aucune conformité runtime des politiques n’est revendiquée.
+- RLS activé sur toutes les tables publiques recensées.
+- L'intégrité organisation/chantier des tâches est imposée par clé étrangère composite.
+- Les fonctions de déclencheur ne sont plus exécutables par les rôles API.
+- Les fonctions RPC SECURITY DEFINER accessibles aux utilisateurs authentifiés restent intentionnelles et doivent être auditées fonction par fonction.
+- L'analyse Supabase signale encore des politiques permissives multiples à optimiser; elles ne signifient pas à elles seules une fuite de données, mais doivent être consolidées.
+- Les tests pgTAP n'ont pas été exécutés contre une instance locale.
+- Les parcours métier et permissions doivent être testés avec plusieurs comptes réels.
 
-## Modules encore à construire
+## APK Android
 
-Vérification technique indépendante des formules; dépendances et vues Gantt pour les tâches; jalons et médias; tableau de bord propriétaire complet et interface comptable; DQE/BPU/devis/factures/reçus/paiements; stock/achats/fournisseurs; documents et bibliothèque technique; répertoire/marketplace; employés/présences/paie; notifications; analytiques interactives; abonnements/administration; synchronisation hors ligne; PDF; tests d’intégration et RLS; configuration iOS, signature Android et validation de déploiement.
+Le workflow `.github/workflows/android-apk.yml` est ajouté. Il injecte la clé publishable publique du projet au build et publie l'APK comme artefact GitHub Actions. Aucun run de workflow ni APK n'a encore été confirmé. L'environnement de cette session ne dispose pas de Flutter/Dart installés, donc je ne peux pas prétendre avoir compilé l'APK localement.
 
-## Reprise exacte
+## Modules restant à terminer avant une première version fiable
 
-1. Libérer de l’espace disque, puis refaire les builds Android/Web après la migration tâches.
-2. Installer/activer Docker et le CLI Supabase; démarrer le stack local, appliquer la migration, corriger le SQL et exécuter `supabase db test`.
-3. Ajouter les dépendances de tâches, les jalons interactifs et les médias aux rapports.
-4. Construire l’interface comptable et les flux DQE/devis/factures/paiements, puis stock, documents, workforce, marketplace, notifications, analytics et administration.
+- CRUD complet clients, devis, lignes de devis, factures, paiements et génération PDF.
+- Réception/consommation/transfert/valorisation de stock et workflow achats.
+- Téléversement sécurisé, versionnement et visualisation de documents.
+- Jalons pondérés, médias, réponses aux observations et notifications serveur.
+- Interface comptable, grand livre, balance, états financiers, rapprochement et clôture.
+- Gestion des équipes, présences, paie et restrictions RH complètes.
+- Marketplace, bibliothèque technique, analytics, abonnements et administration.
+- Synchronisation hors ligne, FCM, paramètres de notifications.
+- Tests RLS multi-tenant, tests intégration et validation manuelle Android/iOS/Web.
+- Signature Android et recette de publication.
+
+## Prochaine étape vérifiable
+
+1. Exécuter le workflow Android et résoudre les erreurs d'analyse/compilation.
+2. Ajouter les écrans de création et les workflows métier au-dessus des tables déjà déployées.
+3. Compléter les migrations et tests RLS.
+4. Ne marquer une fonction comme terminée qu'après test réel sur Supabase et dans Flutter.
