@@ -204,12 +204,64 @@ class _WorkLogDialog extends StatefulWidget{const _WorkLogDialog({required this.
 class _WorkLogDialogState extends State<_WorkLogDialog>{
  final _form=GlobalKey<FormState>();late String _employee=widget.employees.first['id'] as String,_site=widget.sites.first['id'] as String;final _hours=TextEditingController(text:'8'),_description=TextEditingController();DateTime _date=DateTime.now();
  @override void dispose(){_hours.dispose();_description.dispose();super.dispose();}
- @override Widget build(BuildContext context)=>AlertDialog(title:const Text('Enregistrer les heures'),content:Form(key:_form,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-  DropdownButtonFormField<String>(value:_employee,decoration:const InputDecoration(labelText:'Employé'),items:widget.employees.map((e)=>DropdownMenuItem(value:e['id'] as String,child:Text(e['full_name'].toString()))).toList(),onChanged:(v)=>setState(()=>_employee=v!)),
-  DropdownButtonFormField<String>(value:_site,decoration:const InputDecoration(labelText:'Chantier'),items:widget.sites.map((s)=>DropdownMenuItem(value:s['id'] as String,child:Text(s['name'].toString()))).toList(),onChanged:(v)=>setState(()=>_site=v!)),
-  TextFormField(controller:_hours,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Nombre d’heures (max. 24)'),validator:(v){final n=num.tryParse((v??'').replaceAll(',','.'));return n==null||!n.isFinite||n<=0||n>24?'Saisissez entre 0 et 24 heures.':null;}),
-  TextFormField(controller:_description,decoration:const InputDecoration(labelText:'Travail effectué')),
-  TextButton.icon(onPressed:()async{final d=await showDatePicker(context:context,initialDate:_date,firstDate:DateTime(2000),lastDate:DateTime(2100));if(d!=null)setState(()=>_date=d);},icon:const Icon(Icons.calendar_month),label:Text(_date.toIso8601String().substring(0,10))),
- ]))),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annuler')),FilledButton(onPressed:(){if(!_form.currentState!.validate())return;Navigator.pop(context,_WorkLogDraft(_employee,_site,_date.toIso8601String().substring(0,10),num.parse(_hours.text.replaceAll(',','.')),_description.text.trim()));},child:const Text('Enregistrer'))]);
+ @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Enregistrer les heures'),
+      content: Form(
+        key: _form,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: _employee,
+                decoration: const InputDecoration(labelText: 'Employé'),
+                items: widget.employees.map((e) => DropdownMenuItem(value: e['id'] as String, child: Text(e['full_name'].toString()))).toList(),
+                onChanged: (v) => setState(() => _employee = v!),
+              ),
+              DropdownButtonFormField<String>(
+                initialValue: _site,
+                decoration: const InputDecoration(labelText: 'Chantier'),
+                items: widget.sites.map((s) => DropdownMenuItem(value: s['id'] as String, child: Text(s['name'].toString()))).toList(),
+                onChanged: (v) => setState(() => _site = v!),
+              ),
+              TextFormField(
+                controller: _hours,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'Nombre d’heures (max. 24)'),
+                validator: (v) {
+                  final n = num.tryParse((v ?? '').replaceAll(',', '.'));
+                  return n == null || !n.isFinite || n <= 0 || n > 24 ? 'Saisissez entre 0 et 24 heures.' : null;
+                },
+              ),
+              TextFormField(controller: _description, decoration: const InputDecoration(labelText: 'Travail effectué')),
+              TextButton.icon(
+                onPressed: () async {
+                  final date = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2000), lastDate: DateTime(2100));
+                  if (date != null) setState(() => _date = date);
+                },
+                icon: const Icon(Icons.calendar_month),
+                label: Text(_date.toIso8601String().substring(0, 10)),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+        FilledButton(
+          onPressed: () {
+            if (!_form.currentState!.validate()) return;
+            Navigator.pop(context, _WorkLogDraft(
+              _employee, _site, _date.toIso8601String().substring(0, 10),
+              num.parse(_hours.text.replaceAll(',', '.')), _description.text.trim(),
+            ));
+          },
+          child: const Text('Enregistrer'),
+        ),
+      ],
+    );
+  }
 }
 class _Message extends StatelessWidget{const _Message(this.message,[this.onRetry]);final String message;final VoidCallback? onRetry;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.all(22),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(message,textAlign:TextAlign.center),if(onRetry!=null)TextButton(onPressed:onRetry,child:const Text('Réessayer'))]));}
