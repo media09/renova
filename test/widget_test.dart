@@ -57,6 +57,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Calculatrices BTP'), findsWidgets);
+    expect(find.text('Gestion'), findsOneWidget);
     expect(find.text('Flutter Demo'), findsNothing);
   });
 
