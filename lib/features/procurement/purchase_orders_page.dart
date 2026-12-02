@@ -24,7 +24,7 @@ class _PurchaseOrdersPageState extends State<PurchaseOrdersPage>{
  }
  Future<void> _loadData() async{
   final org=_organization;if(org==null)return;
-  final r=await Future.wait([
+  final r=await Future.wait<dynamic>([
    widget.client.from('suppliers').select('id,name').eq('organization_id',org.id).eq('is_active',true).order('name'),
    widget.client.from('materials').select('id,name,unit,default_unit_price').eq('organization_id',org.id).eq('is_active',true).order('name'),
    widget.client.from('warehouses').select('id,name').eq('organization_id',org.id).order('name'),
