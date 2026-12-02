@@ -26,6 +26,6 @@
 | Marketplace | Annonces, recherche, demandes acheteur/vendeur; modération et images à faire |
 | Bibliothèque technique | Articles, catégories, sources et favoris; corpus initial et validation éditoriale à alimenter |
 | Hors ligne/analytics/admin | À faire |
-| APK Android | Workflow de build ajouté; aucun artefact release vérifié |
+| APK Android | Workflow de build ajouté; premier APK de test généré (signature debug) |
 
 Les modules dont les workflows ne sont pas terminés ne doivent pas être présentés comme prêts à l'exploitation.
