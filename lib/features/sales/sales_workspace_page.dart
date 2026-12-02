@@ -144,7 +144,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
     widget.client.from('clients').select('display_name,email,phone,address').eq('id',quote['client_id']).single(),
     widget.client.from('quotation_lines').select('description,unit,quantity,unit_price,discount_percent,line_total').eq('quotation_id',quote['id']).order('position'),
    ]);
-   await SalesPdfService.quotation(organization:Map<String,dynamic>.from(result[0]),client:Map<String,dynamic>.from(result[1]),document:quote,lines:(result[2] as List).map((x)=>Map<String,dynamic>.from(x)).toList());
+   await SalesPdfService.quotation(organization:Map<String,dynamic>.from(result[0] as Map),client:Map<String,dynamic>.from(result[1] as Map),document:quote,lines:(result[2] as List).map((x)=>Map<String,dynamic>.from(x)).toList());
   }catch(_){if(mounted)RenovaFeedback.show(context,message:'Le PDF du devis n’a pas pu être préparé. Vérifiez les informations du client et les lignes.',kind:FeedbackKind.error);}
  }
  Future<void> _printInvoice(Map<String,dynamic> invoice) async{
