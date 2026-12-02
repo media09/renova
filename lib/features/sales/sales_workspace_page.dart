@@ -49,7 +49,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
     if(_tab==0)...[
      if(_quotes.isEmpty)const _Message(message:'Aucun devis pour le moment. Créez un devis pour un client.')
      else ..._quotes.map(_quoteCard)
-    ]else[
+    ] else ...[
      if(_invoices.isEmpty)const _Message(message:'Aucune facture. Acceptez un devis pour le convertir en facture.')
      else ..._invoices.map(_invoiceCard)
     ]
