@@ -121,14 +121,54 @@ class _ArticleDialog extends StatefulWidget{const _ArticleDialog();@override Sta
 class _ArticleDialogState extends State<_ArticleDialog>{
  final _form=GlobalKey<FormState>();final _title=TextEditingController(),_summary=TextEditingController(),_content=TextEditingController(),_tags=TextEditingController(),_source=TextEditingController(),_url=TextEditingController();String _category='structures';
  @override void dispose(){for(final c in [_title,_summary,_content,_tags,_source,_url]){c.dispose();}super.dispose();}
- @override Widget build(BuildContext context)=>AlertDialog(title:const Text('Ajouter un guide technique'),content:Form(key:_form,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-  TextFormField(controller:_title,decoration:const InputDecoration(labelText:'Titre'),validator:(v)=>v==null||v.trim().length<3?'Titre obligatoire.':null),
-  TextFormField(controller:_summary,decoration:const InputDecoration(labelText:'Résumé')),
-  DropdownButtonFormField<String>(value:_category,decoration:const InputDecoration(labelText:'Catégorie'),items:const [DropdownMenuItem(value:'structures',child:Text('Structures et béton')),DropdownMenuItem(value:'masonry',child:Text('Maçonnerie')),DropdownMenuItem(value:'finishes',child:Text('Finitions')),DropdownMenuItem(value:'safety',child:Text('Sécurité')),DropdownMenuItem(value:'methods',child:Text('Méthodes et normes')),DropdownMenuItem(value:'other',child:Text('Autre'))],onChanged:(v)=>setState(()=>_category=v!)),
-  TextFormField(controller:_content,minLines:5,maxLines:10,decoration:const InputDecoration(labelText:'Contenu technique'),validator:(v)=>v==null||v.trim().length<30?'Ajoutez un contenu suffisamment détaillé.':null),
-  TextFormField(controller:_tags,decoration:const InputDecoration(labelText:'Mots-clés séparés par des virgules')),
-  TextFormField(controller:_source,decoration:const InputDecoration(labelText:'Source / organisme (facultatif)')),
-  TextFormField(controller:_url,decoration:const InputDecoration(labelText:'Lien de référence HTTPS (facultatif)')),
- ])),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annuler')),FilledButton(onPressed:(){if(!_form.currentState!.validate())return;Navigator.pop(context,_ArticleDraft(_title.text.trim(),_summary.text.trim(),_content.text.trim(),_category,_tags.text.split(',').map((s)=>s.trim()).where((s)=>s.isNotEmpty).toList(),_source.text.trim(),_url.text.trim()));},child:const Text('Publier le guide'))]);
+ @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Ajouter un guide technique'),
+      content: Form(
+        key: _form,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(controller: _title, decoration: const InputDecoration(labelText: 'Titre'), validator: (v) => v == null || v.trim().length < 3 ? 'Titre obligatoire.' : null),
+              TextFormField(controller: _summary, decoration: const InputDecoration(labelText: 'Résumé')),
+              DropdownButtonFormField<String>(
+                initialValue: _category,
+                decoration: const InputDecoration(labelText: 'Catégorie'),
+                items: const [
+                  DropdownMenuItem(value: 'structures', child: Text('Structures et béton')),
+                  DropdownMenuItem(value: 'masonry', child: Text('Maçonnerie')),
+                  DropdownMenuItem(value: 'finishes', child: Text('Finitions')),
+                  DropdownMenuItem(value: 'safety', child: Text('Sécurité')),
+                  DropdownMenuItem(value: 'methods', child: Text('Méthodes et normes')),
+                  DropdownMenuItem(value: 'other', child: Text('Autre')),
+                ],
+                onChanged: (v) => setState(() => _category = v!),
+              ),
+              TextFormField(controller: _content, minLines: 5, maxLines: 10, decoration: const InputDecoration(labelText: 'Contenu technique'), validator: (v) => v == null || v.trim().length < 30 ? 'Ajoutez un contenu suffisamment détaillé.' : null),
+              TextFormField(controller: _tags, decoration: const InputDecoration(labelText: 'Mots-clés séparés par des virgules')),
+              TextFormField(controller: _source, decoration: const InputDecoration(labelText: 'Source / organisme (facultatif)')),
+              TextFormField(controller: _url, decoration: const InputDecoration(labelText: 'Lien de référence HTTPS (facultatif)')),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+        FilledButton(
+          onPressed: () {
+            if (!_form.currentState!.validate()) return;
+            Navigator.pop(context, _ArticleDraft(
+              _title.text.trim(), _summary.text.trim(), _content.text.trim(),
+              _category, _tags.text.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList(),
+              _source.text.trim(), _url.text.trim(),
+            ));
+          },
+          child: const Text('Publier le guide'),
+        ),
+      ],
+    );
+  }
 }
 class _Message extends StatelessWidget{const _Message(this.message,[this.retry]);final String message;final VoidCallback? retry;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(message,textAlign:TextAlign.center),if(retry!=null)TextButton(onPressed:retry,child:const Text('Réessayer'))]));}
