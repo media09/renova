@@ -124,7 +124,7 @@ class _JournalDialogState extends State<_JournalDialog>{
  @override Widget build(BuildContext context)=>AlertDialog(title:const Text('Nouvelle écriture comptable'),content:ConstrainedBox(constraints:const BoxConstraints(maxWidth:480,maxHeight:580),child:SingleChildScrollView(child:Form(key:_form,child:Column(mainAxisSize:MainAxisSize.min,children:[
   TextFormField(controller:_description,decoration:const InputDecoration(labelText:'Libellé de l’écriture'),validator:(v)=>v==null||v.trim().length<3?'Saisissez un libellé explicite.':null),
   const SizedBox(height:12),
-  TextFormField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Montant (FCFA)'),validator:(v){final n=num.tryParse((v??'').replaceAll(',','.'));return n==null||n<=0?'Saisissez un montant positif.':null;}),
+  TextFormField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Montant (FCFA)'),validator:(v){final n=num.tryParse((v??'').replaceAll(',','.'));return n==null||!n.isFinite||n<=0?'Saisissez un montant positif et fini.':null;}),
   const SizedBox(height:12),
   DropdownButtonFormField<String>(value:_debit,decoration:const InputDecoration(labelText:'Compte à débiter'),items:widget.accounts.where((a)=>a['is_active']==true).map((a)=>DropdownMenuItem(value:a['id'] as String,child:Text((a['code'] as String)+' — '+(a['name'] as String),overflow:TextOverflow.ellipsis))).toList(),onChanged:(v)=>setState(()=>_debit=v!)),
   const SizedBox(height:12),
