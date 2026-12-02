@@ -24,7 +24,7 @@ class _WorkforceWorkspacePageState extends State<WorkforceWorkspacePage>{
  }
  Future<void> _loadData() async{
   final org=_organization;if(org==null)return;
-  final r=await Future.wait([
+  final r=await Future.wait<dynamic>([
    widget.client.from('employees').select('id,full_name,job_title,phone,employment_status,employee_number').eq('organization_id',org.id).order('full_name'),
    widget.client.from('construction_sites').select('id,name').eq('organization_id',org.id).order('name'),
    widget.client.from('work_logs').select('id,employee_id,site_id,work_date,hours,task_description,approved_by,employees(full_name),construction_sites(name)').eq('organization_id',org.id).order('work_date',ascending:false).limit(50),
