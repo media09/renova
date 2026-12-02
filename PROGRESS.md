@@ -4,15 +4,16 @@
 
 - Branche `renova/build-release` créée depuis le dernier `main`; PR brouillon #2 ouverte.
 - 25 migrations déployées sur Supabase.
-- Vérification live : 44 tables publiques, RLS sur les 44, 4 buckets privés.
+- Vérification live : 45 tables publiques, RLS sur les 45, 4 buckets privés.
 - Deux Edge Functions actives avec vérification JWT.
 - Schéma métier : clients, fournisseurs, matériaux, entrepôts, mouvements/soldes stock, devis, factures, paiements, commandes/réceptions, dépenses, employés, feuilles de travail, documents, notifications, préférences, jetons push et abonnements.
 - Sécurité : intégrité organisation/chantier, idempotence comptable et stock, rejet des montants non finis, contrôle des écritures, des achats et paiements par RPC, garde des données financières/RH/confidentielles, fonctions trigger non exécutables par API, politiques SELECT consolidées.
 - Notifications in-app après publication de rapport, observation et réponse technique.
 - Progression pondérée des jalons, calcul du taux global uniquement lorsque les poids actifs totalisent 100 %.
-- Tests backend transactionnels réussis : séparation organisations, rejet tâche inter-tenant, idempotence comptable, rejet NaN, notification rapport, stock atomique, achat/réception, devis/facture/paiement avec journaux équilibrés, pondération jalons et échanges d'observations.
+- Tests backend transactionnels réussis : séparation organisations, rejet tâche inter-tenant, idempotence comptable, rejet NaN, notification rapport, stock atomique, achat/réception, devis/facture/paiement avec journaux équilibrés, pondération jalons, échanges d'observations et affectations/feuilles de temps.
 - Tableau de bord Flutter avec indicateurs réels par organisation.
-- Espace Gestion : clients, fournisseurs, entrepôts, matériaux, dépenses, personnel.
+- Espace Gestion : clients, fournisseurs, entrepôts, matériaux, dépenses et personnel.
+- Workforce : dossiers employés, affectations aux chantiers, feuilles de temps et validation.
 - Comptabilité : plan de comptes, journal, détail débit/crédit et posting RPC.
 - Stocks : soldes, réceptions, sorties, ajustements, transferts.
 - Achats : commandes multi-articles, soumission, approbation, réception en entrepôt.
@@ -29,7 +30,7 @@
 - Pas de flutter analyze / flutter test après les derniers changements; Flutter/Dart ne sont pas disponibles dans l'environnement courant.
 - pgTAP ajouté mais pas exécuté en bloc; extension non installée.
 - Pas de recette manuelle auth, invitations, portail propriétaire, comptabilité, ventes, achats, stocks et documents sur appareil réel.
-- États financiers, PDF rapports, FCM, synchronisation hors ligne, signature Android et publication restent à faire.
+- Paie, états financiers, PDF rapports, FCM, synchronisation hors ligne, signature Android et publication restent à faire.
 
 ## Reprise exacte
 
