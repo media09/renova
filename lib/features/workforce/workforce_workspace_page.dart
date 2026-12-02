@@ -111,13 +111,40 @@ class _EmployeeDialog extends StatefulWidget{const _EmployeeDialog();@override S
 class _EmployeeDialogState extends State<_EmployeeDialog>{
  final _form=GlobalKey<FormState>();final _name=TextEditingController(),_job=TextEditingController(),_phone=TextEditingController(),_email=TextEditingController(),_number=TextEditingController();
  @override void dispose(){_name.dispose();_job.dispose();_phone.dispose();_email.dispose();_number.dispose();super.dispose();}
- @override Widget build(BuildContext context)=>AlertDialog(title:const Text('Ajouter un employé'),content:Form(key:_form,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-  TextFormField(controller:_name,decoration:const InputDecoration(labelText:'Nom complet'),validator:(v)=>v==null||v.trim().length<2?'Nom obligatoire.':null),
-  TextFormField(controller:_job,decoration:const InputDecoration(labelText:'Fonction / poste')),
-  TextFormField(controller:_phone,decoration:const InputDecoration(labelText:'Téléphone')),
-  TextFormField(controller:_email,decoration:const InputDecoration(labelText:'E-mail')),
-  TextFormField(controller:_number,decoration:const InputDecoration(labelText:'Matricule (facultatif)')),
- ])),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annuler')),FilledButton(onPressed:(){if(!_form.currentState!.validate())return;Navigator.pop(context,_EmployeeDraft(_name.text.trim(),_job.text.trim(),_phone.text.trim(),_email.text.trim(),_number.text.trim()));},child:const Text('Créer'))]);
+ @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Ajouter un employé'),
+      content: Form(
+        key: _form,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Nom complet'), validator: (v) => v == null || v.trim().length < 2 ? 'Nom obligatoire.' : null),
+              TextFormField(controller: _job, decoration: const InputDecoration(labelText: 'Fonction / poste')),
+              TextFormField(controller: _phone, decoration: const InputDecoration(labelText: 'Téléphone')),
+              TextFormField(controller: _email, decoration: const InputDecoration(labelText: 'E-mail')),
+              TextFormField(controller: _number, decoration: const InputDecoration(labelText: 'Matricule (facultatif)')),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+        FilledButton(
+          onPressed: () {
+            if (!_form.currentState!.validate()) return;
+            Navigator.pop(context, _EmployeeDraft(
+              _name.text.trim(), _job.text.trim(), _phone.text.trim(),
+              _email.text.trim(), _number.text.trim(),
+            ));
+          },
+          child: const Text('Créer'),
+        ),
+      ],
+    );
+  }
 }
 class _AssignmentDraft{const _AssignmentDraft(this.employeeId,this.siteId,this.role,this.startsOn);final String employeeId,siteId,role,startsOn;}
 class _AssignmentDialog extends StatefulWidget{const _AssignmentDialog({required this.employees,required this.sites});final List<Map<String,dynamic>> employees,sites;@override State<_AssignmentDialog> createState()=>_AssignmentDialogState();}
