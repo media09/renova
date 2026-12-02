@@ -1,15 +1,61 @@
-# Déploiement
+# Déploiement RENOVA
 
-## Développement local
+## Prérequis locaux
 
-1. Installer Flutter/Dart et Docker.
-2. Installer la CLI Supabase, lancer `supabase start`, puis `supabase db reset` et `supabase db test`.
-3. Copier `.env.example.json` vers `.env.json` et y mettre la clé publishable réelle.
-4. Lancer `flutter pub get`, `flutter analyze`, `flutter test` et `flutter run --dart-define-from-file=.env.json`.
-5. Démarrer les Edge Functions avec le CLI et configurer l’URL/clé publique côté environnement Supabase.
+- Flutter stable compatible avec Dart 3.12 ou supérieur.
+- Android SDK et outils de build.
+- Supabase CLI.
+- Accès au projet Supabase RENOVA.
 
-## Android/iOS/Web
+## Développement Flutter
 
-Les schémas d’URL natifs `renova://auth-callback` sont ajoutés. Enregistrer les URLs de redirection dans Supabase Auth. La version Web doit ajouter son origine au Redirect URLs et définir l’URL publique pour les invitations.
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter run --dart-define=SUPABASE_URL=https://qfbrvvoblxcsryrdiinz.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
 
-Android, iOS et Web conservent les plateformes Flutter générées, mais les builds de diffusion, signatures, identifiants définitifs, liens universels, e-mails et tests d’appareil n’ont pas encore été préparés/validés. Ne pas déployer avant l’application et les tests de la migration RLS.
+Ne jamais utiliser la clé `service_role` dans les variables de compilation Flutter.
+
+## Migrations Supabase
+
+Les 25 migrations versionnées dans `supabase/migrations` ont été appliquées au projet RENOVA. Pour un environnement local propre :
+
+```bash
+supabase start
+supabase db reset
+supabase test db
+```
+
+Pour relier le dépôt au projet distant, vérifier le project-ref et les migrations avant tout push. Ne jamais lancer `db reset` sur la base distante. Les changements de schéma doivent être ajoutés sous forme de nouvelles migrations versionnées.
+
+## Edge Functions
+
+Les Edge Functions `create-site-invitation` et `accept-site-invitation` sont déployées avec vérification JWT. Vérifier les secrets d'environnement gérés par Supabase avant redéploiement. L'envoi e-mail transactionnel des invitations doit encore être configuré; le responsable peut copier et transmettre le lien.
+
+## Construire un APK de test
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --release --dart-define=SUPABASE_URL=https://qfbrvvoblxcsryrdiinz.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+Fichier attendu : `build/app/outputs/flutter-apk/app-release.apk`.
+
+Le workflow GitHub Actions `.github/workflows/android-apk.yml` exécute automatiquement l'analyse, les tests et le build sur PR/push. L'artefact porte le nom `renova-android-release-apk`. Aucun run n'a encore été observé; si Actions est désactivé dans les paramètres du dépôt, l'activer puis lancer le workflow.
+
+## Signature et publication
+
+Le build de test ne constitue pas une version Play Store signée avec une clé de production. Avant publication :
+1. Générer une clé de signature dédiée hors du dépôt.
+2. Stocker les secrets de signature dans GitHub Actions Secrets.
+3. Configurer le signingConfig release sans committer le keystore.
+4. Vérifier permissions, icône, versionCode, versionName, politique de confidentialité et tests sur appareils.
+5. Produire et vérifier l'AAB signé pour Play Store.
+
+## iOS et Web
+
+Les builds iOS nécessitent Xcode, certificats et profils Apple. Le Web nécessite une origine autorisée dans Supabase Auth, une configuration d'hébergement HTTPS et les URLs de redirection. Ces parcours ne sont pas encore validés.
