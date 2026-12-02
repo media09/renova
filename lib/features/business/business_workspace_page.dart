@@ -12,8 +12,12 @@ class _FieldSpec {
  final String key,label,defaultValue; final bool required,numeric;
 }
 const _modules=[
+ _BusinessModule('Clients','Répertoire des maîtres d’ouvrage','clients',Icons.person_pin_outlined,'projects.manage',[
+  _FieldSpec('display_name','Nom du client'),_FieldSpec('email','Adresse e-mail',required:false),_FieldSpec('phone','Téléphone',required:false),_FieldSpec('address','Adresse',required:false)]),
  _BusinessModule('Fournisseurs','Répertoire des partenaires','suppliers',Icons.local_shipping_outlined,'inventory.manage',[
   _FieldSpec('name','Nom du fournisseur'),_FieldSpec('phone','Téléphone',required:false),_FieldSpec('email','Adresse e-mail',required:false),_FieldSpec('city','Ville',required:false)]),
+ _BusinessModule('Entrepôts','Dépôts et magasins','warehouses',Icons.warehouse_outlined,'inventory.manage',[
+  _FieldSpec('name','Nom de l’entrepôt'),_FieldSpec('address','Adresse',required:false)]),
  _BusinessModule('Matériaux','Catalogue et prix unitaires','materials',Icons.inventory_2_outlined,'inventory.manage',[
   _FieldSpec('name','Désignation'),_FieldSpec('category','Catégorie',required:false),_FieldSpec('unit','Unité',defaultValue:'unité'),_FieldSpec('default_unit_price','Prix unitaire (FCFA)',numeric:true,defaultValue:'0'),_FieldSpec('sku','Référence / code',required:false)]),
  _BusinessModule('Dépenses','Dépenses enregistrées','expenses',Icons.receipt_long_outlined,'finance.manage',[
