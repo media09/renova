@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/feedback/renova_feedback.dart';
 import '../accounting/accounting_workspace_page.dart';
+import '../inventory/inventory_workspace_page.dart';
 import '../projects/data/workspace_repository.dart';
 
 class _BusinessModule {
@@ -29,7 +30,7 @@ const _modules=[
  _BusinessModule('Devis','Propositions commerciales','quotations',Icons.request_quote_outlined,'finance.read',const []),
  _BusinessModule('Factures','Facturation et règlements','invoices',Icons.receipt_outlined,'finance.read',const []),
  _BusinessModule('Achats','Commandes fournisseurs','purchase_orders',Icons.shopping_cart_outlined,'inventory.manage',const []),
- _BusinessModule('Stocks','Mouvements de stock','stock_movements',Icons.warehouse_outlined,'inventory.manage',const []),
+ _BusinessModule('Stocks','Mouvements et quantités disponibles','inventory_balances',Icons.warehouse_outlined,'inventory.manage',const []),
  _BusinessModule('Documents','Plans, contrats et pièces','documents',Icons.folder_copy_outlined,'documents.manage',const []),
  _BusinessModule('Notifications','Centre de notifications','user_notifications',Icons.notifications_none,'',const []),
 ];
@@ -77,6 +78,10 @@ class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
    }catch(_){if(mounted)RenovaFeedback.show(context,message:'La vérification de vos autorisations a échoué. Réessayez.',kind:FeedbackKind.error);return;}
   }
   if(!mounted)return;
+  if(module.table=='inventory_balances'){
+   await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>InventoryWorkspacePage(client:widget.client)));
+   return;
+  }
   if(module.table=='journal_entries'){
    await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>AccountingWorkspacePage(client:widget.client)));
    return;
