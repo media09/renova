@@ -427,10 +427,11 @@ class WorkspaceRepository {
   Future<void> updateMilestoneProgress({
     required String milestoneId,
     required double progressPercent,
+    String? status,
   }) async {
     await _client.rpc('update_site_milestone', params: {
       'p_milestone_id': milestoneId,
-      'p_status': null,
+      'p_status': status,
       'p_progress_percent': progressPercent,
       'p_weight_percent': null,
       'p_due_on': null,
@@ -521,6 +522,20 @@ class WorkspaceRepository {
       'report_version_id': reportVersionId,
       'author_id': user.id,
       'body': body.trim(),
+    });
+  }
+
+  Future<void> publishMilestoneReport({
+    required String milestoneId,
+    required String title,
+    required String body,
+    double? progressPercent,
+  }) async {
+    await _client.rpc('publish_milestone_report', params: {
+      'p_milestone_id': milestoneId,
+      'p_title': title.trim(),
+      'p_body': body.trim(),
+      'p_progress_percent': progressPercent,
     });
   }
 
