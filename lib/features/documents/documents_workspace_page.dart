@@ -70,7 +70,6 @@ class _DocumentsWorkspacePageState extends State<DocumentsWorkspacePage>{
   setState(()=>_uploading=true);
   final extension=file.extension?.toLowerCase()??'bin';final mime=_mimeFor(extension);
   final safeName=file.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'),'_');
-  final site=_sites.where((s)=>s['id']==draft.siteId).firstOrNull;
   final bucket=draft.siteId==null?'renova-org-documents':'renova-site-documents';
   final path=draft.siteId==null?org.id+'/'+_uuidV4()+'_'+safeName:org.id+'/'+draft.siteId!+'/'+_uuidV4()+'_'+safeName;
   try{
