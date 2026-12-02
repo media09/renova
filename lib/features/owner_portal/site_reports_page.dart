@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/feedback/renova_feedback.dart';
 import '../projects/data/workspace_repository.dart';
+import 'site_documents_page.dart';
 
 class SiteReportsPage extends StatefulWidget {
   const SiteReportsPage({
@@ -32,7 +33,25 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.access.site.name)),
+    appBar: AppBar(
+      title: Text(widget.access.site.name),
+      actions: [
+        if (widget.access.canViewDocuments)
+          IconButton(
+            tooltip: 'Documents partagés',
+            icon: const Icon(Icons.folder_open_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SiteDocumentsPage(
+                  client: widget.client,
+                  siteId: widget.access.site.id,
+                  siteName: widget.access.site.name,
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
     body: FutureBuilder<bool>(
       future: _canPublish,
       builder: (context, permission) {
