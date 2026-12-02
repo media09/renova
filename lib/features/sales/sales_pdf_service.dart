@@ -58,7 +58,7 @@ class SalesPdfService{
     headerDecoration:pw.BoxDecoration(color:navy),
     headerStyle:pw.TextStyle(fontSize:8,fontWeight:pw.FontWeight.bold,color:PdfColors.white),
     cellStyle:const pw.TextStyle(fontSize:8),
-    cellAlignment:pw.Alignment.centerLeft,
+    cellAlignments:{0:pw.Alignment.centerLeft,1:pw.Alignment.center,2:pw.Alignment.centerRight,3:pw.Alignment.centerRight,4:pw.Alignment.centerRight,5:pw.Alignment.centerRight},
     border:pw.TableBorder.all(color:PdfColors.grey300,width:.4),
     cellPadding:const pw.EdgeInsets.all(6),
    ),
@@ -76,7 +76,6 @@ class SalesPdfService{
     pw.Text('NOTES',style:pw.TextStyle(fontSize:8,fontWeight:pw.FontWeight.bold,color:grey)),
     pw.SizedBox(height:5),pw.Text(document['notes'].toString(),style:const pw.TextStyle(fontSize:9)),
    ])),
-   pw.Spacer(),
    pw.Divider(color:PdfColors.grey300),
    pw.Text('Document généré par RENOVA • Les montants sont exprimés en '+currency,style:pw.TextStyle(fontSize:8,color:grey)),
   ]));
