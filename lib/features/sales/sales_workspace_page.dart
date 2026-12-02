@@ -25,7 +25,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
  }
  Future<void> _loadData() async{
   final org=_organization;if(org==null)return;
-  final r=await Future.wait([
+  final r=await Future.wait<dynamic>([
    widget.client.from('clients').select('id,display_name').eq('organization_id',org.id).order('display_name'),
    widget.client.from('quotations').select('id,client_id,number,status,issue_date,valid_until,subtotal,tax_total,discount_total,total,notes,currency_code,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
    widget.client.from('invoices').select('id,client_id,number,status,issue_date,due_date,subtotal,tax_total,total,amount_paid,notes,currency_code,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
@@ -139,7 +139,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
  Future<void> _printQuotation(Map<String,dynamic> quote) async{
   try{
    final org=_organization;if(org==null)return;
-   final result=await Future.wait([
+   final result=await Future.wait<dynamic>([
     widget.client.from('organizations').select('name').eq('id',org.id).single(),
     widget.client.from('clients').select('display_name,email,phone,address').eq('id',quote['client_id']).single(),
     widget.client.from('quotation_lines').select('description,unit,quantity,unit_price,discount_percent,line_total').eq('quotation_id',quote['id']).order('position'),
@@ -150,7 +150,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
  Future<void> _printInvoice(Map<String,dynamic> invoice) async{
   try{
    final org=_organization;if(org==null)return;
-   final result=await Future.wait([
+   final result=await Future.wait<dynamic>([
     widget.client.from('organizations').select('name').eq('id',org.id).single(),
     widget.client.from('clients').select('display_name,email,phone,address').eq('id',invoice['client_id']).single(),
     widget.client.from('invoice_lines').select('description,unit,quantity,unit_price,line_total').eq('invoice_id',invoice['id']).order('position'),
