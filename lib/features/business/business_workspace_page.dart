@@ -5,6 +5,7 @@ import '../accounting/accounting_workspace_page.dart';
 import '../inventory/inventory_workspace_page.dart';
 import '../procurement/purchase_orders_page.dart';
 import '../sales/sales_workspace_page.dart';
+import '../documents/documents_workspace_page.dart';
 import '../projects/data/workspace_repository.dart';
 
 class _BusinessModule {
@@ -80,6 +81,10 @@ class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
    }catch(_){if(mounted)RenovaFeedback.show(context,message:'La vérification de vos autorisations a échoué. Réessayez.',kind:FeedbackKind.error);return;}
   }
   if(!mounted)return;
+  if(module.table=='documents'){
+   await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DocumentsWorkspacePage(client:widget.client)));
+   return;
+  }
   if(module.table=='quotations'||module.table=='invoices'){
    await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>SalesWorkspacePage(client:widget.client)));
    return;
