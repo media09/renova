@@ -1,18 +1,27 @@
-# RENOVA
+# RENOVA — Construire mieux. Gérer intelligemment.
 
-Application Flutter française de gestion de projets et chantiers du bâtiment, reliée à Supabase. Le produit est en cours de développement : consultez [PROJECT_STATUS.md](PROJECT_STATUS.md) pour les limites et prochaines tâches exactes.
+RENOVA est une application Flutter multiplateforme dédiée aux métiers du BTP. L'interface utilisateur est en français et le socle de données est Supabase.
 
 ## Configuration
+Le projet Supabase de RENOVA est configuré par défaut avec son URL publique. La clé publishable doit être fournie à la compilation, jamais écrite dans le code source.
 
-```powershell
-Copy-Item .env.example.json .env.json
-# Remplacez SUPABASE_PUBLISHABLE_KEY par la clé publishable du projet.
+```bash
 flutter pub get
-flutter run --dart-define-from-file=.env.json
+flutter run --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+flutter build apk --release --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 ```
 
-La clé service-role ne doit jamais être utilisée par Flutter. Appliquez d’abord la migration et testez les politiques : `supabase start`, `supabase db reset`, `supabase db test`.
+Ne jamais embarquer une clé service_role dans une application mobile ou web.
 
-## Modules en place
+## Développement
+- Branche de travail : `renova/build-foundation`
+- Schéma SQL versionné dans `supabase/migrations`
+- Tests Flutter : `flutter test`
+- Analyse statique : `flutter analyze`
+- APK : `build/app/outputs/flutter-apk/app-release.apk`
 
-Authentification/profil, base multi-tenant, organisations, projets, chantiers, une calculatrice BTP et les migrations initiales d’invitation/rapports. Comptabilité, portail propriétaire complet et les autres domaines sont toujours en cours; la base Supabase live n’est pas configurée.
+## État du projet
+Consulter [PROJECT_STATUS.md](PROJECT_STATUS.md) et [PROGRESS.md](PROGRESS.md). Le schéma Supabase est déployé par migrations versionnées. Les modules métier et la validation de bout en bout restent en cours : ne pas présenter le projet comme prêt pour la production tant que les critères de recette ne sont pas validés.
+
+## Sécurité
+RLS activé sur les tables métier. Les données comptables et RH sont protégées par permissions explicites. Les fonctions privilégiées valident les autorisations côté PostgreSQL. Les clés privées et secrets ne doivent jamais être stockés dans Flutter.
