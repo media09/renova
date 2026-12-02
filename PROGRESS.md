@@ -3,8 +3,8 @@
 ## Travail réalisé pendant la reprise directe
 
 - Branche `renova/build-release` créée depuis le dernier `main`; PR brouillon #2 ouverte.
-- 28 migrations déployées sur Supabase.
-- Vérification live : 45 tables publiques, RLS sur les 45, 4 buckets privés.
+- 30 migrations déployées sur Supabase.
+- Vérification live : 49 tables publiques, RLS sur les 45, 4 buckets privés.
 - Deux Edge Functions actives avec vérification JWT.
 - Schéma métier : clients, fournisseurs, matériaux, entrepôts, mouvements/soldes stock, devis, factures, paiements, commandes/réceptions, dépenses, employés, feuilles de travail, documents, notifications, préférences, jetons push et abonnements.
 - Sécurité : intégrité organisation/chantier, idempotence comptable et stock, rejet des montants non finis, contrôle des écritures, des achats et paiements par RPC, garde des données financières/RH/confidentielles, fonctions trigger non exécutables par API, politiques SELECT consolidées.
@@ -20,6 +20,8 @@
 - Ventes : devis multi-lignes, acceptation, conversion facture, émission et paiements.
 - PDFs devis/factures.
 - Documents : import vers buckets privés, accès signé, portail propriétaire pour documents partagés.
+- Marketplace : annonces, recherche, demandes et réponses vendeurs.
+- Bibliothèque technique : articles, références et favoris.
 - Portail propriétaire : jalons, progression, rapports liés, observations et réponses.
 - Notifications in-app et accusé de lecture.
 - Workflow GitHub Actions Android présent sur `main`; tests de navigation et tests SQL ajoutés.
@@ -37,5 +39,5 @@
 1. Activer/déclencher GitHub Actions et construire l'APK Android; corriger toute erreur de compilation.
 2. Compléter grand livre détaillé, rapprochement et clôture.
 3. Ajouter PDF rapports, upload/preview avancé et versionnage des documents.
-4. Terminer RH, marketplace, bibliothèque technique, analytics et administration.
+4. Terminer RH, modération marketplace, analytics et administration.
 5. FCM, hors ligne, recette Android/iOS/Web et publication.
