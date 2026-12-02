@@ -14,7 +14,7 @@ class _MarketplacePageState extends State<MarketplacePage>{
  Future<void> _load() async{
   setState(()=>_loading=true);
   try{
-   final r=await Future.wait([
+   final r=await Future.wait<dynamic>([
     widget.client.from('marketplace_listings').select('id,organization_id,title,description,category,price,currency_code,unit,city,country_code,contact_phone,status,created_at').order('created_at',ascending:false).limit(150),
     widget.client.rpc('has_organization_permission',params:{'p_organization_id':widget.organizationId,'p_permission':'marketplace.manage'}),
     widget.client.from('marketplace_inquiries').select('id,message,status,response_body,created_at,buyer_user_id,listing_id,marketplace_listings(title)').eq('seller_organization_id',widget.organizationId).order('created_at',ascending:false).limit(50),
