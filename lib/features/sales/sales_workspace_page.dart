@@ -65,8 +65,8 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    Wrap(spacing:8,children:[
     TextButton.icon(onPressed:_busy?null:()=>_printQuotation(q),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
     if(_canManage&&status=='draft')TextButton.icon(onPressed:_busy?null:()=>_quoteAction('send_quotation',q,'Le devis a été marqué comme envoyé.'),icon:const Icon(Icons.send_outlined),label:const Text('Marquer envoyé')),
-    if(status=='sent')TextButton.icon(onPressed:_busy?null:()=>_quoteAction('accept_quotation',q,'Le devis a été accepté.'),icon:const Icon(Icons.check_circle_outline),label:const Text('Accepter')),
-    if(status=='accepted')TextButton.icon(onPressed:_busy?null:()=>_createInvoice(q),icon:const Icon(Icons.receipt_long_outlined),label:const Text('Créer la facture')),
+    if(_canManage&&status=='sent')TextButton.icon(onPressed:_busy?null:()=>_quoteAction('accept_quotation',q,'Le devis a été accepté.'),icon:const Icon(Icons.check_circle_outline),label:const Text('Accepter')),
+    if(_canManage&&status=='accepted')TextButton.icon(onPressed:_busy?null:()=>_createInvoice(q),icon:const Icon(Icons.receipt_long_outlined),label:const Text('Créer la facture')),
    ])
   ])));
  }
@@ -81,7 +81,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    Wrap(spacing:8,children:[
     TextButton.icon(onPressed:_busy?null:()=>_printInvoice(i),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
     if(_canManage&&status=='draft')TextButton.icon(onPressed:_busy?null:()=>_issueInvoice(i),icon:const Icon(Icons.publish_outlined),label:const Text('Émettre et comptabiliser')),
-    if((status=='issued'||status=='partially_paid'||status=='overdue')&&outstanding>0)TextButton.icon(onPressed:_busy?null:()=>_recordPayment(i,outstanding),icon:const Icon(Icons.payments_outlined),label:const Text('Enregistrer paiement')),
+    if(_canManage&&(status=='issued'||status=='partially_paid'||status=='overdue')&&outstanding>0)TextButton.icon(onPressed:_busy?null:()=>_recordPayment(i,outstanding),icon:const Icon(Icons.payments_outlined),label:const Text('Enregistrer paiement')),
    ])
   ])));
  }
