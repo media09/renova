@@ -34,12 +34,8 @@ jobs:
       - name: Construire l’APK de production
         env:
           SUPABASE_URL: https://qfbrvvoblxcsryrdiinz.supabase.co
-          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_c1MgLlw4wlb-WnTt-IrWuA_LvxbAekb
         run: |
-          if [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
-            echo "::error::Le secret SUPABASE_PUBLISHABLE_KEY doit être configuré dans GitHub Actions."
-            exit 1
-          fi
           flutter build apk --release \
             --dart-define=SUPABASE_URL="$SUPABASE_URL" \
             --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
