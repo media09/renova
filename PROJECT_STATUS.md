@@ -8,8 +8,8 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 
 ## Vérifications du projet Supabase live
 
-- 45 tables publiques; RLS activé sur les 45.
-- 28 migrations enregistrées et déployées.
+- 49 tables publiques; RLS activé sur les 45.
+- 30 migrations enregistrées et déployées.
 - 4 buckets Storage privés.
 - 2 Edge Functions actives avec vérification JWT : création et acceptation d'invitation propriétaire.
 - Notifications in-app générées après publication d'un rapport, observation et réponse technique.
@@ -33,6 +33,8 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 - Ventes : devis multi-lignes, envoi/acceptation, conversion en facture, émission comptabilisée et paiements comptabilisés.
 - Génération/aperçu PDF des devis et factures.
 - Documents : import privé, métadonnées, accès signé et lecture des documents partagés.
+- Marché BTP : annonces publiées, recherche, demandes acheteur/vendeur et notifications.
+- Bibliothèque technique : guides, catégories, mots-clés, sources et favoris.
 - Notifications in-app et accusé de lecture.
 - Workflow GitHub Actions Android sur `main`; aucun run ni APK artefact n'a encore été récupéré.
 
@@ -64,7 +66,7 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 - Upload/preview/versionnement avancé des plans et documents.
 - Jalons : transitions complètes d'approbation et clôture, pièces jointes et calendrier.
 - Workforce avancé : présence détaillée, avances, paie et conformité sociale.
-- Marketplace, bibliothèque technique, analytics, abonnements et administration.
+- Modération marketplace, médias d'annonces, analytics, abonnements et administration.
 - FCM, synchronisation hors ligne, tests multi-utilisateurs, recette manuelle Android/iOS/Web.
 - Signature Android et publication.
 
