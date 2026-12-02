@@ -15,7 +15,7 @@ class _TechnicalLibraryPageState extends State<TechnicalLibraryPage>{
  Future<void> _load() async{
   setState(()=>_loading=true);
   try{
-   final r=await Future.wait([
+   final r=await Future.wait<dynamic>([
     widget.client.from('technical_articles').select('id,organization_id,title,summary,content,category,tags,source_name,source_url,status,created_at').order('created_at',ascending:false).limit(200),
     widget.client.from('technical_article_favorites').select('article_id').eq('user_id',widget.client.auth.currentUser!.id),
     widget.client.rpc('has_organization_permission',params:{'p_organization_id':widget.organizationId,'p_permission':'knowledge.manage'}),
