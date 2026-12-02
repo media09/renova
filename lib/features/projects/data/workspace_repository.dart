@@ -124,11 +124,15 @@ class SiteObservationSummary {
     required this.body,
     required this.authorId,
     required this.createdAt,
+    this.responseBody,
+    this.respondedAt,
   });
   final String id;
   final String body;
   final String authorId;
   final DateTime createdAt;
+  final String? responseBody;
+  final DateTime? respondedAt;
 }
 
 class SiteTaskSummary {
@@ -435,7 +439,7 @@ class WorkspaceRepository {
   ) async {
     final rows = await _client
         .from('site_observations')
-        .select('id, body, author_id, created_at')
+        .select('id, body, author_id, created_at, response_body, responded_at')
         .eq('report_version_id', reportVersionId)
         .order('created_at');
     return rows
@@ -445,6 +449,10 @@ class WorkspaceRepository {
             body: row['body'] as String,
             authorId: row['author_id'] as String,
             createdAt: DateTime.parse(row['created_at'] as String),
+            responseBody: row['response_body'] as String?,
+            respondedAt: row['responded_at'] == null
+                ? null
+                : DateTime.parse(row['responded_at'] as String),
           ),
         )
         .toList();
@@ -461,6 +469,19 @@ class WorkspaceRepository {
       'author_id': user.id,
       'body': body.trim(),
     });
+  }
+
+  Future<void> respondToObservation({
+    required String observationId,
+    required String response,
+  }) async {
+    await _client.rpc(
+      'respond_to_site_observation',
+      params: {
+        'p_observation_id': observationId,
+        'p_response_body': response.trim(),
+      },
+    );
   }
 
   Future<bool> hasAcknowledged(String reportVersionId) async {
