@@ -25,10 +25,16 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
   );
   late Future<List<SiteReportVersionSummary>> _reports = widget.repository
       .reportVersions(widget.access.site.id);
+  late Future<List<SiteMilestoneSummary>> _milestones = widget.repository
+      .milestones(widget.access.site.id);
+  late Future<num?> _overallProgress = widget.repository
+      .siteOverallProgress(widget.access.site.id);
 
   void _reload() => setState(() {
     _canPublish = widget.repository.canPublishReports(widget.access.site.id);
     _reports = widget.repository.reportVersions(widget.access.site.id);
+    _milestones = widget.repository.milestones(widget.access.site.id);
+    _overallProgress = widget.repository.siteOverallProgress(widget.access.site.id);
   });
 
   @override
@@ -64,12 +70,19 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
             if (snapshot.hasError) return _LoadFailure(onRetry: _reload);
             if (!snapshot.hasData) return const _LoadingReportState();
             final reports = snapshot.data!;
-            if (reports.isEmpty) {
-              return _EmptyReports(canPublish: canPublish, onCreate: _compose);
-            }
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 90),
               children: [
+                _MilestoneProgressSection(
+                  milestones: _milestones,
+                  overallProgress: _overallProgress,
+                  canUpdate: canPublish,
+                  onUpdate: _updateMilestone,
+                ),
+                const SizedBox(height: 20),
+                if (reports.isEmpty)
+                  _EmptyReports(canPublish: canPublish, onCreate: _compose)
+                else ...[
                 Row(
                   children: [
                     Expanded(
@@ -119,6 +132,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                   ),
                   const SizedBox(height: 8),
                 ],
+                ],
               ],
             );
           },
@@ -126,6 +140,52 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
       },
     ),
   );
+
+  Future<void> _updateMilestone(SiteMilestoneSummary milestone) async {
+    double progress = milestone.progressPercent;
+    final value = await showDialog<double>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('Avancement · ${milestone.title}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('${progress.toStringAsFixed(0)} %'),
+              Slider(
+                value: progress.clamp(0, 100),
+                min: 0,
+                max: 100,
+                divisions: 100,
+                label: '${progress.toStringAsFixed(0)} %',
+                onChanged: (next) => setDialogState(() => progress = next),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, progress), child: const Text('Enregistrer')),
+          ],
+        ),
+      ),
+    );
+    if (value == null) return;
+    try {
+      await widget.repository.updateMilestoneProgress(
+        milestoneId: milestone.id,
+        progressPercent: value,
+      );
+      if (!mounted) return;
+      _reload();
+      RenovaFeedback.show(
+        context,
+        message: 'L’avancement du jalon a été mis à jour. Le taux global est recalculé lorsque les pondérations totalisent 100 %.',
+        kind: FeedbackKind.success,
+      );
+    } catch (error) {
+      if (mounted) RenovaFeedback.show(context, message: _errorText(error), kind: FeedbackKind.error);
+    }
+  }
 
   Future<void> _compose() async {
     final title = TextEditingController();
@@ -252,6 +312,95 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
       progress.dispose();
     }
   }
+}
+
+class _MilestoneProgressSection extends StatelessWidget {
+  const _MilestoneProgressSection({
+    required this.milestones,
+    required this.overallProgress,
+    required this.canUpdate,
+    required this.onUpdate,
+  });
+  final Future<List<SiteMilestoneSummary>> milestones;
+  final Future<num?> overallProgress;
+  final bool canUpdate;
+  final ValueChanged<SiteMilestoneSummary> onUpdate;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Avancement des jalons', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
+          FutureBuilder<num?>(
+            future: overallProgress,
+            builder: (context, snapshot) {
+              if (!snapshot.hasData || snapshot.data == null) {
+                return const Text('Le taux global sera calculé lorsque la somme des pondérations actives sera exactement égale à 100 %.');
+              }
+              final progress = snapshot.data!.toDouble();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Avancement global : ${progress.toStringAsFixed(1)} %', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(value: progress / 100, minHeight: 8),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          FutureBuilder<List<SiteMilestoneSummary>>(
+            future: milestones,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) return const Text('Les jalons ne peuvent pas être chargés.');
+              if (!snapshot.hasData) return const LinearProgressIndicator();
+              if (snapshot.data!.isEmpty) return const Text('Aucun jalon défini pour ce chantier.');
+              return Column(
+                children: snapshot.data!.map((milestone) {
+                  final status = switch (milestone.status) {
+                    'not_started' => 'Non démarré',
+                    'in_progress' => 'En cours',
+                    'pending_submission' => 'À soumettre',
+                    'submitted' => 'Soumis',
+                    'under_review' => 'En examen',
+                    'observation_requested' => 'Observation demandée',
+                    'revision_required' => 'Révision requise',
+                    'acknowledged' => 'Pris en compte',
+                    'completed' => 'Terminé',
+                    'delayed' => 'En retard',
+                    _ => milestone.status,
+                  };
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(milestone.title),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${milestone.weightPercent.toStringAsFixed(1)} % du projet · $status${milestone.dueOn == null ? '' : ' · Échéance ${milestone.dueOn}'}'),
+                        const SizedBox(height: 5),
+                        LinearProgressIndicator(value: milestone.progressPercent / 100),
+                      ],
+                    ),
+                    trailing: canUpdate
+                        ? IconButton(
+                            tooltip: 'Mettre à jour l’avancement',
+                            onPressed: () => onUpdate(milestone),
+                            icon: const Icon(Icons.edit_outlined),
+                          )
+                        : Text('${milestone.progressPercent.toStringAsFixed(0)} %'),
+                  );
+                }).toList(),
+              );
+            },
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class SiteReportDetailPage extends StatefulWidget {
