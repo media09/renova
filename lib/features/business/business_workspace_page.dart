@@ -24,8 +24,7 @@ const _modules=[
  _BusinessModule('Factures','Facturation et règlements','invoices',Icons.receipt_outlined,'finance.read',const []),
  _BusinessModule('Achats','Commandes fournisseurs','purchase_orders',Icons.shopping_cart_outlined,'inventory.manage',const []),
  _BusinessModule('Stocks','Mouvements de stock','stock_movements',Icons.warehouse_outlined,'inventory.manage',const []),
- _BusinessModule('Documents','Plans, contrats et pièces','documents',Icons.folder_copy_outlined,'documents.manage',[
-  _FieldSpec('title','Titre du document'),_FieldSpec('category','Catégorie',required:false),_FieldSpec('storage_path','Chemin de stockage',required:false)]),
+ _BusinessModule('Documents','Plans, contrats et pièces','documents',Icons.folder_copy_outlined,'documents.manage',const []),
  _BusinessModule('Notifications','Centre de notifications','user_notifications',Icons.notifications_none,'',const []),
 ];
 
@@ -93,6 +92,7 @@ class _ModuleRecordsPageState extends State<_ModuleRecordsPage>{
   final values=await showDialog<Map<String,String>>(context:context,builder:(context)=>_CreateRecordDialog(module:widget.module));if(values==null)return;
   try{final data=<String,dynamic>{'organization_id':widget.organization.id,...values};
    if(widget.module.table=='expenses'){data['recorded_by']=widget.client.auth.currentUser!.id;data['expense_date']=DateTime.now().toIso8601String().substring(0,10);}
+   if(widget.module.table=='suppliers')data['created_by']=widget.client.auth.currentUser!.id;
    if(widget.module.table=='employees')data['employment_status']='active';if(widget.module.table=='materials')data['currency_code']='XAF';
    await widget.client.from(widget.module.table).insert(data);if(!mounted)return;
    RenovaFeedback.show(context,message:widget.module.title+' : l’enregistrement a été créé et sauvegardé.',kind:FeedbackKind.success);await _load();
