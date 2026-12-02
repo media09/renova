@@ -24,7 +24,7 @@ class _InventoryWorkspacePageState extends State<InventoryWorkspacePage>{
  }
  Future<void> _loadData() async{
   final org=_organization;if(org==null)return;
-  final result=await Future.wait([
+  final result=await Future.wait<dynamic>([
    widget.client.from('materials').select('id,name,unit,default_unit_price,is_active').eq('organization_id',org.id).eq('is_active',true).order('name'),
    widget.client.from('warehouses').select('id,name').eq('organization_id',org.id).order('name'),
    widget.client.from('inventory_balances').select('id,quantity_on_hand,updated_at,materials(name,unit),warehouses(name)').eq('organization_id',org.id).order('updated_at',ascending:false),
