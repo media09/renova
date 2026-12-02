@@ -66,40 +66,25 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 850;
-    final currentPage = _selectedIndex == 0
-        ? _DashboardContent(
-            onOpenCalculators: () => setState(() => _selectedIndex = 1),
-            onOpenProjects: () => setState(() => _selectedIndex = 2),
-          )
-        : _selectedIndex == 1
-        ? const CalculatorToolkitPage()
-        : _selectedIndex == 2
-        ? widget.client == null
-              ? const Center(
-                  child: Text(
-                    'Connectez votre compte pour consulter vos projets.',
-                  ),
-                )
-              : ProjectsPage(client: widget.client!)
-        : _selectedIndex == 3
-        ? widget.client == null
-              ? const Center(
-                  child: Text(
-                    'Connectez votre compte pour consulter vos chantiers partagés.',
-                  ),
-                )
-              : OwnerPortalPage(client: widget.client!)
-        : widget.client == null
-        ? const Center(
-            child: Text('Connectez votre compte pour consulter le planning.'),
-          )
-        : _selectedIndex == 4
-        ? widget.client == null
-              ? const Center(child: Text('Connectez votre compte pour consulter le planning.'))
-              : SiteTasksPage(client: widget.client!)
-        : widget.client == null
-        ? const Center(child: Text('Connectez votre compte pour accéder à la gestion de votre entreprise.'))
-        : BusinessWorkspacePage(client: widget.client!);
+    final currentPage = switch (_selectedIndex) {
+      0 => _DashboardContent(
+        onOpenCalculators: () => setState(() => _selectedIndex = 1),
+        onOpenProjects: () => setState(() => _selectedIndex = 2),
+      ),
+      1 => const CalculatorToolkitPage(),
+      2 => widget.client == null
+          ? const Center(child: Text('Connectez votre compte pour consulter vos projets.'))
+          : ProjectsPage(client: widget.client!),
+      3 => widget.client == null
+          ? const Center(child: Text('Connectez votre compte pour consulter vos chantiers partagés.'))
+          : OwnerPortalPage(client: widget.client!),
+      4 => widget.client == null
+          ? const Center(child: Text('Connectez votre compte pour consulter le planning.'))
+          : SiteTasksPage(client: widget.client!),
+      _ => widget.client == null
+          ? const Center(child: Text('Connectez votre compte pour accéder à la gestion de votre entreprise.'))
+          : BusinessWorkspacePage(client: widget.client!),
+    };
 
     return Scaffold(
       body: SafeArea(
