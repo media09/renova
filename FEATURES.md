@@ -23,7 +23,8 @@
 | Portail propriétaire | Rapports, jalons, observations, réponses et documents partagés non confidentiels |
 | Notifications | Tables, préférences, tokens et déclencheurs in-app; FCM à faire |
 | Abonnements | Table et plans configurables; facturation et contrôle des droits à faire |
-| Marketplace/bibliothèque technique | À faire |
+| Marketplace | Annonces, recherche, demandes acheteur/vendeur; modération et images à faire |
+| Bibliothèque technique | Articles, catégories, sources et favoris; corpus initial et validation éditoriale à alimenter |
 | Hors ligne/analytics/admin | À faire |
 | APK Android | Workflow de build ajouté; aucun artefact release vérifié |
 
