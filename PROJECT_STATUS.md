@@ -1,50 +1,64 @@
 # État du projet RENOVA
 
-Mise à jour : 2 décembre 2026
+Mise à jour : 2 décembre 2026 — branche `renova/build-foundation`.
 
 ## État général
 
-Développement actif. RENOVA n’est pas terminé ni prêt pour la production. Le workspace est un squelette Flutter sans dépôt Git initialisé et sans accès au tableau de bord Supabase.
+Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le socle Supabase est déployé directement sur le projet RENOVA. Les modifications Flutter et SQL sont conservées dans une branche distincte et une PR brouillon.
 
-## Fonctionnalités implémentées dans le code
+## Vérifications du projet Supabase live
 
-- Base Flutter adaptative en français, navigation mobile/ordinateur et thèmes clair/sombre.
-- Configuration Supabase par `--dart-define-from-file`; la clé publishable n’est pas présente dans le dépôt.
-- Écrans Supabase Auth : connexion, inscription par métier, récupération, vérification e-mail, réinitialisation et déconnexion.
-- Profil et onboarding progressif reliés à `profiles`.
-- Parcours organisation → projets → chantiers avec lectures/écritures réelles soumises à RLS.
-- Invitation propriétaire : réglage des accès finances/documents/observations, lien partageable, acceptation via Edge et lien profond Web/Android/iOS.
-- Catalogue de 25 outils (formules paramétrées et convertisseur), dont le calcul géométrique de volume de béton.
-- Migration initiale multi-tenant pour profils, organisations, adhésions, permissions, projets, sites, invitations, jalons, rapports versionnés, observations, média, stockage privé et audit.
-- Migration de tâches de chantier : échéances, priorités, affectation, statuts, règles RLS et horodatage d’achèvement.
-- Écran de planning des tâches avec création et suivi des statuts par chantier.
-- Fondation comptable en partie double : plan de comptes par organisation, journal, lignes équilibrées, posting transactionnel et politiques RLS.
-- Fonctions Edge Deno de création et acceptation d’invitation sans clé privilégiée côté Flutter.
+- 41 tables publiques; RLS activé sur les 41.
+- 10 migrations enregistrées et déployées.
+- 4 buckets Storage privés.
+- 2 Edge Functions actives avec vérification JWT obligatoire : création et acceptation d'invitation propriétaire.
+- Notifications in-app générées automatiquement après publication d'un rapport et après observation sur un rapport publié.
+- Préférences de notifications et jetons de terminaux enregistrables; FCM n'est pas encore intégré à l'application.
+- Fondations métier : clients, fournisseurs, matériaux, entrepôts, stocks, devis, factures, paiements, commandes, dépenses, personnel, heures, documents, abonnements.
+- Les migrations n'ont pas créé de données métier réelles; les tables restent vides en attendant l'utilisation.
 
-## Vérifications
+## Code Flutter présent
 
-- Dart 3.12.0; `supabase_flutter` 2.18.3 et `app_links` 7.2.2 résolus.
-- `flutter analyze` : aucune anomalie au dernier passage.
-- `flutter test` : 11 tests réussis après le portail de rapports; relancer après le module planning.
-- `deno check` sur les deux fonctions Edge : réussi.
-- `flutter build web --dart-define-from-file=.env.example.json` : réussi avant l’intégration du planning; reconstruire après libération d’espace disque.
-- `flutter build apk --debug --dart-define-from-file=.env.example.json` : échec sur la machine faute d’espace disque pendant `compressDebugAssets`; les échecs Kotlin additionnels touchent les caches incrémentaux après ce manque d’espace.
-- `flutter analyze` : aucune anomalie après le module planning.
-- Tests pgTAP écrits, non exécutés : Docker et serveur Supabase/Postgres local absents.
+- Authentification Supabase et onboarding en français.
+- Organisations, projets, chantiers et accès multi-tenant.
+- Portail propriétaire, invitations, rapports versionnés, observations et accusés de réception.
+- Tâches de chantier.
+- Catalogue de 25 outils BTP.
+- Espace Gestion avec sélection d'organisation et premières opérations réelles : création/liste de clients, fournisseurs, entrepôts, matériaux, dépenses et collaborateurs.
+- Centre de notifications in-app en lecture et accusé de lecture.
+- Navigation responsive et thèmes clair/sombre.
+- Workflow GitHub Actions configuré pour analyse, tests et APK release; aucun run ni artefact n'a encore été récupéré.
 
-## Blocages d’intégration réelle
+## Tests backend exécutés dans des transactions annulées
 
-- Clé publishable Supabase manquante.
-- Paramètres Auth/URL de redirection, e-mail transactionnel et secret d’URL publique d’invitation à configurer dans le projet.
-- Migration SQL et tests pgTAP non exécutés faute de Docker/Supabase local. Aucune conformité runtime des politiques n’est revendiquée.
+- RLS : un utilisateur voit 1 projet de son organisation et 0 projet d'une autre organisation.
+- Intégrité des tâches : une tâche associée à un chantier d'une autre organisation est rejetée par la clé étrangère composite.
+- Comptabilité : un retry avec la même source renvoie le même identifiant d'écriture et ne crée pas de doublon.
+- Notifications : la publication d'un rapport crée bien une notification pour un autre membre du chantier.
+- Ces tests ponctuels ne remplacent pas encore toute la suite pgTAP automatisée.
 
-## Modules encore à construire
+## Alertes et limites connues
 
-Vérification technique indépendante des formules; dépendances et vues Gantt pour les tâches; jalons et médias; tableau de bord propriétaire complet et interface comptable; DQE/BPU/devis/factures/reçus/paiements; stock/achats/fournisseurs; documents et bibliothèque technique; répertoire/marketplace; employés/présences/paie; notifications; analytiques interactives; abonnements/administration; synchronisation hors ligne; PDF; tests d’intégration et RLS; configuration iOS, signature Android et validation de déploiement.
+- Supabase Advisor ne signale plus de fonctions SECURITY DEFINER accessibles à anon. Il conserve des avertissements sur 12 RPC SECURITY DEFINER volontairement accessibles aux utilisateurs authentifiés; chacune doit rester protégée par ses contrôles d'autorisation.
+- Les politiques SELECT permissives multiples ont été consolidées; relancer les Advisors après les prochains changements.
+- Les tests pgTAP complets n'ont pas encore été exécutés.
+- Le code Flutter n'a pas encore été analysé/compilé après les derniers changements, faute de Flutter/Dart dans l'environnement courant.
+- Aucun APK release n'est encore disponible. Le workflow CI est prêt mais aucune exécution n'est visible; vérifier que GitHub Actions est activé pour le dépôt et déclencher le workflow.
 
-## Reprise exacte
+## Travail restant avant une première version fiable
 
-1. Libérer de l’espace disque, puis refaire les builds Android/Web après la migration tâches.
-2. Installer/activer Docker et le CLI Supabase; démarrer le stack local, appliquer la migration, corriger le SQL et exécuter `supabase db test`.
-3. Ajouter les dépendances de tâches, les jalons interactifs et les médias aux rapports.
-4. Construire l’interface comptable et les flux DQE/devis/factures/paiements, puis stock, documents, workforce, marketplace, notifications, analytics et administration.
+- CRUD complet clients, devis/lignes, factures, paiements, achats/réceptions, stocks/transferts et valorisation.
+- Interface comptable, journal, grand livre, balance, états financiers, rapprochement et clôture.
+- Upload/preview/versionnement des documents et rapports PDF.
+- Jalons pondérés, médias, réponses aux observations et notifications push FCM.
+- Workforce complet : présences, affectations, avances, paie et restrictions RH.
+- Marketplace, bibliothèque technique, analytics, abonnements et administration.
+- Synchronisation hors ligne, tests Flutter, tests RLS multi-utilisateurs, recette manuelle Android/iOS/Web.
+- Signature Android et publication.
+
+## Prochaine étape vérifiable
+
+1. Exécuter GitHub Actions et produire/télécharger l'APK release.
+2. Corriger toutes les erreurs d'analyse et de compilation.
+3. Continuer les workflows métier et la validation des permissions.
+4. Ne déclarer l'application terminée qu'après tests de bout en bout et APK installé/vérifié.
