@@ -13,9 +13,10 @@
 | Tâches | Création, statuts, échéances et RLS; dépendances/Gantt à faire |
 | Comptabilité | Plan de comptes, journal, détail débit/crédit et posting équilibré/idempotent depuis Flutter; états financiers à faire |
 | Clients/fournisseurs/matériaux/entrepôts | Premières listes et créations Flutter |
+| Stocks | Soldes par dépôt, réceptions, sorties, ajustements et transferts transactionnels |
+| Achats | Création de commandes multi-articles, soumission, approbation et réception qui alimente le stock |
 | Dépenses/personnel | Premières listes et créations Flutter; workflows RH complets à faire |
 | Devis/factures/paiements | Tables déployées; création, lignes, PDF et comptabilisation à faire |
-| Stocks/achats | Tables déployées; réception, transferts, valorisation et workflow à faire |
 | Documents | Buckets privés et table déployés; upload/preview/versionnement Flutter à faire |
 | Notifications | Tables, préférences, tokens et déclencheurs in-app; FCM à faire |
 | Abonnements | Table et plans configurables; facturation et contrôle des droits à faire |
