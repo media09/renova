@@ -100,7 +100,7 @@ class _TechnicalLibraryPageState extends State<TechnicalLibraryPage>{
    await widget.client.rpc('create_technical_article',params:{
     'p_organization_id':widget.organizationId,'p_title':draft.title,'p_summary':draft.summary,
     'p_content':draft.content,'p_category':draft.category,'p_tags':draft.tags,
-    'p_source_name':draft.sourceName,'p_source_url':draft.sourceUrl,'p_article_id':id,
+    'p_source_name':draft.sourceName,'p_source_url':draft.sourceUrl.isEmpty?null:draft.sourceUrl,'p_article_id':id,
    });
    await widget.client.rpc('publish_technical_article',params:{'p_article_id':id});
    if(mounted)RenovaFeedback.show(context,message:'Le guide technique a été publié dans la bibliothèque.',kind:FeedbackKind.success);
