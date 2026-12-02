@@ -13,7 +13,7 @@
 | Rapports/propriétaire | Rapports versionnés, observations, réponses, accusés et notifications |
 | Jalons | Pondération, progression globale, création et rapports liés aux jalons |
 | Tâches | Création, statuts, échéances et RLS; dépendances/Gantt à faire |
-| Comptabilité | Plan de comptes, journal, détails débit/crédit, posting équilibré/idempotent; états financiers à faire |
+| Comptabilité | Plan de comptes, journal, posting équilibré/idempotent, balance générale, compte de résultat, bilan et trésorerie |
 | Ventes | Devis multi-lignes, acceptation, conversion facture, émission et paiements comptabilisés; PDF devis/facture |
 | Clients/fournisseurs/matériaux/entrepôts | Premières listes et créations Flutter |
 | Stocks | Soldes par dépôt, réceptions, sorties, ajustements et transferts transactionnels |
