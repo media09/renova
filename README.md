@@ -34,15 +34,15 @@ La clé publishable est destinée au client; la sécurité dépend des politique
 - Comptabilité double entrée et journal.
 - Devis, factures et paiements avec écritures comptables.
 - Achats, réceptions et gestion de stock par entrepôt.
-- Documents privés et PDFs commerciaux.
+- Documents privés, PDFs commerciaux, affectations RH et feuilles de temps.
 - Notifications in-app.
 
 Consulter `FEATURES.md`, `PROJECT_STATUS.md` et `PROGRESS.md` pour distinguer les fonctions présentes de celles qui restent à terminer.
 
 ## Supabase
 
-- 25 migrations versionnées dans `supabase/migrations`.
-- 44 tables publiques; RLS activé sur toutes.
+- 26 migrations versionnées dans `supabase/migrations`.
+- 45 tables publiques; RLS activé sur toutes.
 - 4 buckets privés.
 - 2 Edge Functions d'invitation propriétaire.
 - Tests SQL dans `supabase/tests`; les scénarios transactionnels manuels ont été vérifiés avec rollback. La suite pgTAP complète reste à exécuter.
