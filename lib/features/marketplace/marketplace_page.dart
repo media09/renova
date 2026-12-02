@@ -132,14 +132,56 @@ class _ListingDialog extends StatefulWidget{const _ListingDialog();@override Sta
 class _ListingDialogState extends State<_ListingDialog>{
  final _form=GlobalKey<FormState>();final _title=TextEditingController(),_description=TextEditingController(),_price=TextEditingController(),_unit=TextEditingController(),_city=TextEditingController(),_phone=TextEditingController();String _category='materials';
  @override void dispose(){for(final c in [_title,_description,_price,_unit,_city,_phone]){c.dispose();}super.dispose();}
- @override Widget build(BuildContext context)=>AlertDialog(title:const Text('Nouvelle annonce'),content:Form(key:_form,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-  TextFormField(controller:_title,decoration:const InputDecoration(labelText:'Titre'),validator:(v)=>v==null||v.trim().length<3?'Titre obligatoire.':null),
-  TextFormField(controller:_description,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Description'),validator:(v)=>v==null||v.trim().length<10?'Description trop courte.':null),
-  DropdownButtonFormField<String>(value:_category,decoration:const InputDecoration(labelText:'Catégorie'),items:const [DropdownMenuItem(value:'materials',child:Text('Matériaux')),DropdownMenuItem(value:'equipment',child:Text('Équipements')),DropdownMenuItem(value:'services',child:Text('Services')),DropdownMenuItem(value:'professionals',child:Text('Professionnels'))],onChanged:(v)=>setState(()=>_category=v!)),
-  TextFormField(controller:_price,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Prix en FCFA (facultatif)'),validator:(v){if(v==null||v.trim().isEmpty)return null;final n=num.tryParse(v.replaceAll(',','.'));return n==null||!n.isFinite||n<0?'Prix invalide.':null;}),
-  TextFormField(controller:_unit,decoration:const InputDecoration(labelText:'Unité (facultatif)')),
-  TextFormField(controller:_city,decoration:const InputDecoration(labelText:'Ville')),
-  TextFormField(controller:_phone,decoration:const InputDecoration(labelText:'Téléphone de contact')),
- ])),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annuler')),FilledButton(onPressed:(){if(!_form.currentState!.validate())return;Navigator.pop(context,_ListingDraft(_title.text.trim(),_description.text.trim(),_category,_price.text.trim().isEmpty?null:num.parse(_price.text.replaceAll(',','.')),_unit.text.trim(),_city.text.trim(),_phone.text.trim()));},child:const Text('Publier'))]);
+ @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Nouvelle annonce'),
+      content: Form(
+        key: _form,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(controller: _title, decoration: const InputDecoration(labelText: 'Titre'), validator: (v) => v == null || v.trim().length < 3 ? 'Titre obligatoire.' : null),
+              TextFormField(controller: _description, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Description'), validator: (v) => v == null || v.trim().length < 10 ? 'Description trop courte.' : null),
+              DropdownButtonFormField<String>(
+                initialValue: _category,
+                decoration: const InputDecoration(labelText: 'Catégorie'),
+                items: const [
+                  DropdownMenuItem(value: 'materials', child: Text('Matériaux')),
+                  DropdownMenuItem(value: 'equipment', child: Text('Équipements')),
+                  DropdownMenuItem(value: 'services', child: Text('Services')),
+                  DropdownMenuItem(value: 'professionals', child: Text('Professionnels')),
+                ],
+                onChanged: (v) => setState(() => _category = v!),
+              ),
+              TextFormField(controller: _price, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Prix en FCFA (facultatif)'), validator: (v) {
+                if (v == null || v.trim().isEmpty) return null;
+                final n = num.tryParse(v.replaceAll(',', '.'));
+                return n == null || !n.isFinite || n < 0 ? 'Prix invalide.' : null;
+              }),
+              TextFormField(controller: _unit, decoration: const InputDecoration(labelText: 'Unité (facultatif)')),
+              TextFormField(controller: _city, decoration: const InputDecoration(labelText: 'Ville')),
+              TextFormField(controller: _phone, decoration: const InputDecoration(labelText: 'Téléphone de contact')),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+        FilledButton(
+          onPressed: () {
+            if (!_form.currentState!.validate()) return;
+            Navigator.pop(context, _ListingDraft(
+              _title.text.trim(), _description.text.trim(), _category,
+              _price.text.trim().isEmpty ? null : num.parse(_price.text.replaceAll(',', '.')),
+              _unit.text.trim(), _city.text.trim(), _phone.text.trim(),
+            ));
+          },
+          child: const Text('Publier'),
+        ),
+      ],
+    );
+  }
 }
 class _Message extends StatelessWidget{const _Message(this.message,[this.retry]);final String message;final VoidCallback? retry;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(message,textAlign:TextAlign.center),if(retry!=null)TextButton(onPressed:retry,child:const Text('Réessayer'))]));}
