@@ -10,8 +10,8 @@ select ok(
   join pg_namespace rn on rn.oid=r.relnamespace
   where n.nspname='public' and t.relname='site_tasks' and c.contype='f'
     and rn.nspname='public' and r.relname='construction_sites'
-    and (select count(*) from unnest(c.conkey) k
-         join pg_attribute a on a.attrelid=t.oid and a.attnum=k)=2
+    and (select count(*) from unnest(c.conkey) as cols(attnum)
+         join pg_attribute a on a.attrelid=t.oid and a.attnum=cols.attnum)=2
  ),
  'La tâche lie le chantier et son organisation par une clé étrangère composite'
 );
