@@ -424,6 +424,24 @@ class WorkspaceRepository {
     return row?['overall_progress_percent'] as num?;
   }
 
+  Future<void> createSiteMilestone({
+    required String siteId,
+    required String title,
+    required double weightPercent,
+    String? startsOn,
+    String? dueOn,
+    String? description,
+  }) async {
+    await _client.rpc('create_site_milestone', params: {
+      'p_site_id': siteId,
+      'p_title': title.trim(),
+      'p_weight_percent': weightPercent,
+      'p_starts_on': startsOn,
+      'p_due_on': dueOn,
+      'p_description': description,
+    });
+  }
+
   Future<void> updateMilestoneProgress({
     required String milestoneId,
     required double progressPercent,
