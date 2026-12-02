@@ -29,6 +29,27 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
       .milestones(widget.access.site.id);
   late Future<num?> _overallProgress = widget.repository
       .siteOverallProgress(widget.access.site.id);
+  bool _canManageMilestones = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMilestonePermission();
+  }
+
+  Future<void> _loadMilestonePermission() async {
+    try {
+      final site = await widget.client.from('construction_sites')
+          .select('organization_id').eq('id', widget.access.site.id).single();
+      final allowed = await widget.client.rpc('has_organization_permission', params: {
+        'p_organization_id': site['organization_id'],
+        'p_permission': 'sites.manage',
+      });
+      if (mounted) setState(() => _canManageMilestones = allowed == true);
+    } catch (_) {
+      if (mounted) setState(() => _canManageMilestones = false);
+    }
+  }
 
   void _reload() => setState(() {
     _canPublish = widget.repository.canPublishReports(widget.access.site.id);
@@ -36,6 +57,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
     _milestones = widget.repository.milestones(widget.access.site.id);
     _overallProgress = widget.repository.siteOverallProgress(widget.access.site.id);
   });
+  _loadMilestonePermission();
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -77,7 +99,9 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                   milestones: _milestones,
                   overallProgress: _overallProgress,
                   canUpdate: canPublish,
+                  canCreate: _canManageMilestones,
                   onUpdate: _updateMilestone,
+                  onCreate: _createMilestone,
                 ),
                 const SizedBox(height: 20),
                 if (reports.isEmpty)
@@ -140,6 +164,80 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
       },
     ),
   );
+
+  Future<void> _createMilestone() async {
+    final title = TextEditingController();
+    final weight = TextEditingController(text: '10');
+    final description = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    try {
+      final values = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Créer un jalon'),
+          content: Form(
+            key: formKey,
+            child: SizedBox(
+              width: 440,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: title,
+                    decoration: const InputDecoration(labelText: 'Nom du jalon'),
+                    validator: (v) => v == null || v.trim().length < 3 ? 'Saisissez un nom précis.' : null,
+                  ),
+                  TextFormField(
+                    controller: weight,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'Pondération du projet', suffixText: '%'),
+                    validator: (v) {
+                      final n = double.tryParse((v ?? '').replaceAll(',', '.'));
+                      return n == null || !n.isFinite || n <= 0 || n > 100 ? 'Indiquez un poids entre 0 et 100 %.' : null;
+                    },
+                  ),
+                  TextFormField(
+                    controller: description,
+                    minLines: 2,
+                    maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'Description (facultative)'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+            FilledButton(onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.pop(dialogContext, {
+                  'title': title.text.trim(),
+                  'weight': weight.text.trim(),
+                  'description': description.text.trim(),
+                });
+              }
+            }, child: const Text('Créer le jalon')),
+          ],
+        ),
+      );
+      if (values == null) return;
+      await widget.repository.createSiteMilestone(
+        siteId: widget.access.site.id,
+        title: values['title']!,
+        weightPercent: double.parse(values['weight']!.replaceAll(',', '.')),
+        description: values['description']!.isEmpty ? null : values['description'],
+      );
+      if (!mounted) return;
+      _reload();
+      RenovaFeedback.show(context, message: 'Le jalon a été créé. Ajustez les pondérations pour atteindre 100 %.', kind: FeedbackKind.success);
+    } catch (error) {
+      if (mounted) RenovaFeedback.show(context, message: _errorText(error), kind: FeedbackKind.error);
+    } finally {
+      title.dispose();
+      weight.dispose();
+      description.dispose();
+    }
+  }
 
   Future<void> _updateMilestone(SiteMilestoneSummary milestone) async {
     double progress = milestone.progressPercent;
@@ -349,12 +447,15 @@ class _MilestoneProgressSection extends StatelessWidget {
     required this.milestones,
     required this.overallProgress,
     required this.canUpdate,
+    required this.canCreate,
     required this.onUpdate,
+    required this.onCreate,
   });
   final Future<List<SiteMilestoneSummary>> milestones;
   final Future<num?> overallProgress;
-  final bool canUpdate;
+  final bool canUpdate, canCreate;
   final ValueChanged<SiteMilestoneSummary> onUpdate;
+  final VoidCallback onCreate;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -363,7 +464,10 @@ class _MilestoneProgressSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Avancement des jalons', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+          Row(children: [
+            Expanded(child: Text('Avancement des jalons', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+            if (canCreate) IconButton(tooltip: 'Créer un jalon', onPressed: onCreate, icon: const Icon(Icons.add_circle_outline)),
+          ]),
           const SizedBox(height: 10),
           FutureBuilder<num?>(
             future: overallProgress,
