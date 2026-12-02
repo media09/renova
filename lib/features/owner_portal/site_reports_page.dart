@@ -171,9 +171,13 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
     );
     if (value == null) return;
     try {
+      final nextStatus = {'not_started', 'delayed', 'revision_required'}.contains(milestone.status)
+          ? 'in_progress'
+          : null;
       await widget.repository.updateMilestoneProgress(
         milestoneId: milestone.id,
         progressPercent: value,
+        status: nextStatus,
       );
       if (!mounted) return;
       _reload();
@@ -192,7 +196,9 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
     final body = TextEditingController();
     final progress = TextEditingController();
     final formKey = GlobalKey<FormState>();
+    String? selectedMilestoneId;
     try {
+      final availableMilestones = await widget.repository.milestones(widget.access.site.id);
       final values = await showDialog<Map<String, String>?>(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -230,6 +236,18 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                         alignLabelWithHint: true,
                       ),
                     ),
+                    if (availableMilestones.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String?>(
+                        value: selectedMilestoneId,
+                        decoration: const InputDecoration(labelText: 'Jalon associé (facultatif)'),
+                        items: [
+                          const DropdownMenuItem<String?>(value: null, child: Text('Rapport général du chantier')),
+                          ...availableMilestones.map((m) => DropdownMenuItem<String?>(value: m.id, child: Text(m.title))),
+                        ],
+                        onChanged: (value) => selectedMilestoneId = value,
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: progress,
@@ -272,6 +290,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                     'title': title.text.trim(),
                     'body': body.text.trim(),
                     'progress': progress.text.trim(),
+                    'milestoneId': selectedMilestoneId ?? '',
                   });
                 }
               },
@@ -283,14 +302,25 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
       );
       if (values == null) return;
       final progressText = values['progress']!;
-      await widget.repository.publishReport(
-        siteId: widget.access.site.id,
-        title: values['title']!,
-        body: values['body']!,
-        progressPercent: progressText.isEmpty
-            ? null
-            : double.parse(progressText.replaceAll(',', '.')),
-      );
+      final parsedProgress = progressText.isEmpty
+          ? null
+          : double.parse(progressText.replaceAll(',', '.'));
+      final milestoneId = values['milestoneId']!;
+      if (milestoneId.isNotEmpty) {
+        await widget.repository.publishMilestoneReport(
+          milestoneId: milestoneId,
+          title: values['title']!,
+          body: values['body']!,
+          progressPercent: parsedProgress,
+        );
+      } else {
+        await widget.repository.publishReport(
+          siteId: widget.access.site.id,
+          title: values['title']!,
+          body: values['body']!,
+          progressPercent: parsedProgress,
+        );
+      }
       if (!mounted) return;
       _reload();
       RenovaFeedback.show(
