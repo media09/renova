@@ -7,6 +7,8 @@ import '../procurement/purchase_orders_page.dart';
 import '../sales/sales_workspace_page.dart';
 import '../documents/documents_workspace_page.dart';
 import '../workforce/workforce_workspace_page.dart';
+import '../marketplace/marketplace_page.dart';
+import '../technical_library/technical_library_page.dart';
 import '../projects/data/workspace_repository.dart';
 
 class _BusinessModule {
@@ -36,6 +38,8 @@ const _modules=[
  _BusinessModule('Achats','Commandes fournisseurs','purchase_orders',Icons.shopping_cart_outlined,'inventory.manage',const []),
  _BusinessModule('Stocks','Mouvements et quantités disponibles','inventory_balances',Icons.warehouse_outlined,'inventory.manage',const []),
  _BusinessModule('Documents','Plans, contrats et pièces','documents',Icons.folder_copy_outlined,'documents.manage',const []),
+ _BusinessModule('Marché BTP','Offres, matériaux et services','marketplace_listings',Icons.storefront_outlined,'',const []),
+ _BusinessModule('Bibliothèque technique','Guides, méthodes et références','technical_articles',Icons.menu_book_outlined,'',const []),
  _BusinessModule('Notifications','Centre de notifications','user_notifications',Icons.notifications_none,'',const []),
 ];
 
@@ -82,6 +86,14 @@ class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
    }catch(_){if(mounted)RenovaFeedback.show(context,message:'La vérification de vos autorisations a échoué. Réessayez.',kind:FeedbackKind.error);return;}
   }
   if(!mounted)return;
+  if(module.table=='marketplace_listings'){
+   await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>MarketplacePage(client:widget.client,organizationId:org.id)));
+   return;
+  }
+  if(module.table=='technical_articles'){
+   await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>TechnicalLibraryPage(client:widget.client,organizationId:org.id)));
+   return;
+  }
   if(module.table=='employees'){
    await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>WorkforceWorkspacePage(client:widget.client)));
    return;
