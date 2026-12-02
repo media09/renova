@@ -18,7 +18,7 @@
 | Clients/fournisseurs/matériaux/entrepôts | Premières listes et créations Flutter |
 | Stocks | Soldes par dépôt, réceptions, sorties, ajustements et transferts transactionnels |
 | Achats | Commandes multi-articles, soumission, approbation et réception qui alimente le stock |
-| Dépenses/personnel | Premières listes et créations Flutter; workflows RH complets à faire |
+| Personnel | Dossiers employés, affectations chantier, feuilles de temps et validation; paie et conformité sociale à faire |
 | Documents | Import privé, métadonnées, accès signé; versions avancées et annotations à faire |
 | Portail propriétaire | Rapports, jalons, observations, réponses et documents partagés non confidentiels |
 | Notifications | Tables, préférences, tokens et déclencheurs in-app; FCM à faire |
