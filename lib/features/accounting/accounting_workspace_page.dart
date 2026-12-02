@@ -56,7 +56,7 @@ class _AccountingWorkspacePageState extends State<AccountingWorkspacePage>{
     Text('Plan comptable',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
     const SizedBox(height:10),
     if(_accounts.isEmpty) const _EmptyView(message:'Aucun compte comptable disponible.')
-    else ..._accounts.map((a)=>Card(child:ListTile(leading:CircleAvatar(backgroundColor:colors.primaryContainer,child:Text((a['code'] as String).substring(0,min(2,(a['code'] as String).length)),style:TextStyle(color:colors.primary,fontWeight:FontWeight.bold))),title:Text(a['name'] as String),subtitle:Text((a['code'] as String)+' • '+(a['account_class'] as String)),trailing:Text(a['currency_code'] as String)))),
+    else ..._accounts.map((a)=>Card(child:ListTile(leading:CircleAvatar(backgroundColor:colors.primaryContainer,child:Text((a['code'] as String).substring(0,2),style:TextStyle(color:colors.primary,fontWeight:FontWeight.bold))),title:Text(a['name'] as String),subtitle:Text((a['code'] as String)+' • '+(a['account_class'] as String)),trailing:Text(a['currency_code'] as String)))),
     const SizedBox(height:24),
     Row(children:[Expanded(child:Text('Journal des écritures',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800))),Text(_entries.length.toString()+' récentes',style:Theme.of(context).textTheme.labelMedium)]),
     const SizedBox(height:10),
