@@ -9,7 +9,7 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 ## Vérifications du projet Supabase live
 
 - 45 tables publiques; RLS activé sur les 45.
-- 25 migrations enregistrées et déployées.
+- 26 migrations enregistrées et déployées.
 - 4 buckets Storage privés.
 - 2 Edge Functions actives avec vérification JWT : création et acceptation d'invitation propriétaire.
 - Notifications in-app générées après publication d'un rapport, observation et réponse technique.
