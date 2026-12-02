@@ -2,33 +2,30 @@
 
 ## Travail réalisé pendant la reprise directe
 
-- Création de la branche `renova/build-foundation`; la branche principale n'a pas été écrasée.
-- Déploiement direct du socle Supabase sur le projet RENOVA.
-- 8 migrations enregistrées sur le projet : multi-tenant/RLS, tâches, comptabilité, idempotence, modules métier, durcissement, privilèges et intégrité des entrepôts.
-- Vérification live : 39 tables publiques recensées, RLS activé sur chacune.
-- Déploiement de `create-site-invitation` et `accept-site-invitation`, toutes deux actives avec vérification JWT.
-- Correction du message PL/pgSQL qui empêchait l'installation de la première migration.
-- Correction de l'intégrité tenant des tâches par clé étrangère composite.
-- Ajout de l'idempotence des écritures comptables par source organisation/type/identifiant.
-- Révocation des permissions API sur les fonctions de déclencheur.
-- Durcissement de la visibilité des brouillons de rapports, données financières, RH et documents confidentiels.
-- Ajout des tables métier fournisseurs, matériaux, entrepôts, stocks, devis, factures, paiements, achats, dépenses, employés, temps de travail, documents, notifications et abonnements.
-- Ajout dans Flutter d'un premier espace Gestion avec sélection d'organisation et listes réelles fournisseurs, matériaux, dépenses et personnel.
-- Ajout d'une entrée Gestion dans la navigation principale.
-- Ajout du workflow GitHub Actions pour analyse, tests et APK release.
+- Création de la branche `renova/build-foundation` et de la PR brouillon #1; la branche principale n'a pas été écrasée.
+- Déploiement de 10 migrations sur le projet Supabase.
+- Vérification live : 41 tables publiques, RLS activé sur les 41, 4 buckets privés.
+- Déploiement de 2 Edge Functions actives avec vérification JWT.
+- Schéma métier ajouté : clients, fournisseurs, matériaux, entrepôts, mouvements de stock, devis, factures, paiements, achats, dépenses, employés, feuilles de travail, documents, notifications, préférences, jetons push et abonnements.
+- Sécurité : intégrité organisation/chantier des tâches, idempotence comptable, contrôle des brouillons, garde des données financières/RH/confidentielles, révocation des fonctions de déclencheur, consolidation des politiques SELECT.
+- Notifications in-app déclenchées à la publication d'un rapport et à la création d'une observation sur rapport publié.
+- Tests transactionnels live réussis : séparation des organisations, rejet d'une tâche inter-tenant, idempotence d'une écriture, notification d'un membre. Toutes les données de test ont été annulées par rollback.
+- Espace Flutter Gestion : sélection d'organisation, clients, fournisseurs, entrepôts, matériaux, dépenses, personnel; consultation des devis, factures, achats, stocks, documents et notifications.
+- Accusé de lecture des notifications in-app.
+- Workflow GitHub Actions Android : analyse, tests et build release avec clé publishable publique.
 
-## État des validations
+## Validation encore en attente
 
-- Vérifié côté Supabase : 39 tables, RLS sur chacune, 8 migrations et 2 Edge Functions actives.
-- Supabase Advisor : plus d'alerte de fonctions SECURITY DEFINER accessibles à anon; il reste des alertes sur les RPC SECURITY DEFINER authentifiées (fonctions métier) et les politiques SELECT permissives multiples.
-- Pas d'exécution pgTAP confirmée.
-- Pas d'analyse Flutter ou de tests après les nouveaux fichiers, car Flutter/Dart ne sont pas disponibles dans l'environnement courant.
-- Aucun run GitHub Actions ni artefact APK n'a été récupéré à ce stade.
+- Pas de run GitHub Actions visible; pas d'APK artefact récupéré.
+- Pas de flutter analyze / flutter test après les derniers changements, Flutter/Dart absents de cet environnement.
+- Suite pgTAP ajoutée mais non exécutée en bloc.
+- Pas encore de tests manuels d'auth, invitations, portail propriétaire, permissions et modules métier depuis un appareil réel.
+- FCM, synchronisation hors ligne, génération PDF et signature Android non terminés.
 
-## Reprise
+## Reprise exacte
 
-- Lancer le workflow Android et corriger toutes les erreurs de compilation.
-- Ajouter les workflows métier manquants : clients, devis/lignes, factures/paiements, achats/réceptions, inventaire, documents, rapports et notifications.
-- Terminer l'interface comptable et les états financiers.
-- Compléter sécurité RLS et tests multi-utilisateurs.
-- Vérifier manuellement le premier APK avant de le présenter comme livrable.
+1. Déclencher le workflow Android depuis GitHub Actions (vérifier que Actions est activé) et corriger les erreurs.
+2. Compléter les opérations devis/factures/paiements et achats/stock.
+3. Finaliser interface comptable et états financiers.
+4. Ajouter upload/visualisation documents, jalons/médias, FCM et hors ligne.
+5. Terminer les autres modules, tests et recette APK avant de clôturer.
