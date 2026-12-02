@@ -46,7 +46,7 @@ class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
   try { final orgs=await _repository.organizations(); if(!mounted)return;
    setState(()=>_organizations=orgs..sort((a,b)=>a.name.compareTo(b.name)));
    if(_organization==null&&orgs.isNotEmpty)_organization=orgs.first; _error=null;
-  } catch(e){_error='Vos organisations ne sont pas accessibles. Vérifiez votre connexion puis réessayez.';}
+  } catch(_){_error='Vos organisations ne sont pas accessibles. Vérifiez votre connexion puis réessayez.';}
   if(mounted)setState(()=>_loading=false);
  }
  @override Widget build(BuildContext context){
@@ -72,7 +72,7 @@ class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
    try{
     final allowed=await widget.client.rpc('has_organization_permission',params:{'p_organization_id':org.id,'p_permission':module.permission});
     if(allowed!=true){if(mounted)RenovaFeedback.show(context,message:'Votre rôle dans cette organisation ne permet pas d’ouvrir ce module.',kind:FeedbackKind.warning);return;}
-   }catch(e){if(mounted)RenovaFeedback.show(context,message:'La vérification de vos autorisations a échoué. Réessayez.',kind:FeedbackKind.error);return;}
+   }catch(_){if(mounted)RenovaFeedback.show(context,message:'La vérification de vos autorisations a échoué. Réessayez.',kind:FeedbackKind.error);return;}
   }
   if(!mounted)return;
   await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>_ModuleRecordsPage(client:widget.client,organization:org,module:module)));
@@ -98,7 +98,7 @@ class _ModuleRecordsPageState extends State<_ModuleRecordsPage>{
  Future<void> _load() async {
   setState(()=>_loading=true);
   try{final rows=await widget.client.from(widget.module.table).select().eq('organization_id',widget.organization.id).order('created_at',ascending:false).limit(100);if(!mounted)return;setState(()=>_rows=rows.map((r)=>Map<String,dynamic>.from(r)).toList());_error=null;}
-  catch(e){if(!mounted)return;setState(()=>_error='Impossible de charger ces données. Vérifiez vos droits d’accès ou réessayez.');}
+  catch(_){if(!mounted)return;setState(()=>_error='Impossible de charger ces données. Vérifiez vos droits d’accès ou réessayez.');}
   if(mounted)setState(()=>_loading=false);
  }
  @override Widget build(BuildContext context){final m=widget.module;return Scaffold(appBar:AppBar(title:Text(m.title),actions:[IconButton(onPressed:_load,tooltip:'Actualiser',icon:const Icon(Icons.refresh))]),floatingActionButton:m.fields.isEmpty?null:FloatingActionButton.extended(onPressed:_create,icon:const Icon(Icons.add),label:const Text('Ajouter')),body:RefreshIndicator(onRefresh:_load,child:_loading?const Center(child:CircularProgressIndicator()):_error!=null?_ErrorPanel(message:_error!,onRetry:_load):_rows.isEmpty?_EmptyPanel(title:'Aucun élément pour le moment',body:'Les éléments créés dans ce module apparaîtront ici.'):ListView.separated(padding:const EdgeInsets.all(16),itemCount:_rows.length,separatorBuilder:(_,__)=>const SizedBox(height:8),itemBuilder:(context,i)=>_RecordTile(row:_rows[i],module:m))));}
@@ -110,7 +110,7 @@ class _ModuleRecordsPageState extends State<_ModuleRecordsPage>{
    if(widget.module.table=='employees')data['employment_status']='active';if(widget.module.table=='materials')data['currency_code']='XAF';
    await widget.client.from(widget.module.table).insert(data);if(!mounted)return;
    RenovaFeedback.show(context,message:widget.module.title+' : l’enregistrement a été créé et sauvegardé.',kind:FeedbackKind.success);await _load();
-  }catch(e){if(!mounted)return;RenovaFeedback.show(context,message:widget.module.title+' : la sauvegarde a échoué. Vérifiez les champs obligatoires et vos autorisations.',kind:FeedbackKind.error);}
+  }catch(_){if(!mounted)return;RenovaFeedback.show(context,message:widget.module.title+' : la sauvegarde a échoué. Vérifiez les champs obligatoires et vos autorisations.',kind:FeedbackKind.error);}
  }
 }
 class _CreateRecordDialog extends StatefulWidget{
