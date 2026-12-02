@@ -56,7 +56,7 @@ class _WorkforceWorkspacePageState extends State<WorkforceWorkspacePage>{
     const SizedBox(height:24),
     _sectionHeader('Affectations actives',_assignments.length,Icons.assignment_outlined),
     if(_assignments.isEmpty)const _Message('Aucune affectation active.')
-    else ..._assignments.map((a){final employee=a['employees'] as Map?;final site=a['construction_sites'] as Map?;return Card(child:ListTile(leading:const Icon(Icons.engineering_outlined),title:Text(employee?['full_name']?.toString()??'Employé'),subtitle:Text(site?['name']?.toString()??'Chantier'+' • '+a['assignment_role'].toString()),trailing:Text(a['starts_on'].toString())));}),
+    else ..._assignments.map((a){final employee=a['employees'] as Map?;final site=a['construction_sites'] as Map?;return Card(child:ListTile(leading:const Icon(Icons.engineering_outlined),title:Text(employee?['full_name']?.toString()??'Employé'),subtitle:Text((site?['name']?.toString()??'Chantier')+' • '+a['assignment_role'].toString()),trailing:Text(a['starts_on'].toString())));}),
     const SizedBox(height:24),
     _sectionHeader('Feuilles de temps',_logs.length,Icons.access_time_outlined),
     if(_logs.isEmpty)const _Message('Aucune heure de travail enregistrée.')
