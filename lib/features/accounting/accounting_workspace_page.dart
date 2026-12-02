@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/feedback/renova_feedback.dart';
 import '../projects/data/workspace_repository.dart';
+import 'financial_reports_page.dart';
 
 class AccountingWorkspacePage extends StatefulWidget {
  const AccountingWorkspacePage({super.key,required this.client});
@@ -48,7 +49,7 @@ class _AccountingWorkspacePageState extends State<AccountingWorkspacePage>{
  @override Widget build(BuildContext context){
   final colors=Theme.of(context).colorScheme;
   return Scaffold(
-   appBar:AppBar(title:const Text('Comptabilité'),actions:[IconButton(onPressed:_refresh,tooltip:'Actualiser',icon:const Icon(Icons.refresh))]),
+   appBar:AppBar(title:const Text('Comptabilité'),actions:[IconButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>FinancialReportsPage(client:widget.client))),tooltip:'États financiers',icon:const Icon(Icons.analytics_outlined)),IconButton(onPressed:_refresh,tooltip:'Actualiser',icon:const Icon(Icons.refresh))]),
    floatingActionButton:_canManage&&_organization!=null?FloatingActionButton.extended(onPressed:_posting?null:_newEntry,icon:const Icon(Icons.add),label:const Text('Nouvelle écriture')):null,
    body:_loading?const Center(child:CircularProgressIndicator()):_error!=null?_ErrorView(message:_error!,onRetry:_refresh):_organizations.isEmpty?const _EmptyView(message:'Créez une organisation pour ouvrir son espace comptable.'):RefreshIndicator(onRefresh:_refresh,child:ListView(padding:const EdgeInsets.all(20),children:[
     DropdownButtonFormField<String>(value:_organization?.id,decoration:const InputDecoration(labelText:'Organisation',prefixIcon:Icon(Icons.business_outlined),border:OutlineInputBorder()),items:_organizations.map((o)=>DropdownMenuItem(value:o.id,child:Text(o.name))).toList(),onChanged:(id)async{setState(()=>_organization=_organizations.firstWhere((o)=>o.id==id));await _loadOrganization();}),
