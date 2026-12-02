@@ -66,7 +66,17 @@ class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
    ]
   ]));
  }
- Future<void> _openModule(_BusinessModule module) async {final org=_organization;if(org==null)return;await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>_ModuleRecordsPage(client:widget.client,organization:org,module:module)));}
+ Future<void> _openModule(_BusinessModule module) async {
+  final org=_organization;if(org==null)return;
+  if(module.permission.isNotEmpty){
+   try{
+    final allowed=await widget.client.rpc('has_organization_permission',params:{'p_organization_id':org.id,'p_permission':module.permission});
+    if(allowed!=true){if(mounted)RenovaFeedback.show(context,message:'Votre rôle dans cette organisation ne permet pas d’ouvrir ce module.',kind:FeedbackKind.warning);return;}
+   }catch(e){if(mounted)RenovaFeedback.show(context,message:'La vérification de vos autorisations a échoué. Réessayez.',kind:FeedbackKind.error);return;}
+  }
+  if(!mounted)return;
+  await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>_ModuleRecordsPage(client:widget.client,organization:org,module:module)));
+ }
 }
 class _ModuleCard extends StatelessWidget {
  const _ModuleCard({required this.module,required this.onTap}); final _BusinessModule module;final VoidCallback onTap;
