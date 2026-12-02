@@ -1,0 +1,10 @@
+begin;
+select plan(6);
+select has_column('public','construction_sites','overall_progress_percent','Le taux global de chantier est stocké');
+select has_column('public','site_milestones','weight_percent','Les jalons ont une pondération');
+select has_function('public','create_site_milestone',array['uuid','text','numeric','date','date','text'],'La création de jalon est autorisée par permission');
+select has_function('public','publish_milestone_report',array['uuid','text','text','numeric'],'La publication du rapport est liée au jalon');
+select has_function('public','respond_to_site_observation',array['uuid','text'],'Les observations peuvent recevoir une réponse technique');
+select ok(not has_function_privilege('anon','public.update_site_milestone(uuid,text,numeric,numeric,date)','EXECUTE'),'Les jalons ne sont pas modifiables par anon');
+select * from finish();
+rollback;
