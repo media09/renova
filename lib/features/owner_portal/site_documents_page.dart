@@ -24,7 +24,6 @@ class _SiteDocumentsPageState extends State<SiteDocumentsPage>{
    final row=rows[index];return Card(child:ListTile(leading:Icon(_icon(row['mime_type']?.toString()??'')),title:Text(row['title'].toString()),subtitle:Text((row['category']??'Document').toString()+' • '+_size(row['file_size'] as num?)),trailing:const Icon(Icons.open_in_new),onTap:()=>_open(row)));
   });
  }));
- }
  Widget _state(String text,{VoidCallback? retry})=>Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[Text(text,textAlign:TextAlign.center),if(retry!=null)TextButton(onPressed:retry,child:const Text('Réessayer'))])));
  Future<void> _open(Map<String,dynamic> row) async{
   try{final url=await widget.client.storage.from('renova-site-documents').createSignedUrl(row['storage_path'] as String,90);final opened=await launchUrl(Uri.parse(url),mode:LaunchMode.externalApplication);if(!opened&&mounted)RenovaFeedback.show(context,message:'Le document est disponible, mais aucun lecteur externe n’a pu l’ouvrir.',kind:FeedbackKind.warning);}
