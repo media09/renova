@@ -1,20 +1,26 @@
 # État fonctionnel par domaine
 
-| Domaine | État réel |
+| Domaine | État réel au 2 décembre 2026 |
 | --- | --- |
-| Thème/navigation | Fondation responsive, thèmes clair/sombre, retours centralisés |
-| Authentification | Écrans et appels SDK implémentés; configuration live requise |
+| Thème/navigation | Fondation responsive, thèmes clair/sombre, espace Gestion |
+| Authentification | Écrans et appels Supabase Auth présents; parcours réel à tester |
 | Profil/onboarding | Écran relié à la table de profil |
-| Organisations | Création et lecture des adhésions |
-| Projets/chantiers | Création et lecture initiales avec RLS |
-| Invitation propriétaire | Permissions configurables, partage, lien profond et acceptation Edge/RPC |
-| Calculatrices BTP | Catalogue de 25 outils; formules paramétrables, tests unitaires, à faire valider techniquement |
-| Rapports/propriétaire | Invitation avec permissions, rapports officiels versionnés, accusé de réception et observations; médias et tableau financier à faire |
-| Tâches, jalons, Gantt | Création et statuts des tâches avec échéance; dépendances, vues Gantt et parcours jalons à faire |
-| Comptabilité/devis/factures/paiements | Schéma de comptes et journaux, RPC transactionnelle d’écriture équilibrée; plan comptable initial et interface à faire |
-| Inventaire/achats/fournisseurs | À faire |
-| Documents/bibliothèque/marketplace/workforce | À faire |
-| Notifications/analytics/abonnements/administration | À faire |
-| Hors ligne/PDF/déploiement production | À faire |
+| Organisations | Création/lecture initiales, rôles et permissions |
+| Projets/chantiers | Création/lecture initiales, multi-tenant RLS |
+| Invitation propriétaire | Deux Edge Functions déployées, invitations avec permissions, acceptation et lien profond |
+| Calculatrices BTP | Catalogue de 25 outils; formules paramétrées, tests présents, validation technique requise |
+| Rapports/propriétaire | Rapports versionnés, observations, accusés; notifications in-app automatiques; médias/jalons pondérés à compléter |
+| Tâches | Création, statuts, échéances et RLS; dépendances/Gantt à faire |
+| Comptabilité | Tables plan de comptes/journaux/lignes, posting équilibré et idempotent; UI et états financiers à faire |
+| Clients/fournisseurs/matériaux/entrepôts | Premières listes et créations Flutter |
+| Dépenses/personnel | Premières listes et créations Flutter; workflows RH complets à faire |
+| Devis/factures/paiements | Tables déployées; création, lignes, PDF et comptabilisation à faire |
+| Stocks/achats | Tables déployées; réception, transferts, valorisation et workflow à faire |
+| Documents | Buckets privés et table déployés; upload/preview/versionnement Flutter à faire |
+| Notifications | Table, préférences, tokens et déclencheurs in-app; FCM à faire |
+| Abonnements | Table et plans configurables; facturation et contrôle des droits à faire |
+| Marketplace/bibliothèque technique | À faire |
+| Hors ligne/PDF/analytics/admin | À faire |
+| APK Android | Workflow de build ajouté; aucun artefact release vérifié |
 
-Les dashboards ne présentent pas de données opérationnelles fictives. Les modules marqués « à faire » ne doivent pas être utilisés comme s’ils étaient opérationnels.
+Les modules dont les workflows ne sont pas terminés ne doivent pas être présentés comme prêts à l'exploitation.
