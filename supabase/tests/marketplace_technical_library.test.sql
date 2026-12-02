@@ -1,0 +1,11 @@
+begin;
+select plan(7);
+select has_table('public','marketplace_listings','Les annonces du marché BTP existent');
+select has_table('public','marketplace_inquiries','Les demandes vendeurs existent');
+select has_table('public','technical_articles','La bibliothèque technique existe');
+select has_function('public','create_marketplace_listing',array['uuid','text','text','text','numeric','text','text','text','text','text','uuid'],'La publication d’annonce est autorisée');
+select has_function('public','create_technical_article',array['uuid','text','text','text','text','text[]','text','text','uuid'],'La création de guide est autorisée');
+select has_function('public','create_marketplace_inquiry',array['uuid','text','uuid','uuid'],'Les demandes d’information sont tracées');
+select ok(not has_function_privilege('anon','public.respond_marketplace_inquiry(uuid,text)','EXECUTE'),'Les réponses vendeurs ne sont pas accessibles à anon');
+select * from finish();
+rollback;
