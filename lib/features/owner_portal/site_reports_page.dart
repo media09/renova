@@ -51,13 +51,15 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
     }
   }
 
-  void _reload() => setState(() {
-    _canPublish = widget.repository.canPublishReports(widget.access.site.id);
-    _reports = widget.repository.reportVersions(widget.access.site.id);
-    _milestones = widget.repository.milestones(widget.access.site.id);
-    _overallProgress = widget.repository.siteOverallProgress(widget.access.site.id);
-  });
-  _loadMilestonePermission();
+  void _reload() {
+    setState(() {
+      _canPublish = widget.repository.canPublishReports(widget.access.site.id);
+      _reports = widget.repository.reportVersions(widget.access.site.id);
+      _milestones = widget.repository.milestones(widget.access.site.id);
+      _overallProgress = widget.repository.siteOverallProgress(widget.access.site.id);
+    });
+    _loadMilestonePermission();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
