@@ -80,7 +80,7 @@ class SalesPdfService{
    pw.Text('Document généré par RENOVA • Les montants sont exprimés en '+currency,style:pw.TextStyle(fontSize:8,color:grey)),
   ]));
   final bytes=await pdf.save();
-  await Printing.layoutPdf(name:(document['number']??'renova-document').toString()+'.pdf',onLayout:(_)=>bytes);
+  await Printing.layoutPdf(name:(document['number']??'renova-document').toString()+'.pdf',onLayout:(_) async=>bytes);
  }
  static pw.Widget _totalRow(String label,dynamic amount,String currency,PdfColor color,{bool bold=false})=>pw.Padding(padding:const pw.EdgeInsets.symmetric(vertical:3),child:pw.Row(mainAxisAlignment:pw.MainAxisAlignment.spaceBetween,children:[
   pw.Text(label,style:pw.TextStyle(fontSize:bold?10:8,fontWeight:bold?pw.FontWeight.bold:pw.FontWeight.normal,color:color)),
