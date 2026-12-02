@@ -1,25 +1,31 @@
 # Progression RENOVA
 
-## Avancées de cette reprise
+## Travail réalisé pendant la reprise directe
 
-- Lecture du statut, des notes de progression, de l’architecture et du brief source.
-- Client officiel Supabase, configuration de compilation, auth française et onboarding reliés au SDK.
-- Migration initiale du socle multi-tenant/RLS, Storage privé, invitations vérifiées, jalons, rapports versionnés et audit.
-- Organisation, projets et chantiers reliés au backend via dépôt typé.
-- Invitation propriétaire configurable, partage de lien et acceptation via lien profond natif/Web; consultation de rapports officiels versionnés, accusés de réception et observations.
-- Module de tâches de chantier ajouté avec échéances, priorités, statuts, création depuis l’application et protections RLS.
-- Socle de comptabilité double entrée ajouté : comptes distincts par organisation, écritures et lignes liées, fonction transactionnelle qui rejette les journaux déséquilibrés, et test pgTAP structurel.
-- Catalogue de 25 calculateurs/conversions et moteur de formules avec tests.
-- Build Web réussi avec les variables d’exemple.
+- Création de la branche `renova/build-foundation` et de la PR brouillon #1; la branche principale n'a pas été écrasée.
+- Déploiement de 10 migrations sur le projet Supabase.
+- Vérification live : 41 tables publiques, RLS activé sur les 41, 4 buckets privés.
+- Déploiement de 2 Edge Functions actives avec vérification JWT.
+- Schéma métier ajouté : clients, fournisseurs, matériaux, entrepôts, mouvements de stock, devis, factures, paiements, achats, dépenses, employés, feuilles de travail, documents, notifications, préférences, jetons push et abonnements.
+- Sécurité : intégrité organisation/chantier des tâches, idempotence comptable, contrôle des brouillons, garde des données financières/RH/confidentielles, révocation des fonctions de déclencheur, consolidation des politiques SELECT.
+- Notifications in-app déclenchées à la publication d'un rapport et à la création d'une observation sur rapport publié.
+- Tests transactionnels live réussis : séparation des organisations, rejet d'une tâche inter-tenant, idempotence d'une écriture, notification d'un membre. Toutes les données de test ont été annulées par rollback.
+- Espace Flutter Gestion : sélection d'organisation, clients, fournisseurs, entrepôts, matériaux, dépenses, personnel; consultation des devis, factures, achats, stocks, documents et notifications.
+- Accusé de lecture des notifications in-app.
+- Workflow GitHub Actions Android présent sur la branche principale et la branche de travail : analyse, tests et build release avec clé publishable publique.
 
-## Vérification à reprendre
+## Validation encore en attente
 
-`flutter analyze` et `deno check` des deux fonctions réussis après le module planning; `flutter test` (11 tests) réussi. Le build Web réussi précédait le planning. Le build Android a échoué après 422 s faute d’espace disque; libérer l’espace puis refaire les builds. Les tests pgTAP restent en attente d’un moteur Postgres local. La clé publishable live n’est pas fournie.
+- Pas de run GitHub Actions visible; pas d'APK artefact récupéré.
+- Pas de flutter analyze / flutter test après les derniers changements, Flutter/Dart absents de cet environnement.
+- Suite pgTAP ajoutée mais non exécutée en bloc.
+- Pas encore de tests manuels d'auth, invitations, portail propriétaire, permissions et modules métier depuis un appareil réel.
+- FCM, synchronisation hors ligne, génération PDF et signature Android non terminés.
 
-## Prochaine suite
+## Reprise exacte
 
-1. Libérer l’espace disque puis refaire le build Web et le build Android.
-2. Exécuter les migrations et tests RLS dès que Docker/Supabase local est disponible.
-3. Ajouter dépendances/Gantt, jalons et gestion des médias de rapport.
-4. Ajouter une interface de journal comptable branchée au RPC sécurisé, puis les flux DQE/devis/factures/paiements.
-5. Continuer les autres domaines sans marquer la plateforme terminée avant vérification complète.
+1. Déclencher le workflow Android depuis GitHub Actions (vérifier que Actions est activé) et corriger les erreurs.
+2. Compléter les opérations devis/factures/paiements et achats/stock.
+3. Finaliser interface comptable et états financiers.
+4. Ajouter upload/visualisation documents, jalons/médias, FCM et hors ligne.
+5. Terminer les autres modules, tests et recette APK avant de clôturer.
