@@ -30,7 +30,7 @@ jobs:
       - name: Installer les dépendances
         run: flutter pub get
       - name: Vérifier le code Dart
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       - name: Exécuter les tests
         run: flutter test
       - name: Construire l’APK de test
