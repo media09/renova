@@ -579,7 +579,7 @@ begin
     raise exception 'Le titre et le contenu du rapport sont obligatoires.' using errcode = '22023';
   end if;
   if p_progress_percent is not null and (p_progress_percent < 0 or p_progress_percent > 100) then
-    raise exception 'Le progrès doit être compris entre 0 et 100 %.' using errcode = '22023';
+    raise exception 'Le progrès doit être compris entre 0 et 100 pour cent.' using errcode = '22023';
   end if;
   select s.organization_id into v_organization_id from public.construction_sites s where s.id = p_site_id;
   if v_organization_id is null or not public.has_site_permission(p_site_id, 'reports.publish') then
