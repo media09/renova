@@ -3,7 +3,7 @@
 ## Travail réalisé pendant la reprise directe
 
 - Branche `renova/build-release` créée depuis le dernier `main`; PR brouillon #2 ouverte.
-- 25 migrations déployées sur Supabase.
+- 26 migrations déployées sur Supabase.
 - Vérification live : 45 tables publiques, RLS sur les 45, 4 buckets privés.
 - Deux Edge Functions actives avec vérification JWT.
 - Schéma métier : clients, fournisseurs, matériaux, entrepôts, mouvements/soldes stock, devis, factures, paiements, commandes/réceptions, dépenses, employés, feuilles de travail, documents, notifications, préférences, jetons push et abonnements.
