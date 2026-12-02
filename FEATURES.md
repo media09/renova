@@ -11,12 +11,12 @@
 | Calculatrices BTP | Catalogue de 25 outils; formules paramétrées, tests présents, validation technique requise |
 | Rapports/propriétaire | Rapports versionnés, observations, accusés; notifications in-app automatiques; médias/jalons pondérés à compléter |
 | Tâches | Création, statuts, échéances et RLS; dépendances/Gantt à faire |
-| Comptabilité | Plan de comptes, journal, détail débit/crédit et posting équilibré/idempotent depuis Flutter; états financiers à faire |
+| Comptabilité | Plan de comptes, journal, détails débit/crédit, posting équilibré/idempotent; états financiers à faire |
+| Ventes | Devis multi-lignes, acceptation, conversion en facture, émission et paiements comptabilisés |
 | Clients/fournisseurs/matériaux/entrepôts | Premières listes et créations Flutter |
 | Stocks | Soldes par dépôt, réceptions, sorties, ajustements et transferts transactionnels |
-| Achats | Création de commandes multi-articles, soumission, approbation et réception qui alimente le stock |
+| Achats | Commandes multi-articles, soumission, approbation et réception qui alimente le stock |
 | Dépenses/personnel | Premières listes et créations Flutter; workflows RH complets à faire |
-| Devis/factures/paiements | Tables déployées; création, lignes, PDF et comptabilisation à faire |
 | Documents | Buckets privés et table déployés; upload/preview/versionnement Flutter à faire |
 | Notifications | Tables, préférences, tokens et déclencheurs in-app; FCM à faire |
 | Abonnements | Table et plans configurables; facturation et contrôle des droits à faire |
