@@ -1,25 +1,43 @@
 # Progression RENOVA
 
-## Avancées de cette reprise
+## Travail réalisé pendant la reprise directe
 
-- Lecture du statut, des notes de progression, de l’architecture et du brief source.
-- Client officiel Supabase, configuration de compilation, auth française et onboarding reliés au SDK.
-- Migration initiale du socle multi-tenant/RLS, Storage privé, invitations vérifiées, jalons, rapports versionnés et audit.
-- Organisation, projets et chantiers reliés au backend via dépôt typé.
-- Invitation propriétaire configurable, partage de lien et acceptation via lien profond natif/Web; consultation de rapports officiels versionnés, accusés de réception et observations.
-- Module de tâches de chantier ajouté avec échéances, priorités, statuts, création depuis l’application et protections RLS.
-- Socle de comptabilité double entrée ajouté : comptes distincts par organisation, écritures et lignes liées, fonction transactionnelle qui rejette les journaux déséquilibrés, et test pgTAP structurel.
-- Catalogue de 25 calculateurs/conversions et moteur de formules avec tests.
-- Build Web réussi avec les variables d’exemple.
+- Branche `renova/build-release` créée depuis le dernier `main`; PR brouillon #2 ouverte.
+- 30 migrations déployées sur Supabase.
+- Vérification live : 49 tables publiques, RLS sur les 45, 4 buckets privés.
+- Deux Edge Functions actives avec vérification JWT.
+- Schéma métier : clients, fournisseurs, matériaux, entrepôts, mouvements/soldes stock, devis, factures, paiements, commandes/réceptions, dépenses, employés, feuilles de travail, documents, notifications, préférences, jetons push et abonnements.
+- Sécurité : intégrité organisation/chantier, idempotence comptable et stock, rejet des montants non finis, contrôle des écritures, des achats et paiements par RPC, garde des données financières/RH/confidentielles, fonctions trigger non exécutables par API, politiques SELECT consolidées.
+- Notifications in-app après publication de rapport, observation et réponse technique.
+- Progression pondérée des jalons, calcul du taux global uniquement lorsque les poids actifs totalisent 100 %.
+- Tests backend transactionnels réussis : séparation organisations, rejet tâche inter-tenant, idempotence comptable, rejet NaN, notification rapport, stock atomique, achat/réception, devis/facture/paiement avec journaux équilibrés, pondération jalons, échanges d'observations et affectations/feuilles de temps.
+- Tableau de bord Flutter avec indicateurs réels par organisation.
+- Espace Gestion : clients, fournisseurs, entrepôts, matériaux, dépenses et personnel.
+- Workforce : dossiers employés, affectations aux chantiers, feuilles de temps et validation.
+- Comptabilité : plan de comptes, journal, posting RPC, balance, compte de résultat, bilan et trésorerie.
+- Stocks : soldes, réceptions, sorties, ajustements, transferts.
+- Achats : commandes multi-articles, soumission, approbation, réception en entrepôt.
+- Ventes : devis multi-lignes, acceptation, conversion facture, émission et paiements.
+- PDFs devis/factures.
+- Documents : import vers buckets privés, accès signé, portail propriétaire pour documents partagés.
+- Marketplace : annonces, recherche, demandes et réponses vendeurs.
+- Bibliothèque technique : articles, références et favoris.
+- Portail propriétaire : jalons, progression, rapports liés, observations et réponses.
+- Notifications in-app et accusé de lecture.
+- Workflow GitHub Actions Android présent sur `main`; tests de navigation et tests SQL ajoutés.
 
-## Vérification à reprendre
+## Validation encore en attente
 
-`flutter analyze` et `deno check` des deux fonctions réussis après le module planning; `flutter test` (11 tests) réussi. Le build Web réussi précédait le planning. Le build Android a échoué après 422 s faute d’espace disque; libérer l’espace puis refaire les builds. Les tests pgTAP restent en attente d’un moteur Postgres local. La clé publishable live n’est pas fournie.
+- GitHub Actions run #182 réussi : analyse, tests et build APK release. Artefact ZIP récupéré; APK de 56 Mo extrait et vérifié.
+- `flutter analyze` et `flutter test` passent sur le commit CI; APK release construit avec succès.
+- pgTAP ajouté mais pas exécuté en bloc; extension non installée.
+- Pas de recette manuelle auth, invitations, portail propriétaire, comptabilité, ventes, achats, stocks et documents sur appareil réel.
+- Paie, états financiers, PDF rapports, FCM, synchronisation hors ligne, signature Android et publication restent à faire.
 
-## Prochaine suite
+## Reprise exacte
 
-1. Libérer l’espace disque puis refaire le build Web et le build Android.
-2. Exécuter les migrations et tests RLS dès que Docker/Supabase local est disponible.
-3. Ajouter dépendances/Gantt, jalons et gestion des médias de rapport.
-4. Ajouter une interface de journal comptable branchée au RPC sécurisé, puis les flux DQE/devis/factures/paiements.
-5. Continuer les autres domaines sans marquer la plateforme terminée avant vérification complète.
+1. Activer/déclencher GitHub Actions et construire l'APK Android; corriger toute erreur de compilation.
+2. Compléter grand livre détaillé, rapprochement et clôture.
+3. Ajouter PDF rapports, upload/preview avancé et versionnage des documents.
+4. Terminer RH, modération marketplace, analytics et administration.
+5. FCM, hors ligne, recette Android/iOS/Web et publication.

@@ -11,6 +11,8 @@ import 'features/authentication/authentication_page.dart';
 import 'features/projects/presentation/projects_page.dart';
 import 'features/owner_portal/owner_portal_page.dart';
 import 'features/projects/presentation/site_tasks_page.dart';
+import 'features/business/business_workspace_page.dart';
+import 'features/projects/data/workspace_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -65,34 +67,27 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 850;
-    final currentPage = _selectedIndex == 0
-        ? _DashboardContent(
-            onOpenCalculators: () => setState(() => _selectedIndex = 1),
-            onOpenProjects: () => setState(() => _selectedIndex = 2),
-          )
-        : _selectedIndex == 1
-        ? const CalculatorToolkitPage()
-        : _selectedIndex == 2
-        ? widget.client == null
-              ? const Center(
-                  child: Text(
-                    'Connectez votre compte pour consulter vos projets.',
-                  ),
-                )
-              : ProjectsPage(client: widget.client!)
-        : _selectedIndex == 3
-        ? widget.client == null
-              ? const Center(
-                  child: Text(
-                    'Connectez votre compte pour consulter vos chantiers partagés.',
-                  ),
-                )
-              : OwnerPortalPage(client: widget.client!)
-        : widget.client == null
-        ? const Center(
-            child: Text('Connectez votre compte pour consulter le planning.'),
-          )
-        : SiteTasksPage(client: widget.client!);
+    final currentPage = switch (_selectedIndex) {
+      0 => _DashboardContent(
+        client: widget.client,
+        onOpenCalculators: () => setState(() => _selectedIndex = 1),
+        onOpenProjects: () => setState(() => _selectedIndex = 2),
+        onOpenManagement: () => setState(() => _selectedIndex = 5),
+      ),
+      1 => const CalculatorToolkitPage(),
+      2 => widget.client == null
+          ? const Center(child: Text('Connectez votre compte pour consulter vos projets.'))
+          : ProjectsPage(client: widget.client!),
+      3 => widget.client == null
+          ? const Center(child: Text('Connectez votre compte pour consulter vos chantiers partagés.'))
+          : OwnerPortalPage(client: widget.client!),
+      4 => widget.client == null
+          ? const Center(child: Text('Connectez votre compte pour consulter le planning.'))
+          : SiteTasksPage(client: widget.client!),
+      _ => widget.client == null
+          ? const Center(child: Text('Connectez votre compte pour accéder à la gestion de votre entreprise.'))
+          : BusinessWorkspacePage(client: widget.client!),
+    };
 
     return Scaffold(
       body: SafeArea(
@@ -137,6 +132,10 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
                   icon: Icon(Icons.event_note_outlined),
                   label: 'Planning',
                 ),
+                NavigationDestination(
+                  icon: Icon(Icons.business_center_outlined),
+                  label: 'Gestion',
+                ),
               ],
             ),
     );
@@ -145,13 +144,183 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
   void _select(int index) => setState(() => _selectedIndex = index);
 }
 
-class _DashboardContent extends StatelessWidget {
+class _DashboardContent extends StatefulWidget {
   const _DashboardContent({
+    required this.client,
     required this.onOpenCalculators,
     required this.onOpenProjects,
+    required this.onOpenManagement,
   });
+  final SupabaseClient? client;
   final VoidCallback onOpenCalculators;
   final VoidCallback onOpenProjects;
+  final VoidCallback onOpenManagement;
+
+  @override
+  State<_DashboardContent> createState() => _DashboardContentState();
+}
+
+class _DashboardContentState extends State<_DashboardContent> {
+  List<OrganizationSummary> _organizations = [];
+  OrganizationSummary? _organization;
+  List<Map<String, dynamic>> _projects = [];
+  int _activeSites = 0;
+  int _openTasks = 0;
+  int _unreadNotifications = 0;
+  num _outstandingInvoices = 0;
+  num _monthExpenses = 0;
+  String _greetingName = '';
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final client = widget.client;
+    if (client == null) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final user = client.auth.currentUser;
+      if (user == null) throw const AuthException('Session expirée.');
+      final profile = await client
+          .from('profiles')
+          .select('full_name')
+          .eq('id', user.id)
+          .maybeSingle();
+      final organizations = await WorkspaceRepository(client).organizations();
+      if (!mounted) return;
+      _organizations = organizations;
+      if (profile != null) {
+        _greetingName = (profile['full_name'] as String? ?? '').trim();
+      }
+      if (_organization == null ||
+          !organizations.any((o) => o.id == _organization!.id)) {
+        _organization = organizations.isEmpty ? null : organizations.first;
+      }
+      await _loadOrganization();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _error =
+              'Votre tableau de bord n’a pas pu être actualisé. Vérifiez votre connexion puis réessayez.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadOrganization() async {
+    final client = widget.client;
+    final organization = _organization;
+    if (client == null || organization == null) {
+      setState(() {
+        _projects = [];
+        _activeSites = 0;
+        _openTasks = 0;
+        _outstandingInvoices = 0;
+        _monthExpenses = 0;
+        _unreadNotifications = 0;
+      });
+      return;
+    }
+    final results = await Future.wait([
+      client
+          .from('projects')
+          .select('id,name,status,created_at')
+          .eq('organization_id', organization.id)
+          .order('created_at', ascending: false)
+          .limit(5),
+      client
+          .from('construction_sites')
+          .select('id,status')
+          .eq('organization_id', organization.id),
+      client
+          .from('site_tasks')
+          .select('id,status')
+          .eq('organization_id', organization.id),
+      client
+          .from('invoices')
+          .select('total,amount_paid,status')
+          .eq('organization_id', organization.id),
+      client
+          .from('expenses')
+          .select('amount,expense_date')
+          .eq('organization_id', organization.id),
+      client
+          .from('user_notifications')
+          .select('id')
+          .eq('user_id', client.auth.currentUser!.id)
+          .eq('organization_id', organization.id)
+          .isFilter('read_at', null),
+    ]);
+    if (!mounted) return;
+    final projects = (results[0] as List)
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
+    final sites = results[1] as List;
+    final tasks = results[2] as List;
+    final invoices = results[3] as List;
+    final expenses = results[4] as List;
+    final notifications = results[5] as List;
+    final now = DateTime.now();
+    final monthExpenses = expenses.fold<num>(0, (sum, row) {
+      final date = DateTime.tryParse(row['expense_date'].toString());
+      if (date == null || date.year != now.year || date.month != now.month) {
+        return sum;
+      }
+      return sum + (row['amount'] as num);
+    });
+    final outstanding = invoices.fold<num>(0, (sum, row) {
+      final status = row['status'].toString();
+      if (!{'issued', 'partially_paid', 'overdue'}.contains(status)) {
+        return sum;
+      }
+      return sum + (row['total'] as num) - (row['amount_paid'] as num);
+    });
+    setState(() {
+      _projects = projects;
+      _activeSites = sites.where((s) => s['status'] == 'active').length;
+      _openTasks = tasks
+          .where((t) => !{'done', 'completed', 'cancelled'}.contains(t['status']))
+          .length;
+      _outstandingInvoices = outstanding;
+      _monthExpenses = monthExpenses;
+      _unreadNotifications = notifications.length;
+    });
+  }
+
+  Future<void> _selectOrganization(String? id) async {
+    if (id == null) return;
+    setState(() {
+      _organization = _organizations.firstWhere((o) => o.id == id);
+      _loading = true;
+    });
+    try {
+      await _loadOrganization();
+    } catch (_) {
+      if (mounted) {
+        RenovaFeedback.show(
+          context,
+          message:
+              'Les indicateurs de cette organisation n’ont pas pu être chargés.',
+          kind: FeedbackKind.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -159,123 +328,258 @@ class _DashboardContent extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final horizontalPadding = constraints.maxWidth < 600 ? 20.0 : 40.0;
-        return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            horizontalPadding,
-            28,
-            horizontalPadding,
-            40,
-          ),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1180),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'ESPACE DE TRAVAIL',
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: colors.primary,
-                      letterSpacing: 1.5,
-                      fontWeight: FontWeight.w700,
+        return RefreshIndicator(
+          onRefresh: _load,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              horizontalPadding,
+              28,
+              horizontalPadding,
+              40,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1180),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ESPACE DE TRAVAIL',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: colors.primary,
+                        letterSpacing: 1.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Construire mieux.\nGérer intelligemment.',
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      height: 1.12,
+                    const SizedBox(height: 12),
+                    Text(
+                      _greetingName.isEmpty
+                          ? 'Construire mieux.\nGérer intelligemment.'
+                          : 'Bonjour, $_greetingName',
+                      style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        height: 1.12,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Votre espace de gestion pour les métiers du bâtiment.',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: colors.onSurfaceVariant,
+                    const SizedBox(height: 10),
+                    Text(
+                      'Voici la situation réelle de votre activité.',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 30),
-                  _WelcomeBanner(onOpenCalculators: onOpenCalculators),
-                  const SizedBox(height: 32),
-                  Text(
-                    'Vos outils',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
+                    const SizedBox(height: 24),
+                    _WelcomeBanner(
+                      onOpenCalculators: widget.onOpenCalculators,
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  LayoutBuilder(
-                    builder: (context, box) {
-                      final count = box.maxWidth > 900
-                          ? 3
-                          : box.maxWidth > 560
-                          ? 2
-                          : 1;
-                      final width = (box.maxWidth - (count - 1) * 14) / count;
-                      return Wrap(
-                        spacing: 14,
-                        runSpacing: 14,
+                    const SizedBox(height: 24),
+                    if (widget.client == null)
+                      _GuestDashboard(
+                        onOpenCalculators: widget.onOpenCalculators,
+                        onOpenProjects: widget.onOpenProjects,
+                      )
+                    else if (_loading)
+                      const Padding(
+                        padding: EdgeInsets.all(32),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (_error != null)
+                      _DashboardMessage(
+                        message: _error!,
+                        onRetry: _load,
+                      )
+                    else if (_organizations.isEmpty)
+                      _DashboardMessage(
+                        message:
+                            'Aucune organisation n’est encore associée à votre compte. Créez votre entreprise ou rejoignez une organisation depuis l’espace Gestion.',
+                        actionLabel: 'Ouvrir la gestion',
+                        onAction: widget.onOpenManagement,
+                      )
+                    else ...[
+                      DropdownButtonFormField<String>(
+                        value: _organization?.id,
+                        decoration: const InputDecoration(
+                          labelText: 'Organisation active',
+                          prefixIcon: Icon(Icons.business_outlined),
+                          border: OutlineInputBorder(),
+                        ),
+                        items: _organizations
+                            .map(
+                              (o) => DropdownMenuItem(
+                                value: o.id,
+                                child: Text(o.name),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: _selectOrganization,
+                      ),
+                      const SizedBox(height: 22),
+                      Text(
+                        'Indicateurs de votre activité',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      LayoutBuilder(
+                        builder: (context, box) {
+                          final columns = box.maxWidth > 900
+                              ? 4
+                              : box.maxWidth > 560
+                              ? 2
+                              : 1;
+                          final width =
+                              (box.maxWidth - (columns - 1) * 12) / columns;
+                          return Wrap(
+                            spacing: 12,
+                            runSpacing: 12,
+                            children: [
+                              SizedBox(
+                                width: width,
+                                child: _MetricCard(
+                                  icon: Icons.folder_outlined,
+                                  label: 'Projets récents',
+                                  value: _projects.length.toString(),
+                                  detail: '5 derniers projets affichés',
+                                ),
+                              ),
+                              SizedBox(
+                                width: width,
+                                child: _MetricCard(
+                                  icon: Icons.apartment_outlined,
+                                  label: 'Chantiers actifs',
+                                  value: _activeSites.toString(),
+                                  detail: 'Chantiers en cours',
+                                ),
+                              ),
+                              SizedBox(
+                                width: width,
+                                child: _MetricCard(
+                                  icon: Icons.task_alt_outlined,
+                                  label: 'Tâches ouvertes',
+                                  value: _openTasks.toString(),
+                                  detail: 'Tâches non clôturées',
+                                ),
+                              ),
+                              SizedBox(
+                                width: width,
+                                child: _MetricCard(
+                                  icon: Icons.notifications_active_outlined,
+                                  label: 'Notifications',
+                                  value: _unreadNotifications.toString(),
+                                  detail: 'Non lues',
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      LayoutBuilder(
+                        builder: (context, box) {
+                          final columns = box.maxWidth > 700 ? 2 : 1;
+                          final width =
+                              (box.maxWidth - (columns - 1) * 12) / columns;
+                          return Wrap(
+                            spacing: 12,
+                            runSpacing: 12,
+                            children: [
+                              SizedBox(
+                                width: width,
+                                child: _MetricCard(
+                                  icon: Icons.receipt_long_outlined,
+                                  label: 'Créances clients',
+                                  value: _money(_outstandingInvoices),
+                                  detail: 'Factures restant à encaisser',
+                                ),
+                              ),
+                              SizedBox(
+                                width: width,
+                                child: _MetricCard(
+                                  icon: Icons.payments_outlined,
+                                  label: 'Dépenses du mois',
+                                  value: _money(_monthExpenses),
+                                  detail: 'Dépenses enregistrées ce mois',
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 28),
+                      Row(
                         children: [
-                          SizedBox(
-                            width: width,
-                            child: _ToolCard(
-                              icon: Icons.calculate_outlined,
-                              title: 'Calculatrices BTP',
-                              description:
-                                  'Estimez les quantités et dimensions de vos ouvrages.',
-                              tag: '1 outil disponible',
-                              onTap: onOpenCalculators,
+                          Expanded(
+                            child: Text(
+                              'Projets récents',
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.w800),
                             ),
                           ),
-                          SizedBox(
-                            width: width,
-                            child: _ToolCard(
-                              icon: Icons.folder_open_outlined,
-                              title: 'Projets',
-                              description:
-                                  'Retrouvez ici le suivi de vos projets et chantiers.',
-                              tag: 'À configurer',
-                              onTap: onOpenProjects,
+                          TextButton(
+                            onPressed: widget.onOpenProjects,
+                            child: const Text('Voir les projets'),
+                          ),
+                        ],
+                      ),
+                      if (_projects.isEmpty)
+                        const _DashboardMessage(
+                          message:
+                              'Aucun projet enregistré pour cette organisation.',
+                        )
+                      else
+                        ..._projects.map(
+                          (project) => Card(
+                            child: ListTile(
+                              leading: const Icon(Icons.construction_outlined),
+                              title: Text(project['name'].toString()),
+                              subtitle: Text(
+                                'Statut : ' + project['status'].toString(),
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              onTap: widget.onOpenProjects,
                             ),
                           ),
-                          SizedBox(
-                            width: width,
-                            child: const _ToolCard(
-                              icon: Icons.account_balance_wallet_outlined,
-                              title: 'Gestion financière',
-                              description:
-                                  'Suivez devis, factures et dépenses de chantier.',
-                              tag: 'À configurer',
+                        ),
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Accès rapides',
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.w800),
                             ),
                           ),
                         ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 30),
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: colors.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.info_outline, color: colors.primary),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'Votre espace est prêt à être configuré. Connectez votre compte RENOVA pour retrouver vos organisations, projets et données.',
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          _ToolCard(
+                            icon: Icons.calculate_outlined,
+                            title: 'Calculatrices BTP',
+                            description:
+                                'Estimez les quantités et dimensions de vos ouvrages.',
+                            tag: '25 outils',
+                            onTap: widget.onOpenCalculators,
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                          _ToolCard(
+                            icon: Icons.business_center_outlined,
+                            title: 'Gestion d’entreprise',
+                            description:
+                                'Comptabilité, devis, factures, stocks et achats.',
+                            tag: 'Ouvrir la gestion',
+                            onTap: widget.onOpenManagement,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -283,6 +587,129 @@ class _DashboardContent extends StatelessWidget {
       },
     );
   }
+
+  String _money(num amount) =>
+      amount.toStringAsFixed(0) + ' XAF';
+}
+
+class _GuestDashboard extends StatelessWidget {
+  const _GuestDashboard({
+    required this.onOpenCalculators,
+    required this.onOpenProjects,
+  });
+  final VoidCallback onOpenCalculators;
+  final VoidCallback onOpenProjects;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('Vos outils', style: Theme.of(context).textTheme.titleLarge),
+      const SizedBox(height: 14),
+      _ToolCard(
+        icon: Icons.calculate_outlined,
+        title: 'Calculatrices BTP',
+        description: 'Estimez les quantités et dimensions de vos ouvrages.',
+        tag: '25 outils',
+        onTap: onOpenCalculators,
+      ),
+      const SizedBox(height: 12),
+      _ToolCard(
+        icon: Icons.folder_open_outlined,
+        title: 'Projets',
+        description: 'Connectez-vous pour suivre vos projets et chantiers.',
+        tag: 'Connexion requise',
+        onTap: onOpenProjects,
+      ),
+      const SizedBox(height: 18),
+      const _DashboardMessage(
+        message:
+            'Connectez votre compte RENOVA pour afficher les données réelles de vos organisations.',
+      ),
+    ],
+  );
+}
+
+class _MetricCard extends StatelessWidget {
+  const _MetricCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.detail,
+  });
+  final IconData icon;
+  final String label, value, detail;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: colors.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              value,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              detail,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DashboardMessage extends StatelessWidget {
+  const _DashboardMessage({
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+    this.onRetry,
+  });
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction, onRetry;
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(message),
+          if (onAction != null || onRetry != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: onAction ?? onRetry,
+                child: Text(actionLabel ?? 'Réessayer'),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _WelcomeBanner extends StatelessWidget {
@@ -626,6 +1053,12 @@ class _SideNavigation extends StatelessWidget {
           label: 'Tâches et planning',
           selected: selectedIndex == 4,
           onTap: () => onSelect(4),
+        ),
+        _NavItem(
+          icon: Icons.business_center_outlined,
+          label: 'Gestion de l’entreprise',
+          selected: selectedIndex == 5,
+          onTap: () => onSelect(5),
         ),
         const Spacer(),
         const Padding(

@@ -118,17 +118,35 @@ class SiteReportVersionSummary {
   final num? progressPercent;
 }
 
+class SiteMilestoneSummary {
+  const SiteMilestoneSummary({
+    required this.id,
+    required this.title,
+    required this.status,
+    required this.progressPercent,
+    required this.weightPercent,
+    this.dueOn,
+  });
+  final String id, title, status;
+  final double progressPercent, weightPercent;
+  final String? dueOn;
+}
+
 class SiteObservationSummary {
   const SiteObservationSummary({
     required this.id,
     required this.body,
     required this.authorId,
     required this.createdAt,
+    this.responseBody,
+    this.respondedAt,
   });
   final String id;
   final String body;
   final String authorId;
   final DateTime createdAt;
+  final String? responseBody;
+  final DateTime? respondedAt;
 }
 
 class SiteTaskSummary {
@@ -380,6 +398,64 @@ class WorkspaceRepository {
     );
   }
 
+  Future<List<SiteMilestoneSummary>> milestones(String siteId) async {
+    final rows = await _client
+        .from('site_milestones')
+        .select('id,title,status,progress_percent,weight_percent,due_on')
+        .eq('site_id', siteId)
+        .neq('status', 'cancelled')
+        .order('due_on');
+    return rows.map((row) => SiteMilestoneSummary(
+      id: row['id'] as String,
+      title: row['title'] as String,
+      status: row['status'] as String,
+      progressPercent: (row['progress_percent'] as num).toDouble(),
+      weightPercent: (row['weight_percent'] as num).toDouble(),
+      dueOn: row['due_on'] as String?,
+    )).toList();
+  }
+
+  Future<num?> siteOverallProgress(String siteId) async {
+    final row = await _client
+        .from('construction_sites')
+        .select('overall_progress_percent')
+        .eq('id', siteId)
+        .maybeSingle();
+    return row?['overall_progress_percent'] as num?;
+  }
+
+  Future<void> createSiteMilestone({
+    required String siteId,
+    required String title,
+    required double weightPercent,
+    String? startsOn,
+    String? dueOn,
+    String? description,
+  }) async {
+    await _client.rpc('create_site_milestone', params: {
+      'p_site_id': siteId,
+      'p_title': title.trim(),
+      'p_weight_percent': weightPercent,
+      'p_starts_on': startsOn,
+      'p_due_on': dueOn,
+      'p_description': description,
+    });
+  }
+
+  Future<void> updateMilestoneProgress({
+    required String milestoneId,
+    required double progressPercent,
+    String? status,
+  }) async {
+    await _client.rpc('update_site_milestone', params: {
+      'p_milestone_id': milestoneId,
+      'p_status': status,
+      'p_progress_percent': progressPercent,
+      'p_weight_percent': null,
+      'p_due_on': null,
+    });
+  }
+
   Future<List<SiteReportVersionSummary>> reportVersions(String siteId) async {
     final rows = await _client
         .from('site_report_versions')
@@ -435,7 +511,7 @@ class WorkspaceRepository {
   ) async {
     final rows = await _client
         .from('site_observations')
-        .select('id, body, author_id, created_at')
+        .select('id, body, author_id, created_at, response_body, responded_at')
         .eq('report_version_id', reportVersionId)
         .order('created_at');
     return rows
@@ -445,6 +521,10 @@ class WorkspaceRepository {
             body: row['body'] as String,
             authorId: row['author_id'] as String,
             createdAt: DateTime.parse(row['created_at'] as String),
+            responseBody: row['response_body'] as String?,
+            respondedAt: row['responded_at'] == null
+                ? null
+                : DateTime.parse(row['responded_at'] as String),
           ),
         )
         .toList();
@@ -461,6 +541,33 @@ class WorkspaceRepository {
       'author_id': user.id,
       'body': body.trim(),
     });
+  }
+
+  Future<void> publishMilestoneReport({
+    required String milestoneId,
+    required String title,
+    required String body,
+    double? progressPercent,
+  }) async {
+    await _client.rpc('publish_milestone_report', params: {
+      'p_milestone_id': milestoneId,
+      'p_title': title.trim(),
+      'p_body': body.trim(),
+      'p_progress_percent': progressPercent,
+    });
+  }
+
+  Future<void> respondToObservation({
+    required String observationId,
+    required String response,
+  }) async {
+    await _client.rpc(
+      'respond_to_site_observation',
+      params: {
+        'p_observation_id': observationId,
+        'p_response_body': response.trim(),
+      },
+    );
   }
 
   Future<bool> hasAcknowledged(String reportVersionId) async {

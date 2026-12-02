@@ -1,0 +1,11 @@
+begin;
+select plan(7);
+select has_function('public','create_quotation',array['uuid','uuid','text','jsonb','uuid','date','numeric','text','uuid'],'La création de devis passe par une fonction validée');
+select has_function('public','issue_invoice',array['uuid'],'L’émission de facture comptabilise le journal');
+select has_function('public','record_invoice_payment',array['uuid','uuid','numeric','text','text','text','timestamp with time zone'],'Le paiement crée une écriture comptable');
+select ok(not has_function_privilege('anon','public.issue_invoice(uuid)','EXECUTE'),'L’émission de facture n’est pas accessible à anon');
+select ok(not has_table_privilege('authenticated','public.quotations','INSERT'),'Les devis ne sont pas insérables directement');
+select ok(not has_table_privilege('authenticated','public.invoices','INSERT'),'Les factures ne sont pas insérables directement');
+select ok(not has_table_privilege('authenticated','public.payments','INSERT'),'Les paiements ne sont pas insérables directement');
+select * from finish();
+rollback;
