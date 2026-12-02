@@ -1,0 +1,489 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class OrganizationSummary {
+  const OrganizationSummary({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.roleKey,
+    this.city,
+  });
+  final String id;
+  final String name;
+  final String type;
+  final String roleKey;
+  final String? city;
+
+  bool get canManageProjects =>
+      const {'owner', 'admin', 'project_manager'}.contains(roleKey);
+
+  factory OrganizationSummary.fromJson(
+    Map<String, dynamic> json,
+    String roleKey,
+  ) => OrganizationSummary(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    type: json['organization_type'] as String? ?? 'company',
+    city: json['city'] as String?,
+    roleKey: roleKey,
+  );
+}
+
+class ProjectSummary {
+  const ProjectSummary({
+    required this.id,
+    required this.organizationId,
+    required this.name,
+    required this.status,
+    this.description,
+    this.budget,
+    this.currencyCode = 'XAF',
+  });
+  final String id;
+  final String organizationId;
+  final String name;
+  final String status;
+  final String? description;
+  final num? budget;
+  final String currencyCode;
+
+  factory ProjectSummary.fromJson(Map<String, dynamic> json) => ProjectSummary(
+    id: json['id'] as String,
+    organizationId: json['organization_id'] as String,
+    name: json['name'] as String,
+    status: json['status'] as String,
+    description: json['description'] as String?,
+    budget: json['budget'] as num?,
+    currencyCode: json['currency_code'] as String? ?? 'XAF',
+  );
+}
+
+class ConstructionSiteSummary {
+  const ConstructionSiteSummary({
+    required this.id,
+    required this.name,
+    required this.status,
+    this.address,
+    this.city,
+  });
+  final String id;
+  final String name;
+  final String status;
+  final String? address;
+  final String? city;
+
+  factory ConstructionSiteSummary.fromJson(Map<String, dynamic> json) =>
+      ConstructionSiteSummary(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        status: json['status'] as String,
+        address: json['address'] as String?,
+        city: json['city'] as String?,
+      );
+}
+
+class SiteAccessSummary {
+  const SiteAccessSummary({
+    required this.site,
+    required this.roleKey,
+    required this.canViewDocuments,
+    required this.canViewFinances,
+    required this.canPostObservations,
+  });
+  final ConstructionSiteSummary site;
+  final String roleKey;
+  final bool canViewDocuments;
+  final bool canViewFinances;
+  final bool canPostObservations;
+}
+
+class SiteReportVersionSummary {
+  const SiteReportVersionSummary({
+    required this.id,
+    required this.reportId,
+    required this.versionNumber,
+    required this.title,
+    required this.body,
+    required this.status,
+    required this.publishedAt,
+    this.progressPercent,
+  });
+  final String id;
+  final String reportId;
+  final int versionNumber;
+  final String title;
+  final String body;
+  final String status;
+  final DateTime? publishedAt;
+  final num? progressPercent;
+}
+
+class SiteObservationSummary {
+  const SiteObservationSummary({
+    required this.id,
+    required this.body,
+    required this.authorId,
+    required this.createdAt,
+  });
+  final String id;
+  final String body;
+  final String authorId;
+  final DateTime createdAt;
+}
+
+class SiteTaskSummary {
+  const SiteTaskSummary({
+    required this.id,
+    required this.title,
+    required this.status,
+    required this.priority,
+    this.description,
+    this.dueOn,
+  });
+  final String id, title, status, priority;
+  final String? description, dueOn;
+  factory SiteTaskSummary.fromJson(Map<String, dynamic> row) => SiteTaskSummary(
+    id: row['id'] as String,
+    title: row['title'] as String,
+    status: row['status'] as String,
+    priority: row['priority'] as String,
+    description: row['description'] as String?,
+    dueOn: row['due_on'] as String?,
+  );
+}
+
+class WorkspaceRepository {
+  WorkspaceRepository(this._client);
+  final SupabaseClient _client;
+
+  Future<List<OrganizationSummary>> organizations() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) throw const AuthException('Session expirée.');
+    final memberships = await _client
+        .from('organization_members')
+        .select('organization_id, role_key')
+        .eq('user_id', userId)
+        .eq('status', 'active');
+    if (memberships.isEmpty) return const [];
+    final roles = {
+      for (final row in memberships)
+        row['organization_id'] as String: row['role_key'] as String,
+    };
+    final rows = await _client
+        .from('organizations')
+        .select('id, name, organization_type, city')
+        .inFilter('id', roles.keys.toList())
+        .order('name');
+    return rows
+        .map((row) => OrganizationSummary.fromJson(row, roles[row['id']]!))
+        .toList();
+  }
+
+  Future<OrganizationSummary> createOrganization({
+    required String name,
+    required String type,
+    String? city,
+  }) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw const AuthException('Session expirée.');
+    final row = await _client
+        .from('organizations')
+        .insert({
+          'name': name.trim(),
+          'organization_type': type,
+          'city': _nullable(city),
+          'created_by': user.id,
+        })
+        .select('id, name, organization_type, city')
+        .single();
+    return OrganizationSummary.fromJson(row, 'owner');
+  }
+
+  Future<List<ProjectSummary>> projects(String organizationId) async {
+    final rows = await _client
+        .from('projects')
+        .select(
+          'id, organization_id, name, status, description, budget, currency_code',
+        )
+        .eq('organization_id', organizationId)
+        .order('created_at', ascending: false);
+    return rows.map(ProjectSummary.fromJson).toList();
+  }
+
+  Future<ProjectSummary> createProject({
+    required OrganizationSummary organization,
+    required String name,
+    String? description,
+    num? budget,
+  }) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw const AuthException('Session expirée.');
+    final row = await _client
+        .from('projects')
+        .insert({
+          'organization_id': organization.id,
+          'name': name.trim(),
+          'description': _nullable(description),
+          'budget': budget,
+          'created_by': user.id,
+        })
+        .select(
+          'id, organization_id, name, status, description, budget, currency_code',
+        )
+        .single();
+    return ProjectSummary.fromJson(row);
+  }
+
+  Future<List<ConstructionSiteSummary>> sites(String projectId) async {
+    final rows = await _client
+        .from('construction_sites')
+        .select('id, name, status, address, city')
+        .eq('project_id', projectId)
+        .order('created_at', ascending: false);
+    return rows.map(ConstructionSiteSummary.fromJson).toList();
+  }
+
+  Future<ConstructionSiteSummary> createSite({
+    required ProjectSummary project,
+    required String name,
+    String? address,
+    String? city,
+  }) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw const AuthException('Session expirée.');
+    final row = await _client
+        .from('construction_sites')
+        .insert({
+          'organization_id': project.organizationId,
+          'project_id': project.id,
+          'name': name.trim(),
+          'address': _nullable(address),
+          'city': _nullable(city),
+          'created_by': user.id,
+        })
+        .select('id, name, status, address, city')
+        .single();
+    return ConstructionSiteSummary.fromJson(row);
+  }
+
+  Future<String> createOwnerInvitation({
+    required ConstructionSiteSummary site,
+    required String email,
+    required bool canViewFinances,
+    required bool canViewDocuments,
+    required bool canPostObservations,
+  }) async {
+    final response = await _client.functions.invoke(
+      'create-site-invitation',
+      body: {
+        'siteId': site.id,
+        'email': email.trim(),
+        'role': 'owner',
+        'canViewFinances': canViewFinances,
+        'canViewDocuments': canViewDocuments,
+        'canPostObservations': canPostObservations,
+      },
+    );
+    final data = response.data;
+    if (data is! Map || data['invitationUrl'] is! String) {
+      throw const FormatException(
+        'Le service n’a pas retourné de lien d’invitation.',
+      );
+    }
+    return data['invitationUrl'] as String;
+  }
+
+  Future<List<SiteAccessSummary>> mySiteAccess() async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) throw const AuthException('Session expirée.');
+    final rows = await _client
+        .from('site_members')
+        .select(
+          'site_id, role_key, can_view_documents, can_view_finances, can_post_observations, construction_sites!inner(id, name, status, address, city)',
+        )
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .order('joined_at', ascending: false);
+    return rows.map((row) {
+      final siteRow = Map<String, dynamic>.from(
+        row['construction_sites'] as Map,
+      );
+      return SiteAccessSummary(
+        site: ConstructionSiteSummary.fromJson(siteRow),
+        roleKey: row['role_key'] as String,
+        canViewDocuments: row['can_view_documents'] as bool,
+        canViewFinances: row['can_view_finances'] as bool,
+        canPostObservations: row['can_post_observations'] as bool,
+      );
+    }).toList();
+  }
+
+  Future<List<SiteTaskSummary>> tasks(String siteId) async {
+    final rows = await _client
+        .from('site_tasks')
+        .select('id,title,status,priority,description,due_on')
+        .eq('site_id', siteId)
+        .order('due_on');
+    return rows.map(SiteTaskSummary.fromJson).toList();
+  }
+
+  Future<void> createTask({
+    required SiteAccessSummary access,
+    required String title,
+    String? description,
+    String? dueOn,
+  }) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw const AuthException('Session expirée.');
+    await _client.from('site_tasks').insert({
+      'site_id': access.site.id,
+      'organization_id': (await _client
+          .from('construction_sites')
+          .select('organization_id')
+          .eq('id', access.site.id)
+          .single())['organization_id'],
+      'title': title.trim(),
+      'description': _nullable(description),
+      'due_on': dueOn,
+      'created_by': user.id,
+    });
+  }
+
+  Future<void> updateTaskStatus(String taskId, String status) async {
+    await _client
+        .from('site_tasks')
+        .update({'status': status})
+        .eq('id', taskId);
+  }
+
+  Future<SiteAccessSummary?> siteAccess(String siteId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) throw const AuthException('Session expirée.');
+    final row = await _client
+        .from('site_members')
+        .select(
+          'site_id, role_key, can_view_documents, can_view_finances, can_post_observations, construction_sites!inner(id, name, status, address, city)',
+        )
+        .eq('site_id', siteId)
+        .eq('user_id', userId)
+        .eq('status', 'active')
+        .maybeSingle();
+    if (row == null) return null;
+    return SiteAccessSummary(
+      site: ConstructionSiteSummary.fromJson(
+        Map<String, dynamic>.from(row['construction_sites'] as Map),
+      ),
+      roleKey: row['role_key'] as String,
+      canViewDocuments: row['can_view_documents'] as bool,
+      canViewFinances: row['can_view_finances'] as bool,
+      canPostObservations: row['can_post_observations'] as bool,
+    );
+  }
+
+  Future<List<SiteReportVersionSummary>> reportVersions(String siteId) async {
+    final rows = await _client
+        .from('site_report_versions')
+        .select(
+          'id, report_id, version_number, title, body, status, progress_percent, published_at, site_reports!inner(site_id)',
+        )
+        .eq('site_reports.site_id', siteId)
+        .order('published_at', ascending: false);
+    return rows
+        .map(
+          (row) => SiteReportVersionSummary(
+            id: row['id'] as String,
+            reportId: row['report_id'] as String,
+            versionNumber: row['version_number'] as int,
+            title: row['title'] as String,
+            body: row['body'] as String,
+            status: row['status'] as String,
+            progressPercent: row['progress_percent'] as num?,
+            publishedAt: DateTime.tryParse(
+              row['published_at'] as String? ?? '',
+            ),
+          ),
+        )
+        .toList();
+  }
+
+  Future<bool> canPublishReports(String siteId) async =>
+      await _client.rpc(
+        'has_site_permission',
+        params: {'p_site_id': siteId, 'p_permission': 'reports.publish'},
+      ) ==
+      true;
+
+  Future<void> publishReport({
+    required String siteId,
+    required String title,
+    required String body,
+    double? progressPercent,
+  }) async {
+    await _client.rpc(
+      'create_and_publish_site_report',
+      params: {
+        'p_site_id': siteId,
+        'p_title': title.trim(),
+        'p_body': body.trim(),
+        'p_progress_percent': progressPercent,
+      },
+    );
+  }
+
+  Future<List<SiteObservationSummary>> observations(
+    String reportVersionId,
+  ) async {
+    final rows = await _client
+        .from('site_observations')
+        .select('id, body, author_id, created_at')
+        .eq('report_version_id', reportVersionId)
+        .order('created_at');
+    return rows
+        .map(
+          (row) => SiteObservationSummary(
+            id: row['id'] as String,
+            body: row['body'] as String,
+            authorId: row['author_id'] as String,
+            createdAt: DateTime.parse(row['created_at'] as String),
+          ),
+        )
+        .toList();
+  }
+
+  Future<void> addObservation({
+    required String reportVersionId,
+    required String body,
+  }) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw const AuthException('Session expirée.');
+    await _client.from('site_observations').insert({
+      'report_version_id': reportVersionId,
+      'author_id': user.id,
+      'body': body.trim(),
+    });
+  }
+
+  Future<bool> hasAcknowledged(String reportVersionId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) return false;
+    final row = await _client
+        .from('site_report_acknowledgements')
+        .select('id')
+        .eq('report_version_id', reportVersionId)
+        .eq('user_id', userId)
+        .maybeSingle();
+    return row != null;
+  }
+
+  Future<void> acknowledgeReport(String reportVersionId) async {
+    await _client.rpc(
+      'acknowledge_site_report',
+      params: {'p_report_version_id': reportVersionId},
+    );
+  }
+
+  static String? _nullable(String? value) {
+    final normalized = value?.trim();
+    return normalized == null || normalized.isEmpty ? null : normalized;
+  }
+}

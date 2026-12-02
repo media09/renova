@@ -1,0 +1,11 @@
+begin;
+select plan(7);
+select has_table('public', 'ledger_accounts', 'les comptes comptables existent');
+select has_table('public', 'journal_entries', 'le journal comptable existe');
+select has_table('public', 'journal_entry_lines', 'les lignes comptables existent');
+select ok((select relrowsecurity from pg_class where oid = 'public.ledger_accounts'::regclass), 'RLS protège le plan comptable');
+select ok((select relrowsecurity from pg_class where oid = 'public.journal_entries'::regclass), 'RLS protège le journal');
+select ok((select relrowsecurity from pg_class where oid = 'public.journal_entry_lines'::regclass), 'RLS protège les lignes');
+select has_function('public', 'post_journal_entry', array['uuid','date','text','jsonb','text','uuid'], 'la validation transactionnelle des écritures existe');
+select * from finish();
+rollback;

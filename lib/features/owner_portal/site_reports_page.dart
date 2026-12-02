@@ -1,0 +1,566 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/feedback/renova_feedback.dart';
+import '../projects/data/workspace_repository.dart';
+
+class SiteReportsPage extends StatefulWidget {
+  const SiteReportsPage({
+    super.key,
+    required this.client,
+    required this.repository,
+    required this.access,
+  });
+  final SupabaseClient client;
+  final WorkspaceRepository repository;
+  final SiteAccessSummary access;
+  @override
+  State<SiteReportsPage> createState() => _SiteReportsPageState();
+}
+
+class _SiteReportsPageState extends State<SiteReportsPage> {
+  late Future<bool> _canPublish = widget.repository.canPublishReports(
+    widget.access.site.id,
+  );
+  late Future<List<SiteReportVersionSummary>> _reports = widget.repository
+      .reportVersions(widget.access.site.id);
+
+  void _reload() => setState(() {
+    _canPublish = widget.repository.canPublishReports(widget.access.site.id);
+    _reports = widget.repository.reportVersions(widget.access.site.id);
+  });
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.access.site.name)),
+    body: FutureBuilder<bool>(
+      future: _canPublish,
+      builder: (context, permission) {
+        if (permission.hasError) return _LoadFailure(onRetry: _reload);
+        if (!permission.hasData) return const _LoadingReportState();
+        final canPublish = permission.data!;
+        return FutureBuilder<List<SiteReportVersionSummary>>(
+          future: _reports,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return _LoadFailure(onRetry: _reload);
+            if (!snapshot.hasData) return const _LoadingReportState();
+            final reports = snapshot.data!;
+            if (reports.isEmpty) {
+              return _EmptyReports(canPublish: canPublish, onCreate: _compose);
+            }
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 90),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Rapports officiels (${reports.length})',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (canPublish)
+                      FilledButton.icon(
+                        onPressed: _compose,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Nouveau rapport'),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                for (final report in reports) ...[
+                  Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        child: Icon(Icons.fact_check_outlined),
+                      ),
+                      title: Text(
+                        report.title,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        'Version ${report.versionNumber} · ${_dateLabel(report.publishedAt)}${report.progressPercent == null ? '' : ' · ${report.progressPercent!.toStringAsFixed(0)} % d’avancement'}',
+                        maxLines: 2,
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => SiteReportDetailPage(
+                            repository: widget.repository,
+                            report: report,
+                            canPostObservations:
+                                widget.access.canPostObservations,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ],
+            );
+          },
+        );
+      },
+    ),
+  );
+
+  Future<void> _compose() async {
+    final title = TextEditingController();
+    final body = TextEditingController();
+    final progress = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    try {
+      final values = await showDialog<Map<String, String>?>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Publier un rapport de chantier'),
+          content: Form(
+            key: formKey,
+            child: SizedBox(
+              width: 460,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextFormField(
+                      controller: title,
+                      autofocus: true,
+                      validator: (value) =>
+                          value == null || value.trim().length < 3
+                          ? 'Saisissez un titre plus précis.'
+                          : null,
+                      decoration: const InputDecoration(
+                        labelText: 'Titre du rapport',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: body,
+                      minLines: 4,
+                      maxLines: 8,
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                          ? 'Décrivez l’avancement du chantier.'
+                          : null,
+                      decoration: const InputDecoration(
+                        labelText: 'Compte rendu',
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: progress,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) return null;
+                        final parsed = double.tryParse(
+                          value.trim().replaceAll(',', '.'),
+                        );
+                        return parsed == null || parsed < 0 || parsed > 100
+                            ? 'Indiquez un pourcentage entre 0 et 100.'
+                            : null;
+                      },
+                      decoration: const InputDecoration(
+                        labelText: 'Avancement global (facultatif)',
+                        suffixText: '%',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'La publication crée une version officielle horodatée. Elle ne pourra pas être modifiée; un correctif devra être publié comme nouvelle version.',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Annuler'),
+            ),
+            FilledButton.icon(
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  Navigator.pop(dialogContext, {
+                    'title': title.text.trim(),
+                    'body': body.text.trim(),
+                    'progress': progress.text.trim(),
+                  });
+                }
+              },
+              icon: const Icon(Icons.publish_outlined),
+              label: const Text('Publier'),
+            ),
+          ],
+        ),
+      );
+      if (values == null) return;
+      final progressText = values['progress']!;
+      await widget.repository.publishReport(
+        siteId: widget.access.site.id,
+        title: values['title']!,
+        body: values['body']!,
+        progressPercent: progressText.isEmpty
+            ? null
+            : double.parse(progressText.replaceAll(',', '.')),
+      );
+      if (!mounted) return;
+      _reload();
+      RenovaFeedback.show(
+        context,
+        message: 'Le rapport officiel a été publié.',
+        kind: FeedbackKind.success,
+      );
+    } catch (error) {
+      if (mounted) {
+        RenovaFeedback.show(
+          context,
+          message: _errorText(error),
+          kind: FeedbackKind.error,
+        );
+      }
+    } finally {
+      title.dispose();
+      body.dispose();
+      progress.dispose();
+    }
+  }
+}
+
+class SiteReportDetailPage extends StatefulWidget {
+  const SiteReportDetailPage({
+    super.key,
+    required this.repository,
+    required this.report,
+    required this.canPostObservations,
+  });
+  final WorkspaceRepository repository;
+  final SiteReportVersionSummary report;
+  final bool canPostObservations;
+  @override
+  State<SiteReportDetailPage> createState() => _SiteReportDetailPageState();
+}
+
+class _SiteReportDetailPageState extends State<SiteReportDetailPage> {
+  final _observation = TextEditingController();
+  late Future<List<SiteObservationSummary>> _observations = widget.repository
+      .observations(widget.report.id);
+  late Future<bool> _acknowledged = widget.repository.hasAcknowledged(
+    widget.report.id,
+  );
+  bool _savingObservation = false;
+  bool _acknowledging = false;
+
+  @override
+  void dispose() {
+    _observation.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text('Rapport · Version ${widget.report.versionNumber}'),
+    ),
+    body: ListView(
+      padding: const EdgeInsets.all(22),
+      children: [
+        Text(
+          widget.report.title,
+          style: Theme.of(
+            context,
+          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Publié le ${_dateLabel(widget.report.publishedAt)}',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        if (widget.report.progressPercent != null) ...[
+          const SizedBox(height: 14),
+          LinearProgressIndicator(
+            value: widget.report.progressPercent! / 100,
+            minHeight: 8,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            '${widget.report.progressPercent!.toStringAsFixed(0)} % d’avancement',
+          ),
+        ],
+        const SizedBox(height: 20),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: SelectableText(
+              widget.report.body,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(height: 1.5),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        FutureBuilder<bool>(
+          future: _acknowledged,
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) return const LinearProgressIndicator();
+            if (snapshot.data!) {
+              return const Chip(
+                avatar: Icon(Icons.check_circle_outline),
+                label: Text('Rapport pris en compte'),
+              );
+            }
+            return Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.tonalIcon(
+                onPressed: _acknowledging ? null : _acknowledge,
+                icon: const Icon(Icons.task_alt),
+                label: Text(
+                  _acknowledging ? 'Enregistrement…' : 'Accuser réception',
+                ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 24),
+        Text(
+          'Observations',
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 10),
+        FutureBuilder<List<SiteObservationSummary>>(
+          future: _observations,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Text(
+                'Les observations n’ont pas pu être chargées. Réessayez plus tard.',
+              );
+            }
+            if (!snapshot.hasData) return const LinearProgressIndicator();
+            if (snapshot.data!.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('Aucune observation pour ce rapport.'),
+              );
+            }
+            return Column(
+              children: [
+                for (final observation in snapshot.data!)
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.chat_bubble_outline),
+                      title: Text(observation.body),
+                      subtitle: Text(
+                        'Membre · ${_dateLabel(observation.createdAt)}',
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        if (widget.canPostObservations) ...[
+          const SizedBox(height: 12),
+          TextField(
+            controller: _observation,
+            minLines: 2,
+            maxLines: 4,
+            decoration: const InputDecoration(
+              labelText: 'Ajouter une observation',
+              alignLabelWithHint: true,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              onPressed: _savingObservation ? null : _addObservation,
+              icon: const Icon(Icons.send_outlined),
+              label: Text(
+                _savingObservation ? 'Envoi…' : 'Envoyer l’observation',
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+
+  Future<void> _acknowledge() async {
+    setState(() => _acknowledging = true);
+    try {
+      await widget.repository.acknowledgeReport(widget.report.id);
+      if (!mounted) return;
+      setState(
+        () =>
+            _acknowledged = widget.repository.hasAcknowledged(widget.report.id),
+      );
+      RenovaFeedback.show(
+        context,
+        message: 'Votre accusé de réception a été enregistré.',
+        kind: FeedbackKind.success,
+      );
+    } catch (error) {
+      if (mounted) {
+        RenovaFeedback.show(
+          context,
+          message: _errorText(error),
+          kind: FeedbackKind.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _acknowledging = false);
+    }
+  }
+
+  Future<void> _addObservation() async {
+    final value = _observation.text.trim();
+    if (value.isEmpty) {
+      RenovaFeedback.show(
+        context,
+        message: 'Écrivez une observation avant de l’envoyer.',
+        kind: FeedbackKind.warning,
+      );
+      return;
+    }
+    setState(() => _savingObservation = true);
+    try {
+      await widget.repository.addObservation(
+        reportVersionId: widget.report.id,
+        body: value,
+      );
+      if (!mounted) return;
+      _observation.clear();
+      setState(
+        () => _observations = widget.repository.observations(widget.report.id),
+      );
+      RenovaFeedback.show(
+        context,
+        message: 'Votre observation a été transmise à l’équipe du chantier.',
+        kind: FeedbackKind.success,
+      );
+    } catch (error) {
+      if (mounted) {
+        RenovaFeedback.show(
+          context,
+          message: _errorText(error),
+          kind: FeedbackKind.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingObservation = false);
+    }
+  }
+}
+
+class _EmptyReports extends StatelessWidget {
+  const _EmptyReports({required this.canPublish, required this.onCreate});
+  final bool canPublish;
+  final VoidCallback onCreate;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.description_outlined,
+            size: 44,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(height: 14),
+          Text(
+            canPublish
+                ? 'Aucun rapport publié'
+                : 'Aucun rapport officiel disponible',
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            canPublish
+                ? 'Publiez le premier compte rendu de ce chantier.'
+                : 'Les rapports apparaîtront ici après publication par l’équipe technique.',
+            textAlign: TextAlign.center,
+          ),
+          if (canPublish) ...[
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onCreate,
+              icon: const Icon(Icons.add),
+              label: const Text('Rédiger un rapport'),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+class _LoadFailure extends StatelessWidget {
+  const _LoadFailure({required this.onRetry});
+  final VoidCallback onRetry;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.cloud_off_outlined, size: 40),
+          const SizedBox(height: 12),
+          const Text('Le contenu du chantier n’a pas pu être chargé.'),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Réessayer'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _LoadingReportState extends StatelessWidget {
+  const _LoadingReportState();
+  @override
+  Widget build(BuildContext context) => const Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        CircularProgressIndicator(),
+        SizedBox(height: 12),
+        Text('Chargement du rapport…'),
+      ],
+    ),
+  );
+}
+
+String _dateLabel(DateTime? date) {
+  if (date == null) return 'Date inconnue';
+  final local = date.toLocal();
+  return '${local.day.toString().padLeft(2, '0')}/${local.month.toString().padLeft(2, '0')}/${local.year}';
+}
+
+String _errorText(Object error) {
+  if (error is PostgrestException && error.code == '42501') {
+    return 'Votre compte ne dispose pas des droits nécessaires à cette action.';
+  }
+  if (error is FunctionException) {
+    return 'Le service sécurisé n’a pas pu traiter la demande. Réessayez.';
+  }
+  return 'La demande a échoué. Vérifiez votre connexion puis réessayez.';
+}
