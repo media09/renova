@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/feedback/renova_feedback.dart';
 import '../projects/data/workspace_repository.dart';
+import 'sales_pdf_service.dart';
 
 class SalesWorkspacePage extends StatefulWidget{
  const SalesWorkspacePage({super.key,required this.client});final SupabaseClient client;
@@ -26,8 +27,8 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   final org=_organization;if(org==null)return;
   final r=await Future.wait([
    widget.client.from('clients').select('id,display_name').eq('organization_id',org.id).order('display_name'),
-   widget.client.from('quotations').select('id,number,status,issue_date,valid_until,total,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
-   widget.client.from('invoices').select('id,number,status,issue_date,due_date,total,amount_paid,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
+   widget.client.from('quotations').select('id,client_id,number,status,issue_date,valid_until,subtotal,tax_total,discount_total,total,notes,currency_code,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
+   widget.client.from('invoices').select('id,client_id,number,status,issue_date,due_date,subtotal,tax_total,total,amount_paid,notes,currency_code,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
    widget.client.rpc('has_organization_permission',params:{'p_organization_id':org.id,'p_permission':'finance.manage'}),
   ]);
   if(!mounted)return;
@@ -61,8 +62,9 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    Row(children:[Expanded(child:Text(q['number'].toString(),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),Text(label,style:const TextStyle(fontWeight:FontWeight.w700))]),
    const SizedBox(height:5),Text(client?['display_name']?.toString()??'Client'),
    const SizedBox(height:5),Text('Total : '+(q['total'] as num).toStringAsFixed(0)+' XAF • Date : '+q['issue_date'].toString()),
-   if(_canManage)Wrap(spacing:8,children:[
-    if(status=='draft')TextButton.icon(onPressed:_busy?null:()=>_quoteAction('send_quotation',q,'Le devis a été marqué comme envoyé.'),icon:const Icon(Icons.send_outlined),label:const Text('Marquer envoyé')),
+   Wrap(spacing:8,children:[
+    TextButton.icon(onPressed:_busy?null:()=>_printQuotation(q),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
+    if(_canManage&&status=='draft')TextButton.icon(onPressed:_busy?null:()=>_quoteAction('send_quotation',q,'Le devis a été marqué comme envoyé.'),icon:const Icon(Icons.send_outlined),label:const Text('Marquer envoyé')),
     if(status=='sent')TextButton.icon(onPressed:_busy?null:()=>_quoteAction('accept_quotation',q,'Le devis a été accepté.'),icon:const Icon(Icons.check_circle_outline),label:const Text('Accepter')),
     if(status=='accepted')TextButton.icon(onPressed:_busy?null:()=>_createInvoice(q),icon:const Icon(Icons.receipt_long_outlined),label:const Text('Créer la facture')),
    ])
@@ -76,8 +78,9 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    const SizedBox(height:5),Text(client?['display_name']?.toString()??'Client'),
    const SizedBox(height:5),Text('Total : '+(i['total'] as num).toStringAsFixed(0)+' XAF • Payé : '+(i['amount_paid'] as num).toStringAsFixed(0)+' XAF'),
    if(status=='issued'||status=='partially_paid'||status=='overdue')Text('Reste à payer : '+outstanding.toStringAsFixed(0)+' XAF',style:const TextStyle(fontWeight:FontWeight.w700)),
-   if(_canManage)Wrap(spacing:8,children:[
-    if(status=='draft')TextButton.icon(onPressed:_busy?null:()=>_issueInvoice(i),icon:const Icon(Icons.publish_outlined),label:const Text('Émettre et comptabiliser')),
+   Wrap(spacing:8,children:[
+    TextButton.icon(onPressed:_busy?null:()=>_printInvoice(i),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
+    if(_canManage&&status=='draft')TextButton.icon(onPressed:_busy?null:()=>_issueInvoice(i),icon:const Icon(Icons.publish_outlined),label:const Text('Émettre et comptabiliser')),
     if((status=='issued'||status=='partially_paid'||status=='overdue')&&outstanding>0)TextButton.icon(onPressed:_busy?null:()=>_recordPayment(i,outstanding),icon:const Icon(Icons.payments_outlined),label:const Text('Enregistrer paiement')),
    ])
   ])));
@@ -132,6 +135,28 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   });if(mounted)RenovaFeedback.show(context,message:'Le paiement est enregistré et l’écriture comptable a été créée.',kind:FeedbackKind.success);await _loadData();}
   catch(_){if(mounted)RenovaFeedback.show(context,message:'Le paiement n’a pas été enregistré. Vérifiez le solde restant et le moyen de paiement.',kind:FeedbackKind.error);}
   finally{if(mounted)setState(()=>_busy=false);}
+ }
+ Future<void> _printQuotation(Map<String,dynamic> quote) async{
+  try{
+   final org=_organization;if(org==null)return;
+   final result=await Future.wait([
+    widget.client.from('organizations').select('name').eq('id',org.id).single(),
+    widget.client.from('clients').select('display_name,email,phone,address').eq('id',quote['client_id']).single(),
+    widget.client.from('quotation_lines').select('description,unit,quantity,unit_price,discount_percent,line_total').eq('quotation_id',quote['id']).order('position'),
+   ]);
+   await SalesPdfService.quotation(organization:Map<String,dynamic>.from(result[0]),client:Map<String,dynamic>.from(result[1]),document:quote,lines:(result[2] as List).map((x)=>Map<String,dynamic>.from(x)).toList());
+  }catch(_){if(mounted)RenovaFeedback.show(context,message:'Le PDF du devis n’a pas pu être préparé. Vérifiez les informations du client et les lignes.',kind:FeedbackKind.error);}
+ }
+ Future<void> _printInvoice(Map<String,dynamic> invoice) async{
+  try{
+   final org=_organization;if(org==null)return;
+   final result=await Future.wait([
+    widget.client.from('organizations').select('name').eq('id',org.id).single(),
+    widget.client.from('clients').select('display_name,email,phone,address').eq('id',invoice['client_id']).single(),
+    widget.client.from('invoice_lines').select('description,unit,quantity,unit_price,line_total').eq('invoice_id',invoice['id']).order('position'),
+   ]);
+   await SalesPdfService.invoice(organization:Map<String,dynamic>.from(result[0]),client:Map<String,dynamic>.from(result[1]),document:invoice,lines:(result[2] as List).map((x)=>Map<String,dynamic>.from(x)).toList());
+  }catch(_){if(mounted)RenovaFeedback.show(context,message:'Le PDF de la facture n’a pas pu être préparé. Vérifiez les informations du client et les lignes.',kind:FeedbackKind.error);}
  }
  Future<void> _refresh() async{try{await _loadData();}catch(_){if(mounted)RenovaFeedback.show(context,message:'Les données commerciales n’ont pas pu être actualisées.',kind:FeedbackKind.error);}}
  String _uuidV4(){final r=Random.secure();final b=List<int>.generate(16,(_)=>r.nextInt(256));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;final h=b.map((v)=>v.toRadixString(16).padLeft(2,'0')).join();return h.substring(0,8)+'-'+h.substring(8,12)+'-'+h.substring(12,16)+'-'+h.substring(16,20)+'-'+h.substring(20);}
