@@ -1,61 +1,64 @@
 # État du projet RENOVA
 
-Mise à jour : 2 décembre 2026 — branche de travail `renova/build-foundation`.
+Mise à jour : 2 décembre 2026 — branche `renova/build-foundation`.
 
 ## État général
 
-Développement actif. RENOVA n'est pas terminé et ne doit pas encore être utilisé en production. Le socle Supabase a maintenant été déployé directement sur le projet RENOVA. Une branche de travail séparée conserve les changements Flutter et SQL.
+Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le socle Supabase est déployé directement sur le projet RENOVA. Les modifications Flutter et SQL sont conservées dans une branche distincte et une PR brouillon.
 
-## Éléments vérifiés sur le projet Supabase live
+## Vérifications du projet Supabase live
 
-- 39 tables dans le schéma public; RLS activé sur les 39.
-- 8 migrations déployées : multi-tenant, intégrité des tâches, comptabilité double entrée, idempotence comptable, modules métier, durcissement RLS, privilèges API, intégrité des entrepôts.
-- 2 Edge Functions actives avec JWT obligatoire : création et acceptation d'invitation propriétaire.
-- Plan de comptes et écritures comptables de base.
-- Tables métier pour clients, fournisseurs, matériaux, entrepôts, mouvements de stock, devis, factures, paiements, commandes d'achat, dépenses, employés, feuilles de travail, documents, notifications et abonnements.
-- Aucune donnée d'organisation métier n'a été créée par ces migrations; les tables sont vides par défaut.
+- 41 tables publiques; RLS activé sur les 41.
+- 10 migrations enregistrées et déployées.
+- 4 buckets Storage privés.
+- 2 Edge Functions actives avec vérification JWT obligatoire : création et acceptation d'invitation propriétaire.
+- Notifications in-app générées automatiquement après publication d'un rapport et après observation sur un rapport publié.
+- Préférences de notifications et jetons de terminaux enregistrables; FCM n'est pas encore intégré à l'application.
+- Fondations métier : clients, fournisseurs, matériaux, entrepôts, stocks, devis, factures, paiements, commandes, dépenses, personnel, heures, documents, abonnements.
+- Les migrations n'ont pas créé de données métier réelles; les tables restent vides en attendant l'utilisation.
 
-## Code Flutter actuellement présent
+## Code Flutter présent
 
-- Authentification Supabase et onboarding français.
+- Authentification Supabase et onboarding en français.
 - Organisations, projets, chantiers et accès multi-tenant.
-- Portail propriétaire, invitation, rapports versionnés, observations et accusés de réception.
+- Portail propriétaire, invitations, rapports versionnés, observations et accusés de réception.
 - Tâches de chantier.
 - Catalogue de 25 outils BTP.
-- Nouvel espace de gestion d'entreprise avec sélection d'organisation et premières listes réelles pour fournisseurs, matériaux, dépenses et personnel; les autres sections sont actuellement des vues de consultation.
+- Espace Gestion avec sélection d'organisation et premières opérations réelles : création/liste de clients, fournisseurs, entrepôts, matériaux, dépenses et collaborateurs.
+- Centre de notifications in-app en lecture et accusé de lecture.
 - Navigation responsive et thèmes clair/sombre.
-- Pipeline GitHub Actions pour lancer analyse, tests et build APK Android. Il n'a pas encore produit d'artefact vérifié.
+- Workflow GitHub Actions configuré pour analyse, tests et APK release; aucun run ni artefact n'a encore été récupéré.
 
-## Sécurité et points à surveiller
+## Tests backend exécutés dans des transactions annulées
 
-- RLS activé sur toutes les tables publiques recensées.
-- L'intégrité organisation/chantier des tâches est imposée par clé étrangère composite.
-- Les fonctions de déclencheur ne sont plus exécutables par les rôles API.
-- Les fonctions RPC SECURITY DEFINER accessibles aux utilisateurs authentifiés restent intentionnelles et doivent être auditées fonction par fonction.
-- L'analyse Supabase signale encore des politiques permissives multiples à optimiser; elles ne signifient pas à elles seules une fuite de données, mais doivent être consolidées.
-- Les tests pgTAP n'ont pas été exécutés contre une instance locale.
-- Les parcours métier et permissions doivent être testés avec plusieurs comptes réels.
+- RLS : un utilisateur voit 1 projet de son organisation et 0 projet d'une autre organisation.
+- Intégrité des tâches : une tâche associée à un chantier d'une autre organisation est rejetée par la clé étrangère composite.
+- Comptabilité : un retry avec la même source renvoie le même identifiant d'écriture et ne crée pas de doublon.
+- Notifications : la publication d'un rapport crée bien une notification pour un autre membre du chantier.
+- Ces tests ponctuels ne remplacent pas encore toute la suite pgTAP automatisée.
 
-## APK Android
+## Alertes et limites connues
 
-Le workflow `.github/workflows/android-apk.yml` est ajouté. Il injecte la clé publishable publique du projet au build et publie l'APK comme artefact GitHub Actions. Aucun run de workflow ni APK n'a encore été confirmé. L'environnement de cette session ne dispose pas de Flutter/Dart installés, donc je ne peux pas prétendre avoir compilé l'APK localement.
+- Supabase Advisor ne signale plus de fonctions SECURITY DEFINER accessibles à anon. Il conserve des avertissements sur 12 RPC SECURITY DEFINER volontairement accessibles aux utilisateurs authentifiés; chacune doit rester protégée par ses contrôles d'autorisation.
+- Les politiques SELECT permissives multiples ont été consolidées; relancer les Advisors après les prochains changements.
+- Les tests pgTAP complets n'ont pas encore été exécutés.
+- Le code Flutter n'a pas encore été analysé/compilé après les derniers changements, faute de Flutter/Dart dans l'environnement courant.
+- Aucun APK release n'est encore disponible. Le workflow CI est prêt mais aucune exécution n'est visible; vérifier que GitHub Actions est activé pour le dépôt et déclencher le workflow.
 
-## Modules restant à terminer avant une première version fiable
+## Travail restant avant une première version fiable
 
-- CRUD complet clients, devis, lignes de devis, factures, paiements et génération PDF.
-- Réception/consommation/transfert/valorisation de stock et workflow achats.
-- Téléversement sécurisé, versionnement et visualisation de documents.
-- Jalons pondérés, médias, réponses aux observations et notifications serveur.
-- Interface comptable, grand livre, balance, états financiers, rapprochement et clôture.
-- Gestion des équipes, présences, paie et restrictions RH complètes.
+- CRUD complet clients, devis/lignes, factures, paiements, achats/réceptions, stocks/transferts et valorisation.
+- Interface comptable, journal, grand livre, balance, états financiers, rapprochement et clôture.
+- Upload/preview/versionnement des documents et rapports PDF.
+- Jalons pondérés, médias, réponses aux observations et notifications push FCM.
+- Workforce complet : présences, affectations, avances, paie et restrictions RH.
 - Marketplace, bibliothèque technique, analytics, abonnements et administration.
-- Synchronisation hors ligne, FCM, paramètres de notifications.
-- Tests RLS multi-tenant, tests intégration et validation manuelle Android/iOS/Web.
-- Signature Android et recette de publication.
+- Synchronisation hors ligne, tests Flutter, tests RLS multi-utilisateurs, recette manuelle Android/iOS/Web.
+- Signature Android et publication.
 
 ## Prochaine étape vérifiable
 
-1. Exécuter le workflow Android et résoudre les erreurs d'analyse/compilation.
-2. Ajouter les écrans de création et les workflows métier au-dessus des tables déjà déployées.
-3. Compléter les migrations et tests RLS.
-4. Ne marquer une fonction comme terminée qu'après test réel sur Supabase et dans Flutter.
+1. Exécuter GitHub Actions et produire/télécharger l'APK release.
+2. Corriger toutes les erreurs d'analyse et de compilation.
+3. Continuer les workflows métier et la validation des permissions.
+4. Ne déclarer l'application terminée qu'après tests de bout en bout et APK installé/vérifié.
