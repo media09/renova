@@ -8,13 +8,13 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 
 ## Vérifications du projet Supabase live
 
-- 44 tables publiques; RLS activé sur les 44.
+- 45 tables publiques; RLS activé sur les 45.
 - 25 migrations enregistrées et déployées.
 - 4 buckets Storage privés.
 - 2 Edge Functions actives avec vérification JWT : création et acceptation d'invitation propriétaire.
 - Notifications in-app générées après publication d'un rapport, observation et réponse technique.
 - Préférences de notification et jetons de terminaux enregistrables; FCM n'est pas encore branché.
-- Tables métier pour clients, fournisseurs, matériaux, entrepôts, stocks, achats/réceptions, devis, factures, paiements, dépenses, employés, temps de travail, documents et abonnements.
+- Tables métier pour clients, fournisseurs, matériaux, entrepôts, stocks, achats/réceptions, devis, factures, paiements, dépenses, employés, affectations chantier, feuilles de temps, documents et abonnements.
 - Progression pondérée des chantiers : le taux global n'est publié que lorsque les poids actifs totalisent exactement 100 %.
 
 ## Code Flutter présent dans la branche
@@ -26,6 +26,7 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 - Tâches de chantier et catalogue de 25 outils BTP.
 - Tableau de bord avec indicateurs réels par organisation (projets, chantiers, tâches, factures, dépenses et notifications).
 - Espace Gestion avec premières opérations clients, fournisseurs, entrepôts, matériaux, dépenses et personnel.
+- Personnel : création de dossiers employés, affectations aux chantiers, feuilles de temps et validation des heures.
 - Comptabilité : plan de comptes, journal, détails débit/crédit et création d'écritures équilibrées via RPC.
 - Stocks : soldes par matériau/entrepôt, réceptions, sorties, ajustements et transferts atomiques.
 - Achats : commandes multi-articles, soumission, approbation et réception qui alimente automatiquement le stock.
@@ -45,6 +46,7 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 - Achats : création, soumission, approbation, réception, mise à jour du stock et retry sans double réception.
 - Ventes : devis multi-lignes, arrondis cohérents, facture émise, paiements idempotents et deux écritures comptables équilibrées.
 - Chantiers : pondérations, calcul global, publication de rapport lié à un jalon, observation propriétaire, réponse ingénieur et notifications.
+- Personnel : création employé, affectation chantier, saisie et validation d'heures.
 - Toutes les données de test ont été annulées par rollback.
 
 ## Alertes et limites connues
@@ -61,7 +63,7 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 - PDF professionnels pour rapports, commandes, exports et états financiers.
 - Upload/preview/versionnement avancé des plans et documents.
 - Jalons : transitions complètes d'approbation et clôture, pièces jointes et calendrier.
-- Workforce complet : affectations, présences, avances et paie.
+- Workforce avancé : présence détaillée, avances, paie et conformité sociale.
 - Marketplace, bibliothèque technique, analytics, abonnements et administration.
 - FCM, synchronisation hors ligne, tests multi-utilisateurs, recette manuelle Android/iOS/Web.
 - Signature Android et publication.
