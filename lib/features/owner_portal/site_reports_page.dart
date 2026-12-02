@@ -153,7 +153,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
             children: [
               Text('${progress.toStringAsFixed(0)} %'),
               Slider(
-                value: progress.clamp(0, 100),
+                value: progress.clamp(0, 100).toDouble(),
                 min: 0,
                 max: 100,
                 divisions: 100,
