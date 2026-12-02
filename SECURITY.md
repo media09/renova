@@ -1,20 +1,40 @@
-# Sécurité
+# Sécurité RENOVA
 
-## Implémenté dans la première migration
+## État live vérifié
 
-- Aucune clé service-role dans le client Flutter. Seule la publishable key est prévue comme variable de compilation.
-- RLS activé sur les 17 tables métier du socle.
-- Fonctions de vérification de rôle `SECURITY DEFINER` avec `search_path = ''`, noms de table qualifiés et exécution refusée à `anon`.
-- Les rôles applicatifs sont des adhésions par organisation/chantier, jamais un rôle global pris dans les métadonnées client.
-- Les utilisateurs externes ne peuvent pas s’attribuer le rôle propriétaire d’une organisation.
-- Les propriétaires ne voient les versions de rapport publiées que lorsqu’ils sont membres actifs du chantier.
-- Les rapports publiés sont immuables; la révision passe par une nouvelle version séquentielle.
-- Les observations des propriétaires sont limitées aux rapports publiés et restent distinctes du contenu d’ingénierie.
-- L’accès financier du propriétaire dépend de `site_members.can_view_finances`.
-- La révocation d’une adhésion interne bloque l’accès au chantier et révoque ses adhésions internes.
-- Bucket de rapports privé et politiques d’accès par chantier.
-- Invitations avec jeton aléatoire, stockage du hash, contrôle d’adresse e-mail, expiration maximale de 14 jours et audit.
+- RLS activé sur les 44 tables publiques.
+- 4 buckets Storage privés avec politiques d'accès par organisation/chantier.
+- Aucun problème de sévérité critique retourné par Supabase Advisor lors du dernier audit.
+- Les avertissements restants concernent des fonctions `SECURITY DEFINER` exécutables par `authenticated`. Ces fonctions servent les opérations RPC et les helpers RLS; elles doivent conserver les contrôles explicites d'identité, d'organisation, de chantier et de permission.
+- Aucune clé `service_role` ne doit être embarquée dans Flutter.
 
-## Limites non levées
+## Contrôles implémentés
 
-La migration n’a pas encore été appliquée ni auditée sur un serveur Postgres. Les tests pgTAP sont écrits mais non exécutés. D’autres tables et politiques métier restent à implémenter. Les règles de taille MIME du bucket doivent être renforcées côté serveur lors des uploads; les politiques seules ne valident pas le contenu réel d’un fichier.
+- Isolation multi-tenant par organisation et chantier.
+- Permissions distinctes pour rapports, documents, finances, achats, stocks et gestion.
+- Invitations propriétaire avec jeton aléatoire, stockage hashé, expiration et contrôle de l'adresse e-mail.
+- Rapports officiels versionnés et immuables; observations distinctes et réponses techniques auditées.
+- Visibilité financière propriétaire contrôlée explicitement; accès non accordé par défaut.
+- Écritures comptables équilibrées, corrections par journal, idempotence des opérations.
+- Réceptions et transferts de stock transactionnels, contrôle du stock disponible et idempotence.
+- Commandes, factures et paiements créés via RPC validées; écritures comptables générées dans la même transaction.
+- Documents privés avec liens signés temporaires.
+- Fonctions trigger révoquées aux rôles API; fonctions RPC sensibles vérifient l'utilisateur et les permissions.
+
+## Tests de sécurité exécutés
+
+- Isolation RLS entre deux organisations.
+- Rejet d'une tâche associant un chantier à une autre organisation.
+- Idempotence comptable et rejet de montants non finis.
+- Stock négatif rejeté et transferts atomiques.
+- Workflow achat/réception et mise à jour du stock.
+- Facturation/paiements et écritures équilibrées.
+- Accès owner/engineer, publication rapport, observations et réponse.
+Les scénarios ont été exécutés dans des transactions annulées; aucune donnée de test n'a été conservée.
+
+## Limites restantes
+
+- La suite pgTAP n'a pas été exécutée en bloc; l'extension n'est pas installée dans le projet.
+- Les avertissements Advisor sur les RPC `SECURITY DEFINER` authentifiées doivent être revus à chaque nouvelle fonction. Ils ne doivent pas être supprimés aveuglément : les helpers appelés depuis les politiques RLS ont besoin de leurs droits d'exécution.
+- Le contrôle du contenu réel des fichiers (signature MIME, antivirus, détection de contenu malveillant) doit être renforcé côté serveur. Le type MIME fourni par le client ne constitue pas une validation de sécurité.
+- Tests manuels Android/iOS/Web, revue de sécurité indépendante et test de charge restent nécessaires avant production.
