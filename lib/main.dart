@@ -11,6 +11,7 @@ import 'features/authentication/authentication_page.dart';
 import 'features/projects/presentation/projects_page.dart';
 import 'features/owner_portal/owner_portal_page.dart';
 import 'features/projects/presentation/site_tasks_page.dart';
+import 'features/business/business_workspace_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -65,34 +66,25 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 850;
-    final currentPage = _selectedIndex == 0
-        ? _DashboardContent(
-            onOpenCalculators: () => setState(() => _selectedIndex = 1),
-            onOpenProjects: () => setState(() => _selectedIndex = 2),
-          )
-        : _selectedIndex == 1
-        ? const CalculatorToolkitPage()
-        : _selectedIndex == 2
-        ? widget.client == null
-              ? const Center(
-                  child: Text(
-                    'Connectez votre compte pour consulter vos projets.',
-                  ),
-                )
-              : ProjectsPage(client: widget.client!)
-        : _selectedIndex == 3
-        ? widget.client == null
-              ? const Center(
-                  child: Text(
-                    'Connectez votre compte pour consulter vos chantiers partagés.',
-                  ),
-                )
-              : OwnerPortalPage(client: widget.client!)
-        : widget.client == null
-        ? const Center(
-            child: Text('Connectez votre compte pour consulter le planning.'),
-          )
-        : SiteTasksPage(client: widget.client!);
+    final currentPage = switch (_selectedIndex) {
+      0 => _DashboardContent(
+        onOpenCalculators: () => setState(() => _selectedIndex = 1),
+        onOpenProjects: () => setState(() => _selectedIndex = 2),
+      ),
+      1 => const CalculatorToolkitPage(),
+      2 => widget.client == null
+          ? const Center(child: Text('Connectez votre compte pour consulter vos projets.'))
+          : ProjectsPage(client: widget.client!),
+      3 => widget.client == null
+          ? const Center(child: Text('Connectez votre compte pour consulter vos chantiers partagés.'))
+          : OwnerPortalPage(client: widget.client!),
+      4 => widget.client == null
+          ? const Center(child: Text('Connectez votre compte pour consulter le planning.'))
+          : SiteTasksPage(client: widget.client!),
+      _ => widget.client == null
+          ? const Center(child: Text('Connectez votre compte pour accéder à la gestion de votre entreprise.'))
+          : BusinessWorkspacePage(client: widget.client!),
+    };
 
     return Scaffold(
       body: SafeArea(
@@ -136,6 +128,10 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
                 NavigationDestination(
                   icon: Icon(Icons.event_note_outlined),
                   label: 'Planning',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.business_center_outlined),
+                  label: 'Gestion',
                 ),
               ],
             ),
@@ -626,6 +622,12 @@ class _SideNavigation extends StatelessWidget {
           label: 'Tâches et planning',
           selected: selectedIndex == 4,
           onTap: () => onSelect(4),
+        ),
+        _NavItem(
+          icon: Icons.business_center_outlined,
+          label: 'Gestion de l’entreprise',
+          selected: selectedIndex == 5,
+          onTap: () => onSelect(5),
         ),
         const Spacer(),
         const Padding(
