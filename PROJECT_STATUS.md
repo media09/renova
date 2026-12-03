@@ -67,7 +67,8 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 - Jalons : transitions complètes d'approbation et clôture, pièces jointes et calendrier.
 - Workforce avancé : présence détaillée, avances, paie et conformité sociale.
 - Modération marketplace, médias d'annonces, analytics, abonnements et administration.
-- FCM, synchronisation hors ligne, tests multi-utilisateurs, recette manuelle Android/iOS/Web.
+- FCM Android : SDK Flutter intégré, affichage en premier plan, enregistrement/renouvellement des jetons et Edge Function d'envoi déployée. Secrets Firebase et webhook de base de données encore à configurer; iOS attend l'enregistrement Firebase et la clé APNs.
+- Synchronisation hors ligne, tests multi-utilisateurs et recette manuelle Android/iOS/Web restent à réaliser.
 - Signature Android et publication.
 
 ## Prochaine étape vérifiable
