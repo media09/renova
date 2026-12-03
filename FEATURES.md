@@ -21,7 +21,7 @@
 | Personnel | Dossiers employés, affectations chantier, feuilles de temps et validation; paie et conformité sociale à faire |
 | Documents | Import privé, métadonnées et accès signé; versions avancées, annotations et prévisualisation technique à approfondir |
 | Portail propriétaire | Rapports, jalons, observations, documents partagés, suivi financier contrôlé et invitations des membres du chantier |
-| Notifications | Tables, préférences, tokens et déclencheurs in-app; FCM à faire |
+| Notifications | Notifications in-app et temps réel; FCM Android intégré côté Flutter, jetons protégés par RLS et Edge Function d'envoi déployée; secrets Firebase et webhook à configurer, iOS en attente |
 | Abonnements | Table et plans configurables; facturation récurrente, webhooks et contrôle des droits à faire |
 | Marketplace | Annonces, recherche et demandes acheteur/vendeur; modération, images et vérification des fournisseurs à faire |
 | Bibliothèque technique | Articles, catégories, sources et favoris; corpus initial et validation éditoriale à alimenter |
