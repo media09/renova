@@ -33,7 +33,6 @@ abstract final class RenovaTheme {
     return base.copyWith(
       colorScheme: scheme,
       scaffoldBackgroundColor: isDark ? const Color(0xFF0C1725) : const Color(0xFFF2F5F8),
-      fontFamily: 'Manrope',
       appBarTheme: AppBarTheme(
         backgroundColor: isDark ? const Color(0xFF0C1725) : const Color(0xFFF2F5F8),
         foregroundColor: scheme.onSurface,
@@ -50,12 +49,12 @@ abstract final class RenovaTheme {
           fontWeight: FontWeight.w900, letterSpacing: -1.2, height: 1.08,
         ),
         headlineMedium: base.textTheme.headlineMedium?.copyWith(
-          fontWeight: FontWeight.w850, letterSpacing: -0.7,
+          fontWeight: FontWeight.w800, letterSpacing: -0.7,
         ),
         titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w850),
         titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
         labelLarge: base.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
-      ).apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface),
+      ).apply(fontFamily: 'Manrope', bodyColor: scheme.onSurface, displayColor: scheme.onSurface),
       cardTheme: CardThemeData(
         color: scheme.surface,
         elevation: isDark ? 0 : 1.5,
