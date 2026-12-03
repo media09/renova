@@ -12,7 +12,7 @@ class SalesPdfService{
  static Future<void> _render({required String kind,required Map<String,dynamic> organization,required Map<String,dynamic> client,required Map<String,dynamic> document,required List<Map<String,dynamic>> lines}) async{
   final pdf=pw.Document();
   final navy=PdfColor.fromHex('#10263D');final gold=PdfColor.fromHex('#FFB51B');final grey=PdfColor.fromHex('#667085');
-  final currency=(document['currency_code']??'XAF').toString();
+  final currencyCode=(document['currency_code']??'XAF').toString();final currency=currencyCode=='XAF'?'FCFA':currencyCode;
   pdf.addPage(pw.MultiPage(pageFormat:PdfPageFormat.a4,margin:const pw.EdgeInsets.all(36),build:(context)=>[
    pw.Row(mainAxisAlignment:pw.MainAxisAlignment.spaceBetween,crossAxisAlignment:pw.CrossAxisAlignment.start,children:[
     pw.Column(crossAxisAlignment:pw.CrossAxisAlignment.start,children:[
