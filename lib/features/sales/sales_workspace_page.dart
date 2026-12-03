@@ -29,7 +29,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   final org=_organization;if(org==null)return;
   final r=await Future.wait<dynamic>([
    widget.client.from('clients').select('id,display_name').eq('organization_id',org.id).order('display_name'),
-   widget.client.from('quotations').select('id,client_id,project_id,number,status,issue_date,valid_until,subtotal,tax_total,discount_total,total,notes,currency_code,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
+   widget.client.from('quotations').select('id,client_id,project_id,number,status,issue_date,valid_until,subtotal,tax_total,discount_total,total,notes,currency_code,project_title,project_type,project_location,scope_description,estimated_duration_days,payment_terms,exclusions,assumptions,warranty_terms,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
    widget.client.from('invoices').select('id,client_id,number,status,issue_date,due_date,subtotal,tax_total,total,amount_paid,notes,currency_code,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
    widget.client.rpc('has_organization_permission',params:{'p_organization_id':org.id,'p_permission':'finance.manage'}),
   ]);
@@ -120,11 +120,24 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   if(draft==null)return;setState(()=>_busy=true);
   try{
    final number='DEV-'+DateTime.now().microsecondsSinceEpoch.toString();
+   final quotationId=_uuidV4();
    await widget.client.rpc('create_quotation',params:{
     'p_organization_id':org.id,'p_client_id':draft.clientId,'p_number':number,'p_lines':draft.lines,
-    'p_project_id':null,'p_valid_until':null,'p_tax_total':draft.taxTotal,'p_notes':draft.notes,'p_quotation_id':_uuidV4(),
+    'p_project_id':null,'p_valid_until':null,'p_tax_total':draft.taxTotal,'p_notes':draft.notes,'p_quotation_id':quotationId,
    });
-   if(mounted)RenovaFeedback.show(context,message:'Le devis a été créé et enregistré en brouillon.',kind:FeedbackKind.success);
+   try{
+    await widget.client.rpc('update_quotation_details',params:{
+     'p_quotation_id':quotationId,'p_project_title':draft.projectTitle,'p_project_type':draft.projectType,
+     'p_project_location':draft.projectLocation,'p_scope_description':draft.scopeDescription,
+     'p_estimated_duration_days':draft.estimatedDurationDays,'p_payment_terms':draft.paymentTerms,
+     'p_exclusions':draft.exclusions,'p_assumptions':draft.assumptions,'p_warranty_terms':draft.warrantyTerms,
+    });
+   }catch(_){
+    if(mounted)RenovaFeedback.show(context,message:'Le devis est créé, mais certaines précisions techniques n’ont pas été enregistrées. Ouvrez le devis et complétez-les avant de l’envoyer.',kind:FeedbackKind.warning);
+    await _loadData();
+    return;
+   }
+   if(mounted)RenovaFeedback.show(context,message:'Le devis détaillé a été créé et enregistré en brouillon.',kind:FeedbackKind.success);
    await _loadData();
   }catch(_){if(mounted)RenovaFeedback.show(context,message:'Le devis n’a pas été créé. Vérifiez les lignes, les quantités et les montants.',kind:FeedbackKind.error);}
   finally{if(mounted)setState(()=>_busy=false);}
@@ -264,28 +277,169 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
  String _uuidV4(){final r=Random.secure();final b=List<int>.generate(16,(_)=>r.nextInt(256));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;final h=b.map((v)=>v.toRadixString(16).padLeft(2,'0')).join();return h.substring(0,8)+'-'+h.substring(8,12)+'-'+h.substring(12,16)+'-'+h.substring(16,20)+'-'+h.substring(20);}
 }
 
-class _QuotationDraft{const _QuotationDraft({required this.clientId,required this.lines,required this.taxTotal,required this.notes});final String clientId;final List<Map<String,dynamic>> lines;final num taxTotal;final String notes;}
-class _QuotationLineInput{_QuotationLineInput():description=TextEditingController(),unit=TextEditingController(text:'unité'),quantity=TextEditingController(text:'1'),price=TextEditingController(text:'0'),discount=TextEditingController(text:'0');final TextEditingController description,unit,quantity,price,discount;void dispose(){description.dispose();unit.dispose();quantity.dispose();price.dispose();discount.dispose();}}
-class _QuotationDialog extends StatefulWidget{const _QuotationDialog({required this.clients});final List<Map<String,dynamic>> clients;@override State<_QuotationDialog> createState()=>_QuotationDialogState();}
-class _QuotationDialogState extends State<_QuotationDialog>{
- final _form=GlobalKey<FormState>();final _tax=TextEditingController(text:'0');final _notes=TextEditingController();late String _client=widget.clients.first['id'] as String;late final List<_QuotationLineInput> _lines=[_QuotationLineInput()];
- void _add(){setState(()=>_lines.add(_QuotationLineInput()));}void _remove(int i){if(_lines.length==1)return;setState(()=>_lines.removeAt(i).dispose());}
- @override void dispose(){_tax.dispose();_notes.dispose();for(final l in _lines){l.dispose();}super.dispose();}
- @override Widget build(BuildContext context)=>AlertDialog(title:const Text('Créer un devis'),content:ConstrainedBox(constraints:const BoxConstraints(maxWidth:560,maxHeight:650),child:SingleChildScrollView(child:Form(key:_form,child:Column(mainAxisSize:MainAxisSize.min,children:[
-  DropdownButtonFormField<String>(value:_client,decoration:const InputDecoration(labelText:'Client'),items:widget.clients.map((c)=>DropdownMenuItem(value:c['id'] as String,child:Text(c['display_name'].toString()))).toList(),onChanged:(v)=>setState(()=>_client=v!)),
-  const SizedBox(height:10),..._lines.asMap().entries.map((e){final l=e.value;return Card(child:Padding(padding:const EdgeInsets.all(10),child:Column(children:[
-   Row(children:[Expanded(child:Text('Ligne '+(e.key+1).toString(),style:const TextStyle(fontWeight:FontWeight.w700))),IconButton(onPressed:()=>_remove(e.key),icon:const Icon(Icons.delete_outline))]),
-   TextFormField(controller:l.description,decoration:const InputDecoration(labelText:'Désignation'),validator:(v)=>v==null||v.trim().length<2?'Désignation obligatoire.':null),
-   Row(children:[Expanded(child:TextFormField(controller:l.unit,decoration:const InputDecoration(labelText:'Unité'))),const SizedBox(width:8),Expanded(child:TextFormField(controller:l.quantity,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Quantité'),validator:_positive))]),
-   Row(children:[Expanded(child:TextFormField(controller:l.price,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Prix unitaire'),validator:_nonNegative)),const SizedBox(width:8),Expanded(child:TextFormField(controller:l.discount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Remise %'),validator:_discount))]),
-  ])));}),
-  Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:_add,icon:const Icon(Icons.add),label:const Text('Ajouter une ligne'))),
-  TextFormField(controller:_tax,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Taxe totale (FCFA) — saisie manuelle'),validator:_nonNegative),
-  TextFormField(controller:_notes,decoration:const InputDecoration(labelText:'Notes (facultatif)')),
- ])))),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annuler')),FilledButton(onPressed:(){if(!_form.currentState!.validate())return;final lines=_lines.map((l)=><String,dynamic>{'description':l.description.text.trim(),'unit':l.unit.text.trim().isEmpty?'unité':l.unit.text.trim(),'quantity':num.parse(l.quantity.text.replaceAll(',','.')),'unit_price':num.parse(l.price.text.replaceAll(',','.')),'discount_percent':num.parse(l.discount.text.replaceAll(',','.'))}).toList();Navigator.pop(context,_QuotationDraft(clientId:_client,lines:lines,taxTotal:num.parse(_tax.text.replaceAll(',','.')),notes:_notes.text.trim()));},child:const Text('Enregistrer le devis'))]);
- String? _positive(String? v){final n=num.tryParse((v??'').replaceAll(',','.'));return n==null||!n.isFinite||n<=0?'Valeur positive requise.':null;}
- String? _nonNegative(String? v){final n=num.tryParse((v??'').replaceAll(',','.'));return n==null||!n.isFinite||n<0?'Montant invalide.':null;}
- String? _discount(String? v){final n=num.tryParse((v??'').replaceAll(',','.'));return n==null||!n.isFinite||n<0||n>100?'Remise entre 0 et 100 %.':null;}
+class _QuotationDraft {
+  const _QuotationDraft({
+    required this.clientId, required this.lines, required this.taxTotal, required this.notes,
+    required this.projectTitle, required this.projectType, required this.projectLocation,
+    required this.scopeDescription, required this.estimatedDurationDays, required this.paymentTerms,
+    required this.exclusions, required this.assumptions, required this.warrantyTerms,
+  });
+  final String clientId, notes, projectTitle, projectType, projectLocation;
+  final String scopeDescription, paymentTerms, exclusions, assumptions, warrantyTerms;
+  final List<Map<String,dynamic>> lines;
+  final num taxTotal;
+  final int? estimatedDurationDays;
+}
+
+class _QuotationLineInput {
+  _QuotationLineInput() : description=TextEditingController(), unit=TextEditingController(text:'unité'),
+    quantity=TextEditingController(text:'1'), price=TextEditingController(text:'0'), discount=TextEditingController(text:'0');
+  final TextEditingController description,unit,quantity,price,discount;
+  void dispose(){description.dispose();unit.dispose();quantity.dispose();price.dispose();discount.dispose();}
+}
+
+class _QuotationDialog extends StatefulWidget {
+  const _QuotationDialog({required this.clients});
+  final List<Map<String,dynamic>> clients;
+  @override State<_QuotationDialog> createState()=>_QuotationDialogState();
+}
+
+class _QuotationDialogState extends State<_QuotationDialog> {
+  final _form=GlobalKey<FormState>();
+  final _tax=TextEditingController(text:'0'),_notes=TextEditingController();
+  final _projectTitle=TextEditingController(),_projectLocation=TextEditingController(),_scope=TextEditingController();
+  final _duration=TextEditingController();
+  final _paymentTerms=TextEditingController(text:'30 % à la commande, 40 % en cours de travaux, 30 % à la réception.');
+  final _exclusions=TextEditingController(),_assumptions=TextEditingController(),_warranty=TextEditingController();
+  late String _client=widget.clients.first['id'] as String;
+  String _projectType='building';
+  late final List<_QuotationLineInput> _lines=[_QuotationLineInput()];
+
+  void _add(){setState(()=>_lines.add(_QuotationLineInput()));}
+  void _remove(int i){if(_lines.length==1)return;setState(()=>_lines.removeAt(i).dispose());}
+
+  @override void dispose(){
+    for(final controller in [_tax,_notes,_projectTitle,_projectLocation,_scope,_duration,_paymentTerms,_exclusions,_assumptions,_warranty]){controller.dispose();}
+    for(final line in _lines){line.dispose();}
+    super.dispose();
+  }
+
+  @override Widget build(BuildContext context)=>AlertDialog(
+    title:const Text('Préparer un devis BTP'),
+    content:ConstrainedBox(
+      constraints:const BoxConstraints(maxWidth:680,maxHeight:720),
+      child:SingleChildScrollView(
+        child:Form(
+          key:_form,
+          child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text('1. Client et projet',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w900)),
+            const SizedBox(height:10),
+            DropdownButtonFormField<String>(
+              initialValue:_client,
+              decoration:const InputDecoration(labelText:'Client',prefixIcon:Icon(Icons.person_outline_rounded)),
+              items:widget.clients.map((client)=>DropdownMenuItem(value:client['id'] as String,child:Text(client['display_name'].toString()))).toList(),
+              onChanged:(value)=>setState(()=>_client=value??_client),
+            ),
+            const SizedBox(height:10),
+            TextFormField(controller:_projectTitle,decoration:const InputDecoration(labelText:'Intitulé du projet',hintText:'Ex. Construction d’une villa R+1',prefixIcon:Icon(Icons.apartment_rounded)),validator:(value)=>value==null||value.trim().length<3?'Indiquez le projet concerné.':null),
+            const SizedBox(height:10),
+            DropdownButtonFormField<String>(
+              initialValue:_projectType,
+              decoration:const InputDecoration(labelText:'Nature des travaux',prefixIcon:Icon(Icons.category_outlined)),
+              items:const [
+                DropdownMenuItem(value:'building',child:Text('Construction neuve')),
+                DropdownMenuItem(value:'renovation',child:Text('Rénovation / réhabilitation')),
+                DropdownMenuItem(value:'architecture',child:Text('Études architecturales')),
+                DropdownMenuItem(value:'engineering',child:Text('Études techniques / ingénierie')),
+                DropdownMenuItem(value:'finishing',child:Text('Finitions et aménagement')),
+                DropdownMenuItem(value:'roadworks',child:Text('Voirie et terrassement')),
+                DropdownMenuItem(value:'other',child:Text('Autres travaux')),
+              ],
+              onChanged:(value)=>setState(()=>_projectType=value??'building'),
+            ),
+            const SizedBox(height:10),
+            TextFormField(controller:_projectLocation,decoration:const InputDecoration(labelText:'Localisation du projet',hintText:'Quartier, ville, adresse')),
+            const SizedBox(height:10),
+            TextFormField(controller:_duration,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Durée estimée (jours)',prefixIcon:Icon(Icons.calendar_month_outlined)),validator:(value){if(value==null||value.trim().isEmpty)return null;final days=int.tryParse(value.trim());return days==null||days<1||days>3650?'Durée entre 1 et 3650 jours.':null;}),
+            const SizedBox(height:18),
+            Text('2. Périmètre et détail des travaux',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w900)),
+            const SizedBox(height:10),
+            TextFormField(controller:_scope,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Description générale des travaux',hintText:'Décrivez le résultat attendu, les lots concernés et les principales prestations…')),
+            const SizedBox(height:14),
+            ..._lines.asMap().entries.map((entry){
+              final line=entry.value;
+              return Padding(
+                padding:const EdgeInsets.only(bottom:10),
+                child:Card(
+                  child:Padding(
+                    padding:const EdgeInsets.all(12),
+                    child:Column(children:[
+                      Row(children:[Expanded(child:Text('Poste ${entry.key+1}',style:const TextStyle(fontWeight:FontWeight.w900))),IconButton(onPressed:()=>_remove(entry.key),icon:const Icon(Icons.delete_outline_rounded),tooltip:'Supprimer ce poste')]),
+                      TextFormField(controller:line.description,decoration:const InputDecoration(labelText:'Désignation du poste'),validator:(value)=>value==null||value.trim().length<2?'Désignation obligatoire.':null),
+                      const SizedBox(height:8),
+                      Row(children:[
+                        Expanded(child:TextFormField(controller:line.unit,decoration:const InputDecoration(labelText:'Unité'))),
+                        const SizedBox(width:8),
+                        Expanded(child:TextFormField(controller:line.quantity,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Quantité'),validator:_positive)),
+                      ]),
+                      const SizedBox(height:8),
+                      Row(children:[
+                        Expanded(child:TextFormField(controller:line.price,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Prix unitaire (FCFA)'),validator:_nonNegative)),
+                        const SizedBox(width:8),
+                        Expanded(child:TextFormField(controller:line.discount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Remise %'),validator:_discount)),
+                      ]),
+                    ]),
+                  ),
+                ),
+              );
+            }),
+            Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:_add,icon:const Icon(Icons.add_circle_outline_rounded),label:const Text('Ajouter un poste au devis'))),
+            const SizedBox(height:10),
+            TextFormField(controller:_tax,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Taxes totales (FCFA)',prefixIcon:Icon(Icons.receipt_long_outlined)),validator:_nonNegative),
+            const SizedBox(height:18),
+            Text('3. Conditions contractuelles',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w900)),
+            const SizedBox(height:10),
+            TextFormField(controller:_paymentTerms,minLines:2,maxLines:3,decoration:const InputDecoration(labelText:'Modalités de paiement')),
+            const SizedBox(height:10),
+            TextFormField(controller:_exclusions,minLines:2,maxLines:3,decoration:const InputDecoration(labelText:'Prestations non incluses / exclusions')),
+            const SizedBox(height:10),
+            TextFormField(controller:_assumptions,minLines:2,maxLines:3,decoration:const InputDecoration(labelText:'Hypothèses et réserves techniques')),
+            const SizedBox(height:10),
+            TextFormField(controller:_warranty,minLines:2,maxLines:3,decoration:const InputDecoration(labelText:'Garantie / conditions de réception')),
+            const SizedBox(height:10),
+            TextFormField(controller:_notes,minLines:2,maxLines:3,decoration:const InputDecoration(labelText:'Notes complémentaires (facultatif)')),
+          ]),
+        ),
+      ),
+    ),
+    actions:[
+      TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annuler')),
+      FilledButton.icon(
+        onPressed:(){
+          if(!_form.currentState!.validate())return;
+          final lines=_lines.map((line)=><String,dynamic>{
+            'description':line.description.text.trim(),
+            'unit':line.unit.text.trim().isEmpty?'unité':line.unit.text.trim(),
+            'quantity':num.parse(line.quantity.text.replaceAll(',','.')),
+            'unit_price':num.parse(line.price.text.replaceAll(',','.')),
+            'discount_percent':num.parse(line.discount.text.replaceAll(',','.')),
+          }).toList();
+          Navigator.pop(context,_QuotationDraft(
+            clientId:_client,lines:lines,taxTotal:num.parse(_tax.text.replaceAll(',','.')),notes:_notes.text.trim(),
+            projectTitle:_projectTitle.text.trim(),projectType:_projectType,projectLocation:_projectLocation.text.trim(),
+            scopeDescription:_scope.text.trim(),estimatedDurationDays:_duration.text.trim().isEmpty?null:int.parse(_duration.text.trim()),
+            paymentTerms:_paymentTerms.text.trim(),exclusions:_exclusions.text.trim(),assumptions:_assumptions.text.trim(),warrantyTerms:_warranty.text.trim(),
+          ));
+        },
+        icon:const Icon(Icons.save_outlined),
+        label:const Text('Enregistrer le devis'),
+      ),
+    ],
+  );
+
+  String? _positive(String? value){final n=num.tryParse((value??'').replaceAll(',','.'));return n==null||!n.isFinite||n<=0?'Valeur positive requise.':null;}
+  String? _nonNegative(String? value){final n=num.tryParse((value??'').replaceAll(',','.'));return n==null||!n.isFinite||n<0?'Montant invalide.':null;}
+  String? _discount(String? value){final n=num.tryParse((value??'').replaceAll(',','.'));return n==null||!n.isFinite||n<0||n>100?'Remise entre 0 et 100 %.':null;}
 }
 class _PaymentDraft{const _PaymentDraft({required this.amount,required this.method,required this.reference,required this.notes});final num amount;final String method,reference,notes;}
 class _PaymentDialog extends StatefulWidget{const _PaymentDialog({required this.outstanding});final num outstanding;@override State<_PaymentDialog> createState()=>_PaymentDialogState();}
