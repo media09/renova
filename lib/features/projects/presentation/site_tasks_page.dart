@@ -19,6 +19,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   SiteAccessSummary? _selected;
   Future<List<SiteTaskSummary>>? _tasks;
   bool _showTimeline = false;
+  String _taskFilter = 'all';
   bool _canManageTasks = false;
 
   void _select(SiteAccessSummary site) {
@@ -120,6 +121,29 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
               ],
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Wrap(
+              spacing: 7,
+              children: [
+                ChoiceChip(
+                  label: const Text('Toutes les tâches'),
+                  selected: _taskFilter == 'all',
+                  onSelected: (_) => setState(() => _taskFilter = 'all'),
+                ),
+                ChoiceChip(
+                  label: const Text('Mes tâches'),
+                  selected: _taskFilter == 'mine',
+                  onSelected: (_) => setState(() => _taskFilter = 'mine'),
+                ),
+                ChoiceChip(
+                  label: const Text('Non attribuées'),
+                  selected: _taskFilter == 'unassigned',
+                  onSelected: (_) => setState(() => _taskFilter = 'unassigned'),
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: _tasks == null
                 ? const Center(child: CircularProgressIndicator())
@@ -136,19 +160,27 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                         return const Center(child: CircularProgressIndicator());
                       }
                       final tasks = taskSnapshot.data!;
-                      if (tasks.isEmpty) {
-                        return const Center(
+                      final userId = widget.client.auth.currentUser?.id;
+                      final visibleTasks = tasks.where((task) {
+                        if (_taskFilter == 'mine') return task.assignedTo == userId;
+                        if (_taskFilter == 'unassigned') return task.assignedTo == null;
+                        return true;
+                      }).toList();
+                      if (visibleTasks.isEmpty) {
+                        return Center(
                           child: Text(
-                            'Aucune tâche planifiée sur ce chantier.',
+                            tasks.isEmpty
+                                ? 'Aucune tâche planifiée sur ce chantier.'
+                                : 'Aucune tâche ne correspond à ce filtre.',
                           ),
                         );
                       }
-                      if (_showTimeline) return _TaskTimeline(tasks: tasks);
+                      if (_showTimeline) return _TaskTimeline(tasks: visibleTasks);
                       return ListView.builder(
                         padding: const EdgeInsets.all(18),
-                        itemCount: tasks.length,
+                        itemCount: visibleTasks.length,
                         itemBuilder: (context, index) {
-                          final task = tasks[index];
+                          final task = visibleTasks[index];
                           final done = task.status == 'done';
                           return Card(
                             margin: const EdgeInsets.only(bottom: 10),
