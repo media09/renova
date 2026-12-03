@@ -235,6 +235,12 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                                               onPressed: () => _assignToMe(task),
                                               icon: const Icon(Icons.person_add_alt_1_outlined, size: 17),
                                               label: const Text('M’affecter'),
+                                            )
+                                          else if (task.assignedTo == widget.client.auth.currentUser?.id)
+                                            TextButton.icon(
+                                              onPressed: () => _unassignFromMe(task),
+                                              icon: const Icon(Icons.person_remove_alt_1_outlined, size: 17),
+                                              label: const Text('Me désaffecter'),
                                             ),
                                         ],
                                       ),
@@ -372,6 +378,16 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
       description.dispose();
       start.dispose();
       due.dispose();
+    }
+  }
+
+  Future<void> _unassignFromMe(SiteTaskSummary task) async {
+    try {
+      await _repository.unassignTaskFromMe(task.id);
+      if (mounted && _selected != null) _select(_selected!);
+      if (mounted) RenovaFeedback.show(context, message: 'La tâche n’est plus affectée à votre compte.', kind: FeedbackKind.success);
+    } catch (_) {
+      if (mounted) RenovaFeedback.show(context, message: 'Votre affectation n’a pas pu être retirée.', kind: FeedbackKind.error);
     }
   }
 
