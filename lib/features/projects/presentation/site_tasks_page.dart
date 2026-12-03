@@ -23,7 +23,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   bool _canManageTasks = false;
   bool get _canSelfAssign => _selected != null && const {
     'engineer', 'architect', 'project_manager', 'site_supervisor',
-    'site_manager', 'mason', 'artisan', 'technician', 'contractor',
+    'mason', 'artisan', 'technician', 'contractor',
   }.contains(_selected!.roleKey);
 
   void _select(SiteAccessSummary site) {
