@@ -336,13 +336,21 @@ class _QuotationDraft {
 class _QuotationLineInput {
   _QuotationLineInput() : description=TextEditingController(), unit=TextEditingController(text:'unité'),
     quantity=TextEditingController(text:'1'), price=TextEditingController(text:'0'), discount=TextEditingController(text:'0');
+  _QuotationLineInput.fromMap(Map<String,dynamic> line)
+    : description=TextEditingController(text:(line['description']??'').toString()),
+      unit=TextEditingController(text:(line['unit']??'unité').toString()),
+      quantity=TextEditingController(text:(line['quantity']??1).toString()),
+      price=TextEditingController(text:(line['unit_price']??0).toString()),
+      discount=TextEditingController(text:(line['discount_percent']??0).toString());
   final TextEditingController description,unit,quantity,price,discount;
   void dispose(){description.dispose();unit.dispose();quantity.dispose();price.dispose();discount.dispose();}
 }
 
 class _QuotationDialog extends StatefulWidget {
-  const _QuotationDialog({required this.clients});
+  const _QuotationDialog({required this.clients,this.initialQuote,this.initialLines=const []});
   final List<Map<String,dynamic>> clients;
+  final Map<String,dynamic>? initialQuote;
+  final List<Map<String,dynamic>> initialLines;
   @override State<_QuotationDialog> createState()=>_QuotationDialogState();
 }
 
@@ -353,9 +361,31 @@ class _QuotationDialogState extends State<_QuotationDialog> {
   final _duration=TextEditingController();
   final _paymentTerms=TextEditingController(text:'30 % à la commande, 40 % en cours de travaux, 30 % à la réception.');
   final _exclusions=TextEditingController(),_assumptions=TextEditingController(),_warranty=TextEditingController();
-  late String _client=widget.clients.first['id'] as String;
+  late String _client;
   String _projectType='building';
-  late final List<_QuotationLineInput> _lines=[_QuotationLineInput()];
+  late List<_QuotationLineInput> _lines;
+
+  @override void initState(){
+    super.initState();
+    final quote=widget.initialQuote;
+    _client=(quote?['client_id'] as String?)??widget.clients.first['id'] as String;
+    _projectType=(quote?['project_type'] as String?)??'building';
+    if(quote!=null){
+      _tax.text=(quote['tax_total']??0).toString();
+      _notes.text=(quote['notes']??'').toString();
+      _projectTitle.text=(quote['project_title']??'').toString();
+      _projectLocation.text=(quote['project_location']??'').toString();
+      _scope.text=(quote['scope_description']??'').toString();
+      _duration.text=(quote['estimated_duration_days']??'').toString();
+      _paymentTerms.text=(quote['payment_terms']??'').toString();
+      _exclusions.text=(quote['exclusions']??'').toString();
+      _assumptions.text=(quote['assumptions']??'').toString();
+      _warranty.text=(quote['warranty_terms']??'').toString();
+    }
+    _lines=widget.initialLines.isEmpty
+      ? <_QuotationLineInput>[_QuotationLineInput()]
+      : widget.initialLines.map(_QuotationLineInput.fromMap).toList();
+  }
 
   void _add(){setState(()=>_lines.add(_QuotationLineInput()));}
   void _remove(int i){if(_lines.length==1)return;setState(()=>_lines.removeAt(i).dispose());}
@@ -367,7 +397,7 @@ class _QuotationDialogState extends State<_QuotationDialog> {
   }
 
   @override Widget build(BuildContext context)=>AlertDialog(
-    title:const Text('Préparer un devis BTP'),
+    title:Text(widget.initialQuote==null?'Préparer un devis BTP':'Modifier le brouillon '+widget.initialQuote!['number'].toString()),
     content:ConstrainedBox(
       constraints:const BoxConstraints(maxWidth:680,maxHeight:720),
       child:SingleChildScrollView(
@@ -474,7 +504,7 @@ class _QuotationDialogState extends State<_QuotationDialog> {
           ));
         },
         icon:const Icon(Icons.save_outlined),
-        label:const Text('Enregistrer le devis'),
+        label:Text(widget.initialQuote==null?'Enregistrer le devis':'Enregistrer les modifications'),
       ),
     ],
   );
