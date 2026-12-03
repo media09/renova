@@ -21,6 +21,10 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   bool _showTimeline = false;
   String _taskFilter = 'all';
   bool _canManageTasks = false;
+  bool get _canSelfAssign => _selected != null && const {
+    'engineer', 'architect', 'project_manager', 'site_supervisor',
+    'site_manager', 'mason', 'artisan', 'technician', 'contractor',
+  }.contains(_selected!.roleKey);
 
   void _select(SiteAccessSummary site) {
     setState(() {
@@ -242,37 +246,38 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                                     ),
                                     controlAffinity: ListTileControlAffinity.trailing,
                                   ),
-                                  if (_canManageTasks)
+                                  if (_canManageTasks || _canSelfAssign)
                                     Padding(
                                       padding: const EdgeInsets.only(left: 14, right: 10, bottom: 6),
                                       child: Row(
                                         children: [
-                                          PopupMenuButton<String>(
-                                            tooltip: 'Changer la priorité',
-                                            onSelected: (value) => _setPriority(task, value),
-                                            itemBuilder: (_) => const [
-                                              PopupMenuItem(value: 'low', child: Text('Priorité basse')),
-                                              PopupMenuItem(value: 'normal', child: Text('Priorité normale')),
-                                              PopupMenuItem(value: 'high', child: Text('Priorité élevée')),
-                                              PopupMenuItem(value: 'urgent', child: Text('Urgente')),
-                                            ],
-                                            child: Chip(
-                                              avatar: const Icon(Icons.flag_outlined, size: 16),
-                                              label: Text(_priorityLabel(task.priority)),
+                                          if (_canManageTasks)
+                                            PopupMenuButton<String>(
+                                              tooltip: 'Changer la priorité',
+                                              onSelected: (value) => _setPriority(task, value),
+                                              itemBuilder: (_) => const [
+                                                PopupMenuItem(value: 'low', child: Text('Priorité basse')),
+                                                PopupMenuItem(value: 'normal', child: Text('Priorité normale')),
+                                                PopupMenuItem(value: 'high', child: Text('Priorité élevée')),
+                                                PopupMenuItem(value: 'urgent', child: Text('Urgente')),
+                                              ],
+                                              child: Chip(
+                                                avatar: const Icon(Icons.flag_outlined, size: 16),
+                                                label: Text(_priorityLabel(task.priority)),
+                                              ),
                                             ),
-                                          ),
                                           const Spacer(),
-                                          if (task.assignedTo == null)
+                                          if (task.assignedTo == null && _canSelfAssign)
                                             TextButton.icon(
                                               onPressed: () => _assignToMe(task),
                                               icon: const Icon(Icons.person_add_alt_1_outlined, size: 17),
-                                              label: const Text('M’affecter'),
+                                              label: const Text('Prendre cette tâche'),
                                             )
-                                          else if (task.assignedTo == widget.client.auth.currentUser?.id)
+                                          else if (task.assignedTo == widget.client.auth.currentUser?.id && _canSelfAssign)
                                             TextButton.icon(
                                               onPressed: () => _unassignFromMe(task),
                                               icon: const Icon(Icons.person_remove_alt_1_outlined, size: 17),
-                                              label: const Text('Me désaffecter'),
+                                              label: const Text('Libérer la tâche'),
                                             ),
                                         ],
                                       ),
