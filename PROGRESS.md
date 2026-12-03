@@ -167,3 +167,6 @@
 
 
 - La planification des tâches dispose maintenant d'une date de début et d'une échéance cohérente, ainsi que d'une vue chronologique de type Gantt simplifié, avec barres colorées selon l'état des tâches. La vue Liste reste disponible.
+
+
+- Les actions de création et de mise à jour des tâches sont maintenant désactivées dans l'interface lorsque le membre n'a pas `sites.manage`. Le test SQL vérifie aussi qu'une date de début postérieure à l'échéance est rejetée.
