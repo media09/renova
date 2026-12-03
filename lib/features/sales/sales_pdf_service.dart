@@ -11,7 +11,7 @@ class SalesPdfService{
  }
  static Future<void> _render({required String kind,required Map<String,dynamic> organization,required Map<String,dynamic> client,required Map<String,dynamic> document,required List<Map<String,dynamic>> lines}) async{
   final pdf=pw.Document();
-  final navy=PdfColor.fromHex('#101C2C');final gold=PdfColor.fromHex('#D9A441');final grey=PdfColor.fromHex('#667085');
+  final navy=PdfColor.fromHex('#10263D');final gold=PdfColor.fromHex('#FFB51B');final grey=PdfColor.fromHex('#667085');
   final currency=(document['currency_code']??'XAF').toString();
   pdf.addPage(pw.MultiPage(pageFormat:PdfPageFormat.a4,margin:const pw.EdgeInsets.all(36),build:(context)=>[
    pw.Row(mainAxisAlignment:pw.MainAxisAlignment.spaceBetween,crossAxisAlignment:pw.CrossAxisAlignment.start,children:[
@@ -72,6 +72,22 @@ class SalesPdfService{
     if(document['amount_paid']!=null)_totalRow('Déjà payé',document['amount_paid'],currency,grey),
     if(document['amount_paid']!=null)_totalRow('Reste à payer',((document['total'] as num)-(document['amount_paid'] as num)),currency,navy,bold:true),
    ]))),
+   if(kind=='DEVIS' && ((document['project_title']??'').toString().isNotEmpty || (document['scope_description']??'').toString().isNotEmpty))
+    _detailBlock('PRÉSENTATION DU PROJET',[
+     if((document['project_title']??'').toString().isNotEmpty) 'Projet : ${document['project_title']}',
+     if((document['project_type']??'').toString().isNotEmpty) 'Nature : ${_projectTypeLabel(document['project_type'].toString())}',
+     if((document['project_location']??'').toString().isNotEmpty) 'Localisation : ${document['project_location']}',
+     if(document['estimated_duration_days']!=null) 'Durée estimée : ${document['estimated_duration_days']} jour(s)',
+     if((document['scope_description']??'').toString().isNotEmpty) 'Périmètre : ${document['scope_description']}',
+    ]),
+   if(kind=='DEVIS' && (document['payment_terms']??'').toString().isNotEmpty)
+    _detailBlock('MODALITÉS DE PAIEMENT',[document['payment_terms'].toString()]),
+   if(kind=='DEVIS' && (document['exclusions']??'').toString().isNotEmpty)
+    _detailBlock('PRESTATIONS NON INCLUSES',[document['exclusions'].toString()]),
+   if(kind=='DEVIS' && (document['assumptions']??'').toString().isNotEmpty)
+    _detailBlock('HYPOTHÈSES ET RÉSERVES TECHNIQUES',[document['assumptions'].toString()]),
+   if(kind=='DEVIS' && (document['warranty_terms']??'').toString().isNotEmpty)
+    _detailBlock('GARANTIE ET RÉCEPTION',[document['warranty_terms'].toString()]),
    if((document['notes']??'').toString().isNotEmpty)pw.Padding(padding:const pw.EdgeInsets.only(top:24),child:pw.Column(crossAxisAlignment:pw.CrossAxisAlignment.start,children:[
     pw.Text('NOTES',style:pw.TextStyle(fontSize:8,fontWeight:pw.FontWeight.bold,color:grey)),
     pw.SizedBox(height:5),pw.Text(document['notes'].toString(),style:const pw.TextStyle(fontSize:9)),
@@ -82,6 +98,25 @@ class SalesPdfService{
   final bytes=await pdf.save();
   await Printing.layoutPdf(name:(document['number']??'renova-document').toString()+'.pdf',onLayout:(_) async=>bytes);
  }
+ static pw.Widget _detailBlock(String title,List<String> lines)=>pw.Container(
+  width:double.infinity,
+  margin:const pw.EdgeInsets.only(top:14),
+  padding:const pw.EdgeInsets.all(12),
+  decoration:pw.BoxDecoration(
+   color:PdfColor.fromHex('#F3F6F9'),
+   border:pw.Border(left:pw.BorderSide(color:PdfColor.fromHex('#FFB51B'),width:3)),
+  ),
+  child:pw.Column(crossAxisAlignment:pw.CrossAxisAlignment.start,children:[
+   pw.Text(title,style:pw.TextStyle(fontSize:8,fontWeight:pw.FontWeight.bold,color:PdfColor.fromHex('#10263D'))),
+   pw.SizedBox(height:6),
+   ...lines.map((line)=>pw.Padding(padding:const pw.EdgeInsets.only(bottom:3),child:pw.Text(line,style:const pw.TextStyle(fontSize:9)))),
+  ]),
+ );
+ static String _projectTypeLabel(String value)=>switch(value){
+  'building'=>'Construction neuve','renovation'=>'Rénovation / réhabilitation',
+  'architecture'=>'Études architecturales','engineering'=>'Études techniques / ingénierie',
+  'finishing'=>'Finitions et aménagement','roadworks'=>'Voirie et terrassement',_=>'Autres travaux',
+ };
  static pw.Widget _totalRow(String label,dynamic amount,String currency,PdfColor color,{bool bold=false})=>pw.Padding(padding:const pw.EdgeInsets.symmetric(vertical:3),child:pw.Row(mainAxisAlignment:pw.MainAxisAlignment.spaceBetween,children:[
   pw.Text(label,style:pw.TextStyle(fontSize:bold?10:8,fontWeight:bold?pw.FontWeight.bold:pw.FontWeight.normal,color:color)),
   pw.Text(_money(amount,currency),style:pw.TextStyle(fontSize:bold?10:8,fontWeight:bold?pw.FontWeight.bold:pw.FontWeight.normal,color:color)),
