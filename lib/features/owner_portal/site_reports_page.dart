@@ -44,17 +44,61 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
 
   Future<void> _loadFinancePermission() async {
     try {
-      final allowed = await widget.client.rpc('has_site_permission', params: {
-        'p_site_id': widget.access.site.id,
-        'p_permission': 'finance.read',
+      final results = await Future.wait([
+        widget.client.rpc('has_site_permission', params: {
+          'p_site_id': widget.access.site.id,
+          'p_permission': 'finance.read',
+        }),
+        widget.client.from('construction_sites').select('organization_id')
+            .eq('id', widget.access.site.id).single(),
+      ]);
+      final site = Map<String, dynamic>.from(results[1] as Map);
+      final canManage = await widget.client.rpc('has_organization_permission', params: {
+        'p_organization_id': site['organization_id'],
+        'p_permission': 'finance.manage',
       });
       if (!mounted) return;
       setState(() {
-        _canViewFinances = allowed == true;
+        _canViewFinances = results[0] == true;
+        _canGrantFinances = canManage == true;
         _financeSummary = _canViewFinances ? _loadFinanceSummary() : null;
       });
     } catch (_) {
-      if (mounted) setState(() { _canViewFinances = false; _financeSummary = null; });
+      if (mounted) setState(() {
+        _canViewFinances = false; _canGrantFinances = false; _financeSummary = null;
+      });
+    }
+  }
+
+  Future<void> _recordExpense() async {
+    if (!_canGrantFinances) {
+      RenovaFeedback.show(context, message: 'Vous ne disposez pas du droit de gérer les finances de cette organisation.', kind: FeedbackKind.warning);
+      return;
+    }
+    final draft = await showDialog<_ExpenseDraft>(context: context, builder: (_) => const _ExpenseDialog());
+    if (draft == null || !mounted) return;
+    try {
+      final site = await widget.client.from('construction_sites')
+          .select('id,project_id,organization_id').eq('id', widget.access.site.id).single();
+      final userId = widget.client.auth.currentUser?.id;
+      if (userId == null) throw const AuthException('Votre session a expiré. Reconnectez-vous.');
+      await widget.client.from('expenses').insert({
+        'organization_id': site['organization_id'], 'project_id': site['project_id'],
+        'site_id': site['id'], 'category': draft.category, 'description': draft.description,
+        'amount': draft.amount, 'currency_code': 'XAF', 'expense_date': draft.date,
+        'status': 'recorded', 'recorded_by': userId,
+      });
+      if (!mounted) return;
+      RenovaFeedback.show(context, message: 'Dépense enregistrée. Le budget du chantier vient d’être actualisé.', kind: FeedbackKind.success);
+      _reload();
+    } on PostgrestException catch (error) {
+      if (!mounted) return;
+      final message = error.code == '42501'
+          ? 'Votre rôle ne permet pas d’enregistrer une dépense. Demandez le droit finance.manage à un administrateur.'
+          : 'Dépense non enregistrée : ${error.message}';
+      RenovaFeedback.show(context, message: message, kind: FeedbackKind.error);
+    } catch (error) {
+      if (mounted) RenovaFeedback.show(context, message: 'La dépense n’a pas été enregistrée : ${error}', kind: FeedbackKind.error);
     }
   }
 
@@ -296,7 +340,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                 ),
                 if (_canViewFinances && _financeSummary != null) ...[
                   const SizedBox(height: 18),
-                  _SiteFinanceOverview(future: _financeSummary!),
+                  _SiteFinanceOverview(future: _financeSummary!, canAddExpense: _canGrantFinances, onAddExpense: _recordExpense),
                 ],
                 const SizedBox(height: 20),
                 if (reports.isEmpty)
@@ -637,6 +681,37 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
   }
 }
 
+class _ExpenseDraft {
+  const _ExpenseDraft({required this.category, required this.description, required this.amount, required this.date});
+  final String category, description, date;
+  final num amount;
+}
+class _ExpenseDialog extends StatefulWidget {
+  const _ExpenseDialog();
+  @override State<_ExpenseDialog> createState() => _ExpenseDialogState();
+}
+class _ExpenseDialogState extends State<_ExpenseDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _description = TextEditingController(), _amount = TextEditingController();
+  static const _categories = ['Matériaux','Main-d’œuvre','Transport','Équipement et location','Carburant','Restauration','Services et sous-traitance','Frais administratifs','Autre'];
+  String _category = _categories.first;
+  late String _date = DateTime.now().toIso8601String().substring(0,10);
+  @override void dispose(){_description.dispose();_amount.dispose();super.dispose();}
+  @override Widget build(BuildContext context)=>AlertDialog(
+    title: const Text('Enregistrer une dépense'),
+    content: ConstrainedBox(constraints: const BoxConstraints(maxWidth:440,maxHeight:520),child:SingleChildScrollView(child:Form(key:_formKey,child:Column(mainAxisSize:MainAxisSize.min,children:[
+      DropdownButtonFormField<String>(value:_category,decoration:const InputDecoration(labelText:'Catégorie',prefixIcon:Icon(Icons.category_outlined)),items:_categories.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v){if(v!=null)setState(()=>_category=v);}),
+      const SizedBox(height:12),
+      TextFormField(controller:_description,textCapitalization:TextCapitalization.sentences,maxLength:180,decoration:const InputDecoration(labelText:'Description',hintText:'Ex. Achat de 20 sacs de ciment',prefixIcon:Icon(Icons.description_outlined)),validator:(v)=>v==null||v.trim().length<3?'Précisez la dépense.':null),
+      const SizedBox(height:8),
+      TextFormField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Montant dépensé',suffixText:'FCFA',prefixIcon:Icon(Icons.payments_outlined)),validator:(v){final n=num.tryParse((v??'').trim().replaceAll(' ','').replaceAll(',','.'));return n==null||!n.isFinite||n<=0?'Saisissez un montant supérieur à zéro.':null;}),
+      ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.calendar_month_outlined),title:const Text('Date de la dépense'),subtitle:Text(_date),trailing:IconButton(icon:const Icon(Icons.edit_calendar_outlined),onPressed:()async{final p=await showDatePicker(context:context,initialDate:DateTime.tryParse(_date)??DateTime.now(),firstDate:DateTime(2000),lastDate:DateTime.now().add(const Duration(days:1)));if(p!=null)setState(()=>_date=p.toIso8601String().substring(0,10));})),
+      const Text('Cette dépense sera rattachée à ce chantier et à son projet. Elle sera comptabilisée dans le budget dès son enregistrement.',style:TextStyle(fontSize:12)),
+    ])))),
+    actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annuler')),FilledButton.icon(onPressed:(){if(!_formKey.currentState!.validate())return;Navigator.pop(context,_ExpenseDraft(category:_category,description:_description.text.trim(),amount:num.parse(_amount.text.trim().replaceAll(' ','').replaceAll(',','.')),date:_date));},icon:const Icon(Icons.save_outlined),label:const Text('Enregistrer'))],
+  );
+}
+
 class _SiteFinanceSummary {
   const _SiteFinanceSummary({
     required this.budget,
@@ -651,8 +726,10 @@ class _SiteFinanceSummary {
 }
 
 class _SiteFinanceOverview extends StatelessWidget {
-  const _SiteFinanceOverview({required this.future});
+  const _SiteFinanceOverview({required this.future, required this.canAddExpense, required this.onAddExpense});
   final Future<_SiteFinanceSummary?> future;
+  final bool canAddExpense;
+  final VoidCallback onAddExpense;
 
   String _money(num value) {
     final digits=value.round().abs().toString();
@@ -699,8 +776,13 @@ class _SiteFinanceOverview extends StatelessWidget {
               Icon(Icons.account_balance_wallet_rounded,color:colors.primary),
               const SizedBox(width:10),
               Expanded(child:Text('Suivi financier du chantier',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w900))),
-              const Text('FCFA',style:TextStyle(fontWeight:FontWeight.w800)),
+              if (canAddExpense) IconButton(tooltip: 'Enregistrer une dépense', onPressed: onAddExpense, icon: const Icon(Icons.add_circle_outline))
+              else const Text('FCFA',style:TextStyle(fontWeight:FontWeight.w800)),
             ]),
+            if (canAddExpense)
+              Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+                onPressed: onAddExpense, icon: const Icon(Icons.add_rounded), label: const Text('Enregistrer une dépense'),
+              )),
             const SizedBox(height:16),
             Wrap(spacing:12,runSpacing:12,children:[
               _FinanceMetric(label:'Budget prévu',value:_money(data.budget)),
