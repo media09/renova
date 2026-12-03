@@ -655,7 +655,7 @@ class _SiteFinanceOverview extends StatelessWidget {
           subtitle: const Text('Les données financières du chantier n’ont pas pu être chargées.'),
         ));
       }
-      if (!snapshot.hasData) {
+      if (snapshot.connectionState != ConnectionState.done) {
         return const Card(child: Padding(
           padding: EdgeInsets.all(20),
           child: Center(child: CircularProgressIndicator()),
