@@ -680,6 +680,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
   }
 }
 
+// Site expense entry is scoped to the active site and requires finance.manage.
 class _ExpenseDraft {
   const _ExpenseDraft({required this.category, required this.description, required this.amount, required this.date});
   final String category, description, date;
