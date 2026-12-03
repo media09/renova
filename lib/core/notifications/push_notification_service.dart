@@ -137,6 +137,8 @@ class PushNotificationService {
     _registeredUserId = userId;
   }
 
+  static Future<void> unregisterCurrentDevice() => _removeCurrentDeviceToken();
+
   static Future<void> _removeCurrentDeviceToken() async {
     final client = _client;
     if (client == null) return;
