@@ -127,3 +127,6 @@
 
 
 - Le contrôle de catégorie professionnelle du profil Supabase a été étendu pour accepter aussi « technicien », en cohérence avec le nouveau choix proposé à l'inscription. Une mise à jour transactionnelle de profil a été testée puis annulée.
+
+
+- L'invitation au chantier permet maintenant d'accorder explicitement l'accès aux finances. Cette option reste désactivée par défaut et doit être activée volontairement par le responsable du chantier.
