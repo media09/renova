@@ -136,6 +136,54 @@ Deno.serve(async (request: Request): Promise<Response> => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const url = new URL(request.url);
   const rawToken = url.searchParams.get("token") ?? "";
+
+  if (request.method === "POST" && !rawToken) {
+    const authorization = request.headers.get("Authorization");
+    if (!authorization?.startsWith("Bearer ")) return json(401, { error: "Session requise." });
+    try {
+      const body = await request.json();
+      const action = String(body.action ?? "");
+      const { data: userData, error: userError } = await admin.auth.getUser(authorization.slice(7));
+      if (userError || !userData.user) return json(401, { error: "Votre session a expiré." });
+      const organizationId = String(body.organizationId ?? "");
+      if (!/^[0-9a-f-]{36}$/i.test(organizationId)) return json(400, { error: "Organisation invalide." });
+      const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
+        global: { headers: { Authorization: authorization } },
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const { data: allowed, error: permissionError } = await userClient.rpc("has_organization_permission", {
+        p_organization_id: organizationId, p_permission: "finance.manage",
+      });
+      if (permissionError || allowed !== true) return json(403, { error: "Vous ne pouvez pas gérer les liens de cette organisation." });
+
+      if (action === "list") {
+        const { data: shares, error: listError } = await admin.from("quotation_share_links")
+          .select("id,quotation_id,response_status,respondent_name,response_message,responded_at,expires_at,revoked_at,view_count,created_at,quotations(number)")
+          .eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(200);
+        if (listError) return json(500, { error: "Les réponses des clients n’ont pas pu être chargées." });
+        return json(200, { shares: (shares ?? []).map((share) => ({
+          id: share.id, quotationId: share.quotation_id, quotationNumber: (share.quotations as Record<string, unknown> | null)?.number ?? "",
+          status: share.response_status, respondentName: share.respondent_name,
+          message: share.response_message, respondedAt: share.responded_at,
+          expiresAt: share.expires_at, revokedAt: share.revoked_at, viewCount: share.view_count,
+          createdAt: share.created_at,
+        })) });
+      }
+      if (action === "revoke") {
+        const shareId = String(body.shareId ?? "");
+        if (!/^[0-9a-f-]{36}$/i.test(shareId)) return json(400, { error: "Lien invalide." });
+        const { data: revoked, error: revokeError } = await admin.from("quotation_share_links")
+          .update({ revoked_at: new Date().toISOString() })
+          .eq("id", shareId).eq("organization_id", organizationId).is("revoked_at", null)
+          .select("id").maybeSingle();
+        if (revokeError || !revoked) return json(404, { error: "Ce lien est déjà révoqué ou introuvable." });
+        return json(200, { revoked: true });
+      }
+      return json(400, { error: "Action de gestion inconnue." });
+    } catch {
+      return json(400, { error: "La demande de gestion est invalide." });
+    }
+  }
   if (rawToken.length < 40 || rawToken.length > 128) {
     return request.method === "GET"
       ? new Response("Lien de devis invalide.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } })
