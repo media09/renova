@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/notifications/push_notification_service.dart';
+
 import 'core/config/supabase_config.dart';
 import 'core/feedback/renova_feedback.dart';
 import 'core/routing/invitation_link_handler.dart';
@@ -31,6 +33,7 @@ Future<void> main() async {
       initializationError = error.toString();
     }
   }
+  await PushNotificationService.initialize(client);
   runApp(RenovaApp(client: client, initializationError: initializationError));
 }
 
