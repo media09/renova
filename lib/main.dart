@@ -169,6 +169,7 @@ class _DashboardContentState extends State<_DashboardContent> {
   int _unreadNotifications = 0;
   num _outstandingInvoices = 0;
   num _monthExpenses = 0;
+  bool _canViewFinance = false;
   String _greetingName = '';
   bool _loading = true;
   String? _error;
@@ -231,10 +232,15 @@ class _DashboardContentState extends State<_DashboardContent> {
         _outstandingInvoices = 0;
         _monthExpenses = 0;
         _unreadNotifications = 0;
+        _canViewFinance = false;
       });
       return;
     }
-    final results = await Future.wait([
+    final canViewFinance = await client.rpc(
+      'has_organization_permission',
+      params: {'p_organization_id': organization.id, 'p_permission': 'finance.read'},
+    );
+    final results = await Future.wait<dynamic>([
       client
           .from('projects')
           .select('id,name,status,created_at')
@@ -249,14 +255,12 @@ class _DashboardContentState extends State<_DashboardContent> {
           .from('site_tasks')
           .select('id,status')
           .eq('organization_id', organization.id),
-      client
-          .from('invoices')
-          .select('total,amount_paid,status')
-          .eq('organization_id', organization.id),
-      client
-          .from('expenses')
-          .select('amount,expense_date')
-          .eq('organization_id', organization.id),
+      canViewFinance == true
+          ? client.from('invoices').select('total,amount_paid,status').eq('organization_id', organization.id)
+          : Future.value(<dynamic>[]),
+      canViewFinance == true
+          ? client.from('expenses').select('amount,expense_date').eq('organization_id', organization.id)
+          : Future.value(<dynamic>[]),
       client
           .from('user_notifications')
           .select('id')
@@ -297,6 +301,7 @@ class _DashboardContentState extends State<_DashboardContent> {
       _outstandingInvoices = outstanding;
       _monthExpenses = monthExpenses;
       _unreadNotifications = notifications.length;
+      _canViewFinance = canViewFinance == true;
     });
   }
 
@@ -373,6 +378,14 @@ class _DashboardContentState extends State<_DashboardContent> {
                     _WelcomeBanner(
                       onOpenCalculators: widget.onOpenCalculators,
                     ),
+                    if (widget.client != null && _organization != null) ...[
+                      const SizedBox(height: 14),
+                      _RoleFocusCard(
+                        roleKey: _organization!.roleKey,
+                        onOpenProjects: widget.onOpenProjects,
+                        onOpenManagement: widget.onOpenManagement,
+                      ),
+                    ],
                     const SizedBox(height: 24),
                     if (widget.client == null)
                       _GuestDashboard(
@@ -475,6 +488,7 @@ class _DashboardContentState extends State<_DashboardContent> {
                           );
                         },
                       ),
+                      if (_canViewFinance) ...[
                       const SizedBox(height: 14),
                       LayoutBuilder(
                         builder: (context, box) {
@@ -507,6 +521,7 @@ class _DashboardContentState extends State<_DashboardContent> {
                           );
                         },
                       ),
+                      ],
                       const SizedBox(height: 28),
                       Row(
                         children: [
@@ -710,6 +725,95 @@ class _DashboardMessage extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _RoleFocusCard extends StatelessWidget {
+  const _RoleFocusCard({
+    required this.roleKey,
+    required this.onOpenProjects,
+    required this.onOpenManagement,
+  });
+  final String roleKey;
+  final VoidCallback onOpenProjects;
+  final VoidCallback onOpenManagement;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    late final IconData icon;
+    late final String title, description, action;
+    late final VoidCallback onTap;
+    switch (roleKey) {
+      case 'accountant':
+        icon = Icons.account_balance_wallet_rounded;
+        title = 'Votre espace financier';
+        description = 'Suivez les factures, les encaissements et les dépenses autorisés pour votre rôle.';
+        action = 'Ouvrir la gestion';
+        onTap = onOpenManagement;
+      case 'procurement':
+        icon = Icons.inventory_2_rounded;
+        title = 'Achats et approvisionnements';
+        description = 'Gardez un œil sur les achats, les fournisseurs et les mouvements de stock.';
+        action = 'Gérer les opérations';
+        onTap = onOpenManagement;
+      case 'site_supervisor':
+        icon = Icons.construction_rounded;
+        title = 'Conduite des travaux';
+        description = 'Concentrez-vous sur les chantiers, les tâches et les observations de terrain.';
+        action = 'Voir les chantiers';
+        onTap = onOpenProjects;
+      case 'engineer':
+      case 'project_manager':
+        icon = Icons.architecture_rounded;
+        title = 'Conception et coordination';
+        description = 'Retrouvez vos projets, les étapes d’exécution et les points à contrôler.';
+        action = 'Voir les projets';
+        onTap = onOpenProjects;
+      case 'client':
+        icon = Icons.home_work_rounded;
+        title = 'Suivi de vos travaux';
+        description = 'Consultez les projets auxquels vous êtes associé et les informations partagées.';
+        action = 'Voir les projets';
+        onTap = onOpenProjects;
+      default:
+        icon = Icons.business_center_rounded;
+        title = 'Vue d’ensemble de votre activité';
+        description = 'Pilotez les équipes, les projets et les opérations de votre organisation.';
+        action = 'Gérer l’entreprise';
+        onTap = onOpenManagement;
+    }
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: colors.secondary.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Icon(icon, color: colors.primary, size: 25),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 4),
+                  Text(description, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            FilledButton.tonal(onPressed: onTap, child: Text(action)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _WelcomeBanner extends StatelessWidget {
