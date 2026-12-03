@@ -118,3 +118,6 @@
 - La version précédente passe au statut « remplacée » et ses liens publics encore en attente sont révoqués; les anciennes réponses et instantanés restent conservés.
 - Création et édition sont maintenant atomiques côté base; le calcul des remises est harmonisé entre devis, PDF et portail public.
 - Tests transactionnels des révisions, snapshots, remises et montants exécutés avec rollback.
+
+
+- Le verrouillage des réponses publiques et de la création des révisions utilise maintenant le même ordre (devis puis lien de partage), afin d'éviter les interblocages lors d'une réponse client simultanée à une révision.
