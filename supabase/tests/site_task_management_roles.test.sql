@@ -23,7 +23,7 @@ begin
   insert into public.site_members(
     site_id,organization_id,user_id,role_key,status,
     can_view_finances,can_view_documents,can_post_observations
-  ) values(v_site,v_org,v_engineer,'engineer','active',false,false,true);
+  ) values(v_site,v_org,v_engineer,'engineer','active',false,false,false);
   perform set_config('request.jwt.claim.sub',v_engineer::text,true);
   if not public.has_site_permission(v_site,'tasks.manage') then
     raise exception 'An engineer must be allowed to manage tasks on the assigned site';
