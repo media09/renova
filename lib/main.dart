@@ -171,6 +171,7 @@ class _DashboardContentState extends State<_DashboardContent> {
   num _monthExpenses = 0;
   bool _canViewFinance = false;
   String _greetingName = '';
+  String _professionalCategory = 'other';
   bool _loading = true;
   String? _error;
 
@@ -195,7 +196,7 @@ class _DashboardContentState extends State<_DashboardContent> {
       if (user == null) throw const AuthException('Session expirée.');
       final profile = await client
           .from('profiles')
-          .select('full_name')
+          .select('full_name, professional_category')
           .eq('id', user.id)
           .maybeSingle();
       final organizations = await WorkspaceRepository(client).organizations();
@@ -203,6 +204,7 @@ class _DashboardContentState extends State<_DashboardContent> {
       _organizations = organizations;
       if (profile != null) {
         _greetingName = (profile['full_name'] as String? ?? '').trim();
+        _professionalCategory = (profile['professional_category'] as String? ?? 'other').trim();
       }
       if (_organization == null ||
           !organizations.any((o) => o.id == _organization!.id)) {
@@ -382,6 +384,7 @@ class _DashboardContentState extends State<_DashboardContent> {
                       const SizedBox(height: 14),
                       _RoleFocusCard(
                         roleKey: _organization!.roleKey,
+                        professionalCategory: _professionalCategory,
                         onOpenProjects: widget.onOpenProjects,
                         onOpenManagement: widget.onOpenManagement,
                       ),
@@ -730,10 +733,12 @@ class _DashboardMessage extends StatelessWidget {
 class _RoleFocusCard extends StatelessWidget {
   const _RoleFocusCard({
     required this.roleKey,
+    required this.professionalCategory,
     required this.onOpenProjects,
     required this.onOpenManagement,
   });
   final String roleKey;
+  final String professionalCategory;
   final VoidCallback onOpenProjects;
   final VoidCallback onOpenManagement;
 
@@ -743,7 +748,10 @@ class _RoleFocusCard extends StatelessWidget {
     late final IconData icon;
     late final String title, description, action;
     late final VoidCallback onTap;
-    switch (roleKey) {
+    final focusRole = const {'owner', 'admin', 'member'}.contains(roleKey) && professionalCategory != 'other' && professionalCategory != 'company'
+        ? professionalCategory
+        : roleKey;
+    switch (focusRole) {
       case 'accountant':
         icon = Icons.account_balance_wallet_rounded;
         title = 'Votre espace financier';
@@ -757,6 +765,7 @@ class _RoleFocusCard extends StatelessWidget {
         action = 'Gérer les opérations';
         onTap = onOpenManagement;
       case 'site_supervisor':
+      case 'site_manager':
       case 'mason':
       case 'artisan':
       case 'technician':
