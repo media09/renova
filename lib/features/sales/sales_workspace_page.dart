@@ -140,26 +140,20 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    if(existing==null){
     final number='DEV-'+DateTime.now().microsecondsSinceEpoch.toString();
     final quotationId=_uuidV4();
-    await widget.client.rpc('create_quotation',params:{
+    await widget.client.rpc('create_quotation_with_details',params:{
      'p_organization_id':org.id,'p_client_id':draft.clientId,'p_number':number,'p_lines':draft.lines,
-     'p_project_id':null,'p_valid_until':null,'p_tax_total':draft.taxTotal,'p_notes':draft.notes,'p_quotation_id':quotationId,
-    });
-    await widget.client.rpc('update_quotation_details',params:{
-     'p_quotation_id':quotationId,'p_project_title':draft.projectTitle,'p_project_type':draft.projectType,
-     'p_project_location':draft.projectLocation,'p_scope_description':draft.scopeDescription,
-     'p_estimated_duration_days':draft.estimatedDurationDays,'p_payment_terms':draft.paymentTerms,
-     'p_exclusions':draft.exclusions,'p_assumptions':draft.assumptions,'p_warranty_terms':draft.warrantyTerms,
+     'p_tax_total':draft.taxTotal,'p_notes':draft.notes,'p_quotation_id':quotationId,
+     'p_project_title':draft.projectTitle,'p_project_type':draft.projectType,'p_project_location':draft.projectLocation,
+     'p_scope_description':draft.scopeDescription,'p_estimated_duration_days':draft.estimatedDurationDays,
+     'p_payment_terms':draft.paymentTerms,'p_exclusions':draft.exclusions,'p_assumptions':draft.assumptions,'p_warranty_terms':draft.warrantyTerms,
     });
     if(mounted)RenovaFeedback.show(context,message:'Le devis détaillé a été créé et enregistré en brouillon.',kind:FeedbackKind.success);
    }else{
-    await widget.client.rpc('update_quotation_draft',params:{
+    await widget.client.rpc('save_quotation_draft',params:{
      'p_quotation_id':existing['id'],'p_lines':draft.lines,'p_tax_total':draft.taxTotal,'p_notes':draft.notes,
-    });
-    await widget.client.rpc('update_quotation_details',params:{
-     'p_quotation_id':existing['id'],'p_project_title':draft.projectTitle,'p_project_type':draft.projectType,
-     'p_project_location':draft.projectLocation,'p_scope_description':draft.scopeDescription,
-     'p_estimated_duration_days':draft.estimatedDurationDays,'p_payment_terms':draft.paymentTerms,
-     'p_exclusions':draft.exclusions,'p_assumptions':draft.assumptions,'p_warranty_terms':draft.warrantyTerms,
+     'p_project_title':draft.projectTitle,'p_project_type':draft.projectType,'p_project_location':draft.projectLocation,
+     'p_scope_description':draft.scopeDescription,'p_estimated_duration_days':draft.estimatedDurationDays,
+     'p_payment_terms':draft.paymentTerms,'p_exclusions':draft.exclusions,'p_assumptions':draft.assumptions,'p_warranty_terms':draft.warrantyTerms,
     });
     if(mounted)RenovaFeedback.show(context,message:'Le brouillon a été mis à jour. Une version précédente reste conservée dans l’historique.',kind:FeedbackKind.success);
    }
