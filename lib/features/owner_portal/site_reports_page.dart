@@ -54,6 +54,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
     final email = TextEditingController();
     final form = GlobalKey<FormState>();
     String selectedRole = 'owner';
+    bool canViewFinances = false;
     const roles = <String, String>{
       'owner': 'Propriétaire', 'client': 'Client', 'engineer': 'Ingénieur',
       'architect': 'Architecte', 'project_manager': 'Gestionnaire de projet',
@@ -91,13 +92,20 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                 items: roles.entries.map((entry) => DropdownMenuItem(value: entry.key, child: Text(entry.value))).toList(),
                 onChanged: (value) => setDialogState(() => selectedRole = value ?? 'owner'),
               ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: canViewFinances,
+                title: const Text('Autoriser la consultation des finances'),
+                subtitle: const Text('Désactivé par défaut pour protéger les données financières.'),
+                onChanged: (value) => setDialogState(() => canViewFinances = value),
+              ),
             ]),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
             FilledButton.icon(
               onPressed: () {
-                if (form.currentState!.validate()) Navigator.pop(dialogContext, {'email': email.text.trim().toLowerCase(), 'role': selectedRole});
+                if (form.currentState!.validate()) Navigator.pop(dialogContext, {'email': email.text.trim().toLowerCase(), 'role': selectedRole, 'canViewFinances': canViewFinances.toString()});
               },
               icon: const Icon(Icons.send_rounded),
               label: const Text('Créer l’invitation'),
@@ -115,7 +123,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
           'siteId': widget.access.site.id,
           'email': values['email'],
           'role': values['role'],
-          'canViewFinances': false,
+          'canViewFinances': values['canViewFinances'] == 'true',
           'canViewDocuments': true,
           'canPostObservations': true,
         },
