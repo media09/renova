@@ -41,5 +41,21 @@ begin
   ) then raise exception 'Atomic draft save totals or details are incorrect'; end if;
   if not exists(select 1 from public.quotation_revisions where quotation_id=v_quote and version_number=1) then
     raise exception 'Draft snapshot missing'; end if;
+  begin
+    perform public.save_quotation_draft(
+      v_quote,
+      '[{"description":"Doit être annulé","unit":"m²","quantity":9,"unit_price":9000,"discount_percent":0}]'::jsonb,
+      0,'Modification invalide',repeat('X',181),'building','Douala','Périmètre',30,'Paiement','Exclusions','Hypothèses','Garantie'
+    );
+    raise exception 'Expected oversized project title to be rejected';
+  exception when sqlstate '22023' then
+    null;
+  end;
+  if not exists (
+    select 1 from public.quotations
+    where id=v_quote and total=2950 and project_title='Villa R+1'
+  ) then raise exception 'Failed draft save partially changed the quotation'; end if;
+  if (select count(*) from public.quotation_revisions where quotation_id=v_quote)<>1 then
+    raise exception 'Failed draft save left an extra revision snapshot'; end if;
 end $$;
 rollback;
