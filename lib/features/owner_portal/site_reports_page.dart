@@ -81,7 +81,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
       final site = await widget.client.from('construction_sites')
           .select('id,project_id,organization_id').eq('id', widget.access.site.id).single();
       final userId = widget.client.auth.currentUser?.id;
-      if (userId == null) throw const AuthException('Votre session a expiré. Reconnectez-vous.');
+      if (userId == null) throw StateError('Votre session a expiré. Reconnectez-vous.');
       await widget.client.from('expenses').insert({
         'organization_id': site['organization_id'], 'project_id': site['project_id'],
         'site_id': site['id'], 'category': draft.category, 'description': draft.description,
