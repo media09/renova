@@ -149,3 +149,6 @@
 
 
 - Les invitations site-only sont protégées contre l'auto-invitation et l'élévation de privilèges : un chef de chantier externe peut inviter d'autres professionnels, mais ne peut ni s'accorder les finances, ni modifier son propre rôle via une invitation, ni remplacer les droits d'un membre déjà actif. Tests de non-escalade exécutés avec rollback.
+
+
+- Une suite `role_read_policies.test.sql` couvre désormais les lectures croisées : ingénieur sans accès aux finances ni au stock, comptable avec accès financier, technicien sans accès aux documents confidentiels, approvisionneur avec accès inventaire.
