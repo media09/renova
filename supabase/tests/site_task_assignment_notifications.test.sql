@@ -51,7 +51,7 @@ begin
       and category='task_claimed' and payload->>'task_id'=v_task::text
   ) then raise exception 'The task creator must be notified when a task is claimed'; end if;
 
-  update public.site_tasks set status='in_progress' where id=v_task;
+  perform public.set_my_site_task_status(v_task,'in_progress');
   if not exists(
     select 1 from public.user_notifications
     where user_id=v_user and organization_id=v_org
