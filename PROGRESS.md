@@ -69,3 +69,11 @@
 - Ajout d'un bloc d'orientation selon le rôle d'organisation (direction, comptabilité, approvisionnement, supervision de chantier, ingénierie/gestion de projet, client).
 - Les indicateurs financiers du tableau de bord ne sont plus chargés ni affichés pour les rôles sans la permission `finance.read`; la décision est vérifiée côté Supabase avant même de demander les factures et dépenses.
 - Les rôles comptable, direction, approvisionnement et gestion de projet conservent les indicateurs financiers uniquement si la matrice de permissions le permet.
+
+
+## Liaison du propriétaire au chantier — 3 décembre
+
+- Ajout d'une action d'invitation depuis le portail du chantier pour le propriétaire.
+- L'invitation est adressée à une adresse e-mail précise, expire après 7 jours et accorde un rôle propriétaire limité au chantier : documents et observations autorisés, finances désactivées par défaut.
+- Après connexion ou création de son compte avec la même adresse, le propriétaire peut accepter l'invitation et son compte est associé au chantier via `site_members`.
+- Le professionnel peut copier le lien et le transmettre par WhatsApp ou e-mail. Le propriétaire n'a toujours pas besoin de compte pour consulter le devis public; le compte est requis uniquement pour accéder au suivi privé du chantier.
