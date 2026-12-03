@@ -164,3 +164,6 @@
 
 
 - Un test de parcours complet valide maintenant la chaîne devis détaillé → lien public → acceptation du client → facture avec remise → création idempotente du projet et du chantier planifié. Le test est exécuté dans une transaction annulée.
+
+
+- La planification des tâches dispose maintenant d'une date de début et d'une échéance cohérente, ainsi que d'une vue chronologique de type Gantt simplifié, avec barres colorées selon l'état des tâches. La vue Liste reste disponible.
