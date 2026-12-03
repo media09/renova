@@ -11,7 +11,7 @@ class SalesPdfService{
  }
  static Future<void> _render({required String kind,required Map<String,dynamic> organization,required Map<String,dynamic> client,required Map<String,dynamic> document,required List<Map<String,dynamic>> lines}) async{
   final pdf=pw.Document();
-  final navy=PdfColor.fromHex('#10263D');final gold=PdfColor.fromHex('#FFB51B');final grey=PdfColor.fromHex('#667085');
+  final navy=PdfColor.fromHex('#123B78');final gold=PdfColor.fromHex('#FFB000');final grey=PdfColor.fromHex('#667085');
   final currencyCode=(document['currency_code']??'XAF').toString();final currency=currencyCode=='XAF'?'FCFA':currencyCode;
   pdf.addPage(pw.MultiPage(pageFormat:PdfPageFormat.a4,margin:const pw.EdgeInsets.all(36),build:(context)=>[
    pw.Row(mainAxisAlignment:pw.MainAxisAlignment.spaceBetween,crossAxisAlignment:pw.CrossAxisAlignment.start,children:[
@@ -104,10 +104,10 @@ class SalesPdfService{
   padding:const pw.EdgeInsets.all(12),
   decoration:pw.BoxDecoration(
    color:PdfColor.fromHex('#F3F6F9'),
-   border:pw.Border(left:pw.BorderSide(color:PdfColor.fromHex('#FFB51B'),width:3)),
+   border:pw.Border(left:pw.BorderSide(color:PdfColor.fromHex('#FFB000'),width:3)),
   ),
   child:pw.Column(crossAxisAlignment:pw.CrossAxisAlignment.start,children:[
-   pw.Text(title,style:pw.TextStyle(fontSize:8,fontWeight:pw.FontWeight.bold,color:PdfColor.fromHex('#10263D'))),
+   pw.Text(title,style:pw.TextStyle(fontSize:8,fontWeight:pw.FontWeight.bold,color:PdfColor.fromHex('#123B78'))),
    pw.SizedBox(height:6),
    ...lines.map((line)=>pw.Padding(padding:const pw.EdgeInsets.only(bottom:3),child:pw.Text(line,style:const pw.TextStyle(fontSize:9)))),
   ]),
