@@ -225,10 +225,10 @@ class _NotificationCard extends StatelessWidget {
     final unread = item['read_at'] == null;
     final category = (item['category'] ?? 'general').toString();
     final icon = switch (category) {
-      'site_report' => Icons.assignment_turned_in_outlined,
-      'site_observation' => Icons.comment_outlined,
-      'quotation' => Icons.request_quote_outlined,
-      'task' => Icons.task_alt_outlined,
+      'site_report' || 'site_report_published' => Icons.assignment_turned_in_outlined,
+      'site_observation' || 'observation_response' => Icons.comment_outlined,
+      'quotation' || 'quotation_response' => Icons.request_quote_outlined,
+      'task' || 'task_assigned' || 'task_status' || 'task_claimed' || 'task_released' => Icons.task_alt_outlined,
       'payment' => Icons.payments_outlined,
       _ => Icons.notifications_none_rounded,
     };
