@@ -228,9 +228,12 @@ class _ProjectsPageState extends State<ProjectsPage> {
       );
     } catch (error) {
       if (mounted) {
+        final message = error is PostgrestException && error.code == '42501'
+            ? 'Le serveur a refusé la création. Vérifiez votre session puis réessayez. Si le problème persiste, contactez le support.'
+            : _errorMessage(error);
         RenovaFeedback.show(
           context,
-          message: _errorMessage(error),
+          message: message,
           kind: FeedbackKind.error,
         );
       }
