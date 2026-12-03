@@ -62,7 +62,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
   @override
   void dispose() {
     final channel = _notificationChannel;
-    if (channel != null) unawaited(widget.client.removeChannel(channel));
+    if (channel != null) unawaited(widget.client.removeChannel(channel).then<void>((_) {}));
     super.dispose();
   }
 
