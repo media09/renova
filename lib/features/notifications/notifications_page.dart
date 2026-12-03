@@ -3,6 +3,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/feedback/renova_feedback.dart';
 import '../projects/data/workspace_repository.dart';
+import '../projects/presentation/site_tasks_page.dart';
+import '../owner_portal/site_reports_page.dart';
+import '../sales/sales_workspace_page.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({
@@ -79,6 +82,59 @@ class _NotificationsPageState extends State<NotificationsPage> {
       if (mounted) RenovaFeedback.show(context, message: 'La notification n’a pas pu être marquée comme lue.', kind: FeedbackKind.error);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openNotification(Map<String, dynamic> item) async {
+    if (item['read_at'] == null) await _markRead(item);
+    if (!mounted) return;
+    final payload = item['payload'] is Map
+        ? Map<String, dynamic>.from(item['payload'] as Map)
+        : <String, dynamic>{};
+    final siteId = payload['site_id']?.toString();
+    final taskId = payload['task_id']?.toString();
+    final quotationId = payload['quotation_id']?.toString();
+
+    try {
+      if (taskId != null && siteId != null) {
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => SiteTasksPage(client: widget.client, initialSiteId: siteId),
+        ));
+        return;
+      }
+      if (quotationId != null) {
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => SalesWorkspacePage(client: widget.client),
+        ));
+        return;
+      }
+      if (siteId != null) {
+        final repository = WorkspaceRepository(widget.client);
+        final accessList = await repository.mySiteAccess();
+        final matches = accessList.where((access) => access.site.id == siteId);
+        if (!mounted) return;
+        if (matches.isNotEmpty) {
+          await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => SiteReportsPage(
+              client: widget.client,
+              repository: repository,
+              access: matches.first,
+            ),
+          ));
+          return;
+        }
+      }
+      if (mounted) RenovaFeedback.show(
+        context,
+        message: 'Cette notification a été lue. Ouvrez le module concerné pour consulter les détails.',
+        kind: FeedbackKind.information,
+      );
+    } catch (_) {
+      if (mounted) RenovaFeedback.show(
+        context,
+        message: 'Le contenu associé à cette notification n’est pas accessible pour le moment.',
+        kind: FeedbackKind.warning,
+      );
     }
   }
 
@@ -205,7 +261,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       else
                         for (final item in visible) _NotificationCard(
                           item: item,
-                          onTap: () => _markRead(item),
+                          onTap: () => _openNotification(item),
                         ),
                     ],
                   ),
@@ -241,7 +297,7 @@ class _NotificationCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 9),
       color: unread ? colors.primaryContainer.withValues(alpha: .28) : null,
       child: InkWell(
-        onTap: unread ? onTap : null,
+        onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         child: Padding(
           padding: const EdgeInsets.all(15),
