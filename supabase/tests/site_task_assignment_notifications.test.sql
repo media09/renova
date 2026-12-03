@@ -35,28 +35,37 @@ begin
   insert into public.site_members(
     site_id,organization_id,user_id,role_key,status,
     can_view_finances,can_view_documents,can_post_observations
-  ) values(v_site,v_org,v_other,'site_supervisor','active',false,false,false);
+  ) values(v_site,v_org,v_other,'mason','active',false,false,false);
 
-  insert into public.site_tasks(id,site_id,organization_id,title,assigned_to,created_by)
-  values(v_task,v_site,v_org,'Préparer le coffrage',v_other,v_user);
+  insert into public.site_tasks(id,site_id,organization_id,title,created_by)
+  values(v_task,v_site,v_org,'Préparer le coffrage',v_user);
 
+  perform set_config('request.jwt.claim.sub',v_other::text,true);
+  perform public.claim_site_task(v_task);
+  if (select assigned_to from public.site_tasks where id=v_task) is distinct from v_other then
+    raise exception 'An eligible professional must be able to claim an unassigned task';
+  end if;
   if not exists(
     select 1 from public.user_notifications
-    where user_id=v_other and organization_id=v_org
-      and category='task_assigned'
-      and payload->>'task_id'=v_task::text
-  ) then
-    raise exception 'The assigned professional must receive a notification';
-  end if;
+    where user_id=v_user and organization_id=v_org
+      and category='task_claimed' and payload->>'task_id'=v_task::text
+  ) then raise exception 'The task creator must be notified when a task is claimed'; end if;
 
   update public.site_tasks set status='in_progress' where id=v_task;
   if not exists(
     select 1 from public.user_notifications
     where user_id=v_user and organization_id=v_org
-      and category='task_status'
-      and payload->>'task_id'=v_task::text
-  ) then
-    raise exception 'The task creator must receive a status notification';
+      and category='task_status' and payload->>'task_id'=v_task::text
+  ) then raise exception 'The task creator must receive a status notification'; end if;
+
+  perform public.release_site_task(v_task);
+  if (select assigned_to from public.site_tasks where id=v_task) is not null then
+    raise exception 'The current assignee must be able to release the task';
   end if;
+  if not exists(
+    select 1 from public.user_notifications
+    where user_id=v_user and organization_id=v_org
+      and category='task_released' and payload->>'task_id'=v_task::text
+  ) then raise exception 'The task creator must be notified when a task is released'; end if;
 end $$;
 rollback;
