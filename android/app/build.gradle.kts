@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.renova.app"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
