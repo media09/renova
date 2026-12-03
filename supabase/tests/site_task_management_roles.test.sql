@@ -18,10 +18,10 @@ begin
   values(v_project,v_org,v_client,'Projet','planning',v_user);
   insert into public.construction_sites(id,organization_id,project_id,name,status,created_by)
   values(v_site,v_org,v_project,'Chantier','active',v_user);
-  insert into public.site_members(
-    site_id,organization_id,user_id,role_key,status,
-    can_view_finances,can_view_documents,can_post_observations
-  ) values(v_site,v_org,v_user,'engineer','active',false,false,true);
+  update public.site_members
+  set role_key='engineer',status='active',can_view_finances=false,
+      can_view_documents=false,can_post_observations=true
+  where site_id=v_site and user_id=v_user;
   perform set_config('request.jwt.claim.sub',v_user::text,true);
   if not public.has_site_permission(v_site,'tasks.manage') then
     raise exception 'An engineer must be allowed to manage tasks on the assigned site';
