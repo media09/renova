@@ -169,29 +169,16 @@ Deno.serve(async (request: Request): Promise<Response> => {
       if (!["accepted", "changes_requested", "rejected"].includes(status) || name.length < 2 || name.length > 120 || email.length > 254 || message.length > 2000) {
         return json(400, { error: "Vérifiez les informations de votre réponse." });
       }
-      const { data: updated, error: updateError } = await admin.from("quotation_share_links").update({
-        response_status: status, respondent_name: name, respondent_email: email || null,
-        response_message: message || null, responded_at: new Date().toISOString(),
-      }).eq("id", share.id).eq("response_status", "pending").is("revoked_at", null)
-        .gt("expires_at", new Date().toISOString()).select("id").maybeSingle();
-      if (updateError || !updated) return json(409, { error: "Une réponse a déjà été enregistrée ou le lien n’est plus actif." });
-      const { data: quote } = await admin.from("quotations").select("number").eq("id", share.quotation_id).maybeSingle();
-      if (quote) {
-        const title = status === "accepted" ? "Devis accepté par le client" : status === "rejected" ? "Devis refusé par le client" : "Modification demandée sur un devis";
-        const bodyText = status === "accepted" ? `${name} a accepté le devis ${quote.number}.` : status === "rejected" ? `${name} a refusé le devis ${quote.number}.` : `${name} demande une modification du devis ${quote.number}.`;
-        const { data: members } = await admin.from("organization_members").select("user_id")
-          .eq("organization_id", share.organization_id).eq("status", "active");
-        if (members?.length) {
-          const notifications = members.map((member) => ({
-            user_id: member.user_id,
-            organization_id: share.organization_id,
-            category: "quotation_response",
-            title,
-            body: bodyText,
-            payload: { quotation_id: share.quotation_id, response_status: status },
-          }));
-          await admin.from("user_notifications").insert(notifications);
-        }
+      const { data: recorded, error: responseError } = await admin.rpc("record_public_quotation_response", {
+        p_share_id: share.id,
+        p_status: status,
+        p_name: name,
+        p_email: email || null,
+        p_message: message || null,
+      });
+      if (responseError || !recorded) {
+        console.error("quotation response rejected", responseError?.message);
+        return json(409, { error: "Une réponse a déjà été enregistrée ou le devis n’accepte plus de réponse." });
       }
       const label = status === "accepted" ? "accepté" : status === "rejected" ? "refusé" : "une modification demandée";
       return json(200, { message: `Votre réponse a été enregistrée : devis ${label}. Le professionnel en a été informé.` });
