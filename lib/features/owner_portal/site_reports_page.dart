@@ -66,7 +66,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
         .select('budget').eq('id', projectId).maybeSingle();
     final expenseRows = await widget.client.from('expenses')
         .select('amount,description,category,expense_date,status')
-        .eq('project_id', projectId)
+        .or('project_id.eq.$projectId,site_id.eq.${widget.access.site.id}')
         .inFilter('status', ['recorded', 'reimbursed'])
         .order('expense_date', ascending: false);
     final invoiceRows = await widget.client.from('invoices')
