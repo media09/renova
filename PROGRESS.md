@@ -49,7 +49,7 @@
 - La page publique affiche un instantané du devis (professionnel, client, lignes, montants et conditions) et permet au client d'accepter, de refuser ou de demander une modification sans installer RENOVA.
 - Les réponses sont enregistrées dans une transaction serveur : verrouillage du partage, contrôle de l'expiration, mise à jour de l'état du devis, notifications aux membres de l'organisation et journal d'audit.
 - L'instantané, le jeton, le devis associé et le créateur sont protégés contre toute modification après création.
-- Le professionnel peut copier le lien depuis l'espace Devis et le transmettre notamment par WhatsApp.
+- Le professionnel peut copier le lien depuis l'espace Devis et le transmettre notamment par WhatsApp; l'espace commercial affiche ensuite les consultations et la réponse du client et permet de révoquer un lien encore actif.
 - Un devis accepté peut être transformé en projet et chantier en reprenant le client et le budget du devis. La conversion est idempotente et vérifie les permissions projets/chantiers.
 - Nouvelle identité visuelle : bleu architectural profond, or plus lumineux, accent émeraude, surfaces plus contrastées, typographie plus affirmée.
 - Migration déployée sur Supabase et fonction Edge `quotation-share` active. Tests SQL de garde d'accès du RPC de réponse et présence du trigger d'immutabilité exécutés.
