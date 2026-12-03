@@ -93,3 +93,6 @@
 - Un professionnel invité peut accéder au chantier qui lui a été attribué sans recevoir automatiquement un accès à toute l'organisation. Les droits sont limités au chantier et aux options documents, observations et finances.
 - Les rôles ingénieur/architecte peuvent publier les rapports selon leur accès; les chefs de chantier, gestionnaires de projet et entrepreneurs peuvent gérer les opérations du chantier attribué. Les finances restent fermées par défaut.
 - Les fonctions RLS et les contrôles site ont été ajustés; tests transactionnels avec rollback validant l'accès site-only, la permission documents/observations et le refus d'accès financier.
+
+
+- Le test d'acceptation d'invitation a également révélé et corrigé une ambiguïté SQL dans le conflit de clé primaire de `accept_site_invitation`. Le test transactionnel couvre désormais la création, l'acceptation avec la bonne adresse e-mail et l'accès limité au chantier d'un architecte externe.
