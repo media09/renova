@@ -146,7 +146,14 @@ function renderPage(snapshot: Record<string, unknown>, token: string): Response 
   form.addEventListener('submit',async e=>{e.preventDefault();const button=e.submitter;const data=Object.fromEntries(new FormData(form).entries());data.status=button.dataset.status;button.disabled=true;result.className='status';result.textContent='Transmission de votre réponse…';
   try{const response=await fetch(location.href,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const payload=await response.json();if(!response.ok)throw new Error(payload.error||'Réponse impossible');form.remove();result.textContent=payload.message||'Votre réponse a été enregistrée. Merci.';}catch(err){result.textContent=err.message;button.disabled=false;}});
   </script></body></html>`;
-  return new Response(page, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
+  return new Response(page, { headers: {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": "noindex, nofollow",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+  } });
 }
 
 Deno.serve(async (request: Request): Promise<Response> => {
@@ -214,7 +221,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       .eq("token_hash", tokenHash).maybeSingle();
     if (error || !share || share.revoked_at || new Date(share.expires_at).getTime() <= Date.now()) {
       return request.method === "GET"
-        ? new Response("<!doctype html><meta charset=utf-8><title>Lien indisponible</title><h2>Ce lien de devis n’est plus disponible.</h2><p>Demandez au professionnel de vous transmettre un nouveau lien.</p>", { status: 410, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } })
+        ? new Response("<!doctype html><meta charset=utf-8><title>Lien indisponible</title><h2>Ce lien de devis n’est plus disponible.</h2><p>Demandez au professionnel de vous transmettre un nouveau lien.</p>", { status: 410, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow" } })
         : json(410, { error: "Ce lien de devis n’est plus disponible." });
     }
     if (request.method === "GET") {
