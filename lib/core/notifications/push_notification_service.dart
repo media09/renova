@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -24,7 +23,7 @@ Future<void> renovaFirebaseMessagingBackgroundHandler(
   RemoteMessage message,
 ) async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (Platform.isAndroid && Firebase.apps.isEmpty) {
+  if (defaultTargetPlatform == TargetPlatform.android && Firebase.apps.isEmpty) {
     await Firebase.initializeApp();
   }
 }
@@ -40,7 +39,7 @@ class PushNotificationService {
   static String? _registeredUserId;
 
   static Future<void> initialize(SupabaseClient? client) async {
-    if (_initialized || kIsWeb || !Platform.isAndroid) return;
+    if (_initialized || kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     _initialized = true;
     _client = client;
 
@@ -82,7 +81,7 @@ class PushNotificationService {
 
       final currentUser = client?.auth.currentUser;
       if (currentUser != null) {
-        await _registerCurrentToken(currentUser.id);
+        await _enableForUser(currentUser.id);
       }
 
       _tokenSubscription = messaging.onTokenRefresh.listen((token) async {
@@ -96,7 +95,7 @@ class PushNotificationService {
           if (user == null) {
             await _removeCurrentDeviceToken();
           } else {
-            await _registerCurrentToken(user.id);
+            await _enableForUser(user.id);
           }
         });
       }
@@ -111,6 +110,19 @@ class PushNotificationService {
       debugPrint('RENOVA push initialization skipped: $error');
       debugPrintStack(stackTrace: stackTrace);
     }
+  }
+
+  static Future<void> _enableForUser(String userId) async {
+    final settings = await FirebaseMessaging.instance.requestPermission(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+    if (settings.authorizationStatus == AuthorizationStatus.denied) {
+      debugPrint('RENOVA notifications permission denied by the user.');
+      return;
+    }
+    await _registerCurrentToken(userId);
   }
 
   static Future<void> _registerCurrentToken(String userId) async {
