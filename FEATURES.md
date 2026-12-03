@@ -26,6 +26,6 @@
 | Marketplace | Annonces, recherche et demandes acheteur/vendeur; modération, images et vérification des fournisseurs à faire |
 | Bibliothèque technique | Articles, catégories, sources et favoris; corpus initial et validation éditoriale à alimenter |
 | Hors ligne/analytics/admin | Synchronisation hors ligne, tableaux analytiques avancés et console de modération à faire |
-| APK Android | Workflow de build; APK release de la dernière série en cours de vérification |
+| APK Android | APK release en cours de build sur le dernier commit; Web release compilé et artefact publié; iOS release non signé compilé sur le commit précédent, nouveau build en file |
 
 Les modules dont les workflows ne sont pas terminés ne doivent pas être présentés comme prêts à l'exploitation.
