@@ -14,7 +14,7 @@
 | Jalons | Pondération, progression globale, création et rapports liés aux jalons |
 | Tâches | Création, statuts, échéances et RLS; dépendances/Gantt à faire |
 | Comptabilité | Plan de comptes, journal, posting équilibré/idempotent, balance générale, compte de résultat, bilan et trésorerie |
-| Ventes | Devis multi-lignes, acceptation, conversion facture, émission et paiements comptabilisés; PDF devis/facture |
+| Ventes | Devis multi-lignes, PDF, partage public sans compte (lien expirant, instantané immuable), acceptation/refus/demande de modification avec notifications; conversion du devis accepté en projet + chantier; factures et paiements comptabilisés |
 | Clients/fournisseurs/matériaux/entrepôts | Premières listes et créations Flutter |
 | Stocks | Soldes par dépôt, réceptions, sorties, ajustements et transferts transactionnels |
 | Achats | Commandes multi-articles, soumission, approbation et réception qui alimente le stock |
