@@ -14,13 +14,13 @@
 | Jalons | Pondération, progression globale, création et rapports liés aux jalons |
 | Tâches | Création, statuts, échéances et RLS; dépendances/Gantt à faire |
 | Comptabilité | Plan de comptes, journal, posting équilibré/idempotent, balance générale, compte de résultat, bilan et trésorerie |
-| Ventes | Devis BTP détaillés, édition des brouillons, historique immuable et révisions numérotées, PDF enrichis, partage public sans compte (lien expirant, instantané immuable), acceptation/refus/demande de modification avec notifications; conversion du devis accepté en projet + chantier; factures et paiements comptabilisés |
+| Ventes | Devis BTP détaillés, quantités issues des calculateurs, édition des brouillons, historique immuable et révisions numérotées, PDF enrichis, partage public sans compte (lien expirant, instantané immuable), acceptation/refus/demande de modification avec notifications; conversion du devis accepté en projet + chantier; factures et paiements comptabilisés |
 | Clients/fournisseurs/matériaux/entrepôts | Premières listes et créations Flutter |
 | Stocks | Soldes par dépôt, réceptions, sorties, ajustements et transferts transactionnels |
 | Achats | Commandes multi-articles, soumission, approbation et réception qui alimente le stock |
 | Personnel | Dossiers employés, affectations chantier, feuilles de temps et validation; paie et conformité sociale à faire |
 | Documents | Import privé, métadonnées et accès signé; versions avancées, annotations et prévisualisation technique à approfondir |
-| Portail propriétaire | Rapports, jalons, observations, réponses, documents partagés et invitation du propriétaire/membres au chantier |
+| Portail propriétaire | Rapports, jalons, observations, documents partagés, suivi financier contrôlé et invitations des membres du chantier |
 | Notifications | Tables, préférences, tokens et déclencheurs in-app; FCM à faire |
 | Abonnements | Table et plans configurables; facturation récurrente, webhooks et contrôle des droits à faire |
 | Marketplace | Annonces, recherche et demandes acheteur/vendeur; modération, images et vérification des fournisseurs à faire |
