@@ -1147,6 +1147,7 @@ class _TopBar extends StatelessWidget {
             tooltip: 'Se déconnecter',
             onPressed: () async {
               try {
+                await PushNotificationService.unregisterCurrentDevice();
                 await Supabase.instance.client.auth.signOut();
                 if (context.mounted) {
                   RenovaFeedback.show(
