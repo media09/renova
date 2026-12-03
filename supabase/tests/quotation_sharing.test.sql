@@ -57,5 +57,9 @@ begin
     select 1 from public.projects
     where id=(v_result->>'project_id')::uuid and budget=50000 and client_id=v_client
   ) then raise exception 'Project did not preserve client and accepted budget'; end if;
+  if not exists (
+    select 1 from public.construction_sites
+    where id=(v_result->>'site_id')::uuid and status='planned'
+  ) then raise exception 'New construction site should start in planned status'; end if;
 end $$;
 rollback;
