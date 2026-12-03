@@ -40,11 +40,19 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
 
   Future<void> _loadMilestonePermission() async {
     try {
-      final allowed = await widget.client.rpc('has_site_permission', params: {
-        'p_site_id': widget.access.site.id,
-        'p_permission': 'sites.manage',
-      });
-      if (mounted) setState(() => _canManageMilestones = allowed == true);
+      final site = await widget.client.from('construction_sites')
+          .select('organization_id').eq('id', widget.access.site.id).single();
+      final results = await Future.wait([
+        widget.client.rpc('has_organization_permission', params: {
+          'p_organization_id': site['organization_id'],
+          'p_permission': 'sites.manage',
+        }),
+        widget.client.rpc('has_site_permission', params: {
+          'p_site_id': widget.access.site.id,
+          'p_permission': 'sites.manage',
+        }),
+      ]);
+      if (mounted) setState(() => _canManageMilestones = results.any((value) => value == true));
     } catch (_) {
       if (mounted) setState(() => _canManageMilestones = false);
     }
