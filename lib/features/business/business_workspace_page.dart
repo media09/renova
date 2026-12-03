@@ -10,6 +10,7 @@ import '../workforce/workforce_workspace_page.dart';
 import '../marketplace/marketplace_page.dart';
 import '../technical_library/technical_library_page.dart';
 import '../projects/data/workspace_repository.dart';
+import '../notifications/notifications_page.dart';
 
 class _BusinessModule {
  const _BusinessModule(this.title,this.subtitle,this.table,this.icon,this.permission,this.fields);
@@ -108,6 +109,10 @@ class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
    }catch(_){if(mounted)RenovaFeedback.show(context,message:'La vérification de vos autorisations a échoué. Réessayez.',kind:FeedbackKind.error);return;}
   }
   if(!mounted)return;
+  if(module.table=='user_notifications'){
+   await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>NotificationsPage(client:widget.client,organization:org)));
+   return;
+  }
   if(module.table=='marketplace_listings'){
    await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>MarketplacePage(client:widget.client,organizationId:org.id)));
    return;
