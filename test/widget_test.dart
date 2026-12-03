@@ -5,6 +5,7 @@ import 'package:renova/features/authentication/authentication_repository.dart';
 import 'package:renova/features/calculators/concrete_volume.dart';
 import 'package:renova/features/calculators/calculator_engine.dart';
 import 'package:renova/features/calculators/calculator_toolkit_page.dart';
+import 'package:renova/features/projects/data/workspace_repository.dart';
 import 'package:renova/main.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -196,5 +197,24 @@ void main() {
         throwsArgumentError,
       );
     });
+  });
+
+  test('lit les tâches de chantier avec leur priorité et leur attribution', () {
+    final task = SiteTaskSummary.fromJson({
+      'id': 'task-1',
+      'title': 'Couler la dalle',
+      'status': 'in_progress',
+      'priority': 'urgent',
+      'description': 'Vérifier le coffrage avant le coulage.',
+      'starts_on': '2026-12-04',
+      'due_on': '2026-12-06',
+      'assigned_to': 'user-1',
+    });
+    expect(task.id, 'task-1');
+    expect(task.status, 'in_progress');
+    expect(task.priority, 'urgent');
+    expect(task.assignedTo, 'user-1');
+    expect(task.startsOn, '2026-12-04');
+    expect(task.dueOn, '2026-12-06');
   });
 }
