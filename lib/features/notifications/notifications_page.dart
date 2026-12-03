@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -27,11 +29,41 @@ class _NotificationsPageState extends State<NotificationsPage> {
   bool _busy = false;
   String? _error;
   String _filter = 'all';
+  RealtimeChannel? _notificationChannel;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _subscribeToNotifications();
+  }
+
+  void _subscribeToNotifications() {
+    final userId = widget.client.auth.currentUser?.id;
+    if (userId == null) return;
+    _notificationChannel = widget.client
+        .channel('renova-notifications-$userId-${widget.organization.id}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'user_notifications',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: userId,
+          ),
+          callback: (_) {
+            if (mounted) _load();
+          },
+        )
+        .subscribe();
+  }
+
+  @override
+  void dispose() {
+    final channel = _notificationChannel;
+    if (channel != null) unawaited(widget.client.removeChannel(channel));
+    super.dispose();
   }
 
   Future<void> _load() async {
