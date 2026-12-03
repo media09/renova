@@ -29,7 +29,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   final org=_organization;if(org==null)return;
   final r=await Future.wait<dynamic>([
    widget.client.from('clients').select('id,display_name').eq('organization_id',org.id).order('display_name'),
-   widget.client.from('quotations').select('id,client_id,project_id,number,status,issue_date,valid_until,subtotal,tax_total,discount_total,total,notes,currency_code,project_title,project_type,project_location,scope_description,estimated_duration_days,payment_terms,exclusions,assumptions,warranty_terms,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
+   widget.client.from('quotations').select('id,client_id,project_id,number,status,issue_date,valid_until,subtotal,tax_total,discount_total,total,notes,currency_code,project_title,project_type,project_location,scope_description,estimated_duration_days,payment_terms,exclusions,assumptions,warranty_terms,revision_of,revision_number,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
    widget.client.from('invoices').select('id,client_id,number,status,issue_date,due_date,subtotal,tax_total,total,amount_paid,notes,currency_code,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
    widget.client.rpc('has_organization_permission',params:{'p_organization_id':org.id,'p_permission':'finance.manage'}),
   ]);
@@ -114,33 +114,71 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    ])
   ])));
  }
- Future<void> _newQuotation() async{
+ Future<void> _newQuotation([Map<String,dynamic>? existing]) async{
   final org=_organization;if(org==null)return;
-  final draft=await showDialog<_QuotationDraft>(context:context,builder:(_)=>_QuotationDialog(clients:_clients));
-  if(draft==null)return;setState(()=>_busy=true);
-  try{
-   final number='DEV-'+DateTime.now().microsecondsSinceEpoch.toString();
-   final quotationId=_uuidV4();
-   await widget.client.rpc('create_quotation',params:{
-    'p_organization_id':org.id,'p_client_id':draft.clientId,'p_number':number,'p_lines':draft.lines,
-    'p_project_id':null,'p_valid_until':null,'p_tax_total':draft.taxTotal,'p_notes':draft.notes,'p_quotation_id':quotationId,
-   });
+  List<Map<String,dynamic>> initialLines=[];
+  if(existing!=null){
    try{
+    final rows=await widget.client.from('quotation_lines')
+      .select('description,unit,quantity,unit_price,discount_percent')
+      .eq('quotation_id',existing['id']).order('position');
+    initialLines=rows.map((row)=>Map<String,dynamic>.from(row)).toList();
+   }catch(_){
+    if(mounted)RenovaFeedback.show(context,message:'Les lignes du devis ne peuvent pas être chargées pour modification.',kind:FeedbackKind.error);
+    return;
+   }
+  }
+  final draft=await showDialog<_QuotationDraft>(
+   context:context,
+   builder:(_)=>_QuotationDialog(clients:_clients,initialQuote:existing,initialLines:initialLines),
+  );
+  if(draft==null)return;
+  setState(()=>_busy=true);
+  try{
+   if(existing==null){
+    final number='DEV-'+DateTime.now().microsecondsSinceEpoch.toString();
+    final quotationId=_uuidV4();
+    await widget.client.rpc('create_quotation',params:{
+     'p_organization_id':org.id,'p_client_id':draft.clientId,'p_number':number,'p_lines':draft.lines,
+     'p_project_id':null,'p_valid_until':null,'p_tax_total':draft.taxTotal,'p_notes':draft.notes,'p_quotation_id':quotationId,
+    });
     await widget.client.rpc('update_quotation_details',params:{
      'p_quotation_id':quotationId,'p_project_title':draft.projectTitle,'p_project_type':draft.projectType,
      'p_project_location':draft.projectLocation,'p_scope_description':draft.scopeDescription,
      'p_estimated_duration_days':draft.estimatedDurationDays,'p_payment_terms':draft.paymentTerms,
      'p_exclusions':draft.exclusions,'p_assumptions':draft.assumptions,'p_warranty_terms':draft.warrantyTerms,
     });
-   }catch(_){
-    if(mounted)RenovaFeedback.show(context,message:'Le devis est créé, mais certaines précisions techniques n’ont pas été enregistrées. Ouvrez le devis et complétez-les avant de l’envoyer.',kind:FeedbackKind.warning);
-    await _loadData();
-    return;
+    if(mounted)RenovaFeedback.show(context,message:'Le devis détaillé a été créé et enregistré en brouillon.',kind:FeedbackKind.success);
+   }else{
+    await widget.client.rpc('update_quotation_draft',params:{
+     'p_quotation_id':existing['id'],'p_lines':draft.lines,'p_tax_total':draft.taxTotal,'p_notes':draft.notes,
+    });
+    await widget.client.rpc('update_quotation_details',params:{
+     'p_quotation_id':existing['id'],'p_project_title':draft.projectTitle,'p_project_type':draft.projectType,
+     'p_project_location':draft.projectLocation,'p_scope_description':draft.scopeDescription,
+     'p_estimated_duration_days':draft.estimatedDurationDays,'p_payment_terms':draft.paymentTerms,
+     'p_exclusions':draft.exclusions,'p_assumptions':draft.assumptions,'p_warranty_terms':draft.warrantyTerms,
+    });
+    if(mounted)RenovaFeedback.show(context,message:'Le brouillon a été mis à jour. Une version précédente reste conservée dans l’historique.',kind:FeedbackKind.success);
    }
-   if(mounted)RenovaFeedback.show(context,message:'Le devis détaillé a été créé et enregistré en brouillon.',kind:FeedbackKind.success);
    await _loadData();
-  }catch(_){if(mounted)RenovaFeedback.show(context,message:'Le devis n’a pas été créé. Vérifiez les lignes, les quantités et les montants.',kind:FeedbackKind.error);}
-  finally{if(mounted)setState(()=>_busy=false);}
+  }catch(_){
+   if(mounted)RenovaFeedback.show(context,message:'Le devis n’a pas pu être enregistré. Vérifiez les lignes, les quantités, les montants et le statut brouillon.',kind:FeedbackKind.error);
+  }finally{if(mounted)setState(()=>_busy=false);}
+ }
+ Future<void> _createQuotationRevision(Map<String,dynamic> quote) async{
+  setState(()=>_busy=true);
+  try{
+   final newId=_uuidV4();
+   final result=await widget.client.rpc('create_quotation_revision',params:{
+    'p_source_quotation_id':quote['id'],'p_new_quotation_id':newId,
+   });
+   final number=result is Map?result['number']?.toString()??'nouvelle révision':'nouvelle révision';
+   if(mounted)RenovaFeedback.show(context,message:'La révision '+number+' a été créée en brouillon. Modifiez-la avant de la renvoyer au client.',kind:FeedbackKind.success);
+   await _loadData();
+  }catch(_){
+   if(mounted)RenovaFeedback.show(context,message:'La révision n’a pas pu être créée. Vérifiez que le devis n’est pas déjà transformé en projet.',kind:FeedbackKind.error);
+  }finally{if(mounted)setState(()=>_busy=false);}
  }
  Future<void> _revokeShare(String shareId) async{
   final org=_organization;if(org==null)return;
