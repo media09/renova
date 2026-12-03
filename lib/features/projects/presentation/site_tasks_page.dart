@@ -151,34 +151,96 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                           final task = tasks[index];
                           final done = task.status == 'done';
                           return Card(
-                            child: CheckboxListTile(
-                              value: done,
-                              onChanged: !_canManageTasks
-                                  ? null
-                                  : (_) => _setStatus(task, done ? 'todo' : 'done'),
-                              title: Text(
-                                task.title,
-                                style: TextStyle(
-                                  decoration: done
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                ),
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              child: Column(
+                                children: [
+                                  CheckboxListTile(
+                                    value: done,
+                                    onChanged: !_canManageTasks
+                                        ? null
+                                        : (_) => _setStatus(task, done ? 'todo' : 'done'),
+                                    title: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            task.title,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              decoration: done ? TextDecoration.lineThrough : null,
+                                            ),
+                                          ),
+                                        ),
+                                        if (_canManageTasks)
+                                          PopupMenuButton<String>(
+                                            tooltip: 'Modifier le statut',
+                                            onSelected: (value) => _setStatus(task, value),
+                                            itemBuilder: (_) => const [
+                                              PopupMenuItem(value: 'todo', child: Text('À faire')),
+                                              PopupMenuItem(value: 'in_progress', child: Text('En cours')),
+                                              PopupMenuItem(value: 'blocked', child: Text('Bloquée')),
+                                              PopupMenuItem(value: 'done', child: Text('Terminée')),
+                                            ],
+                                          ),
+                                      ],
+                                    ),
+                                    subtitle: Text(
+                                      '${task.status == 'done'
+                                          ? 'Terminée'
+                                          : task.status == 'in_progress'
+                                          ? 'En cours'
+                                          : task.status == 'blocked'
+                                          ? 'Bloquée'
+                                          : 'À faire'} · Priorité : ${_priorityLabel(task.priority)}'
+                                      '${task.startsOn == null ? '' : ' · Début ${_date(task.startsOn!)}'}'
+                                      '${task.dueOn == null ? '' : ' · Échéance ${_date(task.dueOn!)}'}'
+                                      '${task.description == null ? '' : '\n${task.description}'}'
+                                      '${task.assignedTo == null ? '\nNon attribuée' : task.assignedTo == widget.client.auth.currentUser?.id ? '\nAttribuée à vous' : '\nAttribuée à un membre'}',
+                                    ),
+                                    secondary: Icon(
+                                      task.priority == 'urgent'
+                                          ? Icons.priority_high_rounded
+                                          : task.priority == 'high'
+                                          ? Icons.flag_rounded
+                                          : Icons.task_alt,
+                                      color: task.priority == 'urgent'
+                                          ? Theme.of(context).colorScheme.error
+                                          : Theme.of(context).colorScheme.primary,
+                                    ),
+                                    controlAffinity: ListTileControlAffinity.trailing,
+                                  ),
+                                  if (_canManageTasks)
+                                    Padding(
+                                      padding: const EdgeInsets.only(left: 14, right: 10, bottom: 6),
+                                      child: Row(
+                                        children: [
+                                          PopupMenuButton<String>(
+                                            tooltip: 'Changer la priorité',
+                                            onSelected: (value) => _setPriority(task, value),
+                                            itemBuilder: (_) => const [
+                                              PopupMenuItem(value: 'low', child: Text('Priorité basse')),
+                                              PopupMenuItem(value: 'normal', child: Text('Priorité normale')),
+                                              PopupMenuItem(value: 'high', child: Text('Priorité élevée')),
+                                              PopupMenuItem(value: 'urgent', child: Text('Urgente')),
+                                            ],
+                                            child: Chip(
+                                              avatar: const Icon(Icons.flag_outlined, size: 16),
+                                              label: Text(_priorityLabel(task.priority)),
+                                            ),
+                                          ),
+                                          const Spacer(),
+                                          if (task.assignedTo == null)
+                                            TextButton.icon(
+                                              onPressed: () => _assignToMe(task),
+                                              icon: const Icon(Icons.person_add_alt_1_outlined, size: 17),
+                                              label: const Text('M’affecter'),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                ],
                               ),
-                              subtitle: Text(
-                                '${task.status == 'done'
-                                    ? 'Terminée'
-                                    : task.status == 'in_progress'
-                                    ? 'En cours'
-                                    : task.status == 'blocked'
-                                    ? 'Bloquée'
-                                    : 'À faire'}${task.startsOn == null ? '' : ' · Début ${_date(task.startsOn!)}'}${task.dueOn == null ? '' : ' · Échéance ${_date(task.dueOn!)}'}${task.description == null ? '' : '\n${task.description}'}',
-                              ),
-                              secondary: Icon(
-                                task.priority == 'urgent'
-                                    ? Icons.priority_high
-                                    : Icons.task_alt,
-                              ),
-                              controlAffinity: ListTileControlAffinity.trailing,
                             ),
                           );
                         },
@@ -196,6 +258,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
         description = TextEditingController(),
         start = TextEditingController(),
         due = TextEditingController();
+    var priority = 'normal';
     try {
       final key = GlobalKey<FormState>();
       final value = await showDialog<bool>(
@@ -222,6 +285,18 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                     decoration: const InputDecoration(
                       labelText: 'Description (facultative)',
                     ),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: priority,
+                    decoration: const InputDecoration(labelText: 'Priorité'),
+                    items: const [
+                      DropdownMenuItem(value: 'low', child: Text('Basse')),
+                      DropdownMenuItem(value: 'normal', child: Text('Normale')),
+                      DropdownMenuItem(value: 'high', child: Text('Élevée')),
+                      DropdownMenuItem(value: 'urgent', child: Text('Urgente')),
+                    ],
+                    onChanged: (value) => priority = value ?? 'normal',
                   ),
                   TextFormField(
                     controller: start,
@@ -274,6 +349,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
         description: description.text,
         startsOn: start.text.isEmpty ? null : start.text,
         dueOn: due.text.isEmpty ? null : due.text,
+        priority: priority,
       );
       if (!mounted) return;
       _select(site);
@@ -296,6 +372,28 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
       description.dispose();
       start.dispose();
       due.dispose();
+    }
+  }
+
+  Future<void> _setPriority(SiteTaskSummary task, String priority) async {
+    try {
+      await _repository.updateTaskPriority(task.id, priority);
+      if (mounted && _selected != null) _select(_selected!);
+      if (mounted) {
+        RenovaFeedback.show(context, message: 'La priorité de la tâche a été mise à jour.', kind: FeedbackKind.success);
+      }
+    } catch (_) {
+      if (mounted) RenovaFeedback.show(context, message: 'La priorité n’a pas pu être modifiée.', kind: FeedbackKind.error);
+    }
+  }
+
+  Future<void> _assignToMe(SiteTaskSummary task) async {
+    try {
+      await _repository.assignTaskToMe(task.id);
+      if (mounted && _selected != null) _select(_selected!);
+      if (mounted) RenovaFeedback.show(context, message: 'La tâche vous est maintenant attribuée.', kind: FeedbackKind.success);
+    } catch (_) {
+      if (mounted) RenovaFeedback.show(context, message: 'Cette tâche ne peut pas vous être attribuée. Vérifiez vos droits.', kind: FeedbackKind.error);
     }
   }
 
@@ -393,6 +491,13 @@ class _TaskTimeline extends StatelessWidget {
     );
   }
 }
+
+String _priorityLabel(String priority) => switch (priority) {
+  'low' => 'Basse',
+  'high' => 'Élevée',
+  'urgent' => 'Urgente',
+  _ => 'Normale',
+};
 
 String _date(String value) {
   final d = DateTime.tryParse(value);
