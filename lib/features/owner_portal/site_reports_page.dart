@@ -52,41 +52,60 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
     }
   }
 
-  Future<void> _inviteOwner() async {
+  Future<void> _inviteSiteMember() async {
     final email = TextEditingController();
     final form = GlobalKey<FormState>();
-    final values = await showDialog<String>(
+    String selectedRole = 'owner';
+    const roles = <String, String>{
+      'owner': 'Propriétaire', 'client': 'Client', 'engineer': 'Ingénieur',
+      'architect': 'Architecte', 'project_manager': 'Gestionnaire de projet',
+      'site_supervisor': 'Chef de chantier', 'mason': 'Maçon',
+      'artisan': 'Artisan', 'contractor': 'Entrepreneur',
+      'technician': 'Technicien', 'supplier': 'Fournisseur', 'member': 'Membre',
+    };
+    final values = await showDialog<Map<String, String>>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Inviter le propriétaire'),
-        content: Form(
-          key: form,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Le propriétaire pourra créer son compte RENOVA puis rejoindre ce chantier avec un accès dédié.'),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: email,
-              autofocus: true,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Adresse e-mail du propriétaire', prefixIcon: Icon(Icons.mail_outline)),
-              validator: (value) {
-                final address = value?.trim() ?? '';
-                final at = address.indexOf('@');
-                final dot = address.lastIndexOf('.');
-                final valid = at > 0 && at == address.lastIndexOf('@') && !address.contains(' ') && dot > at + 1 && dot < address.length - 1;
-                return valid ? null : 'Saisissez une adresse e-mail valide.';
-              },
-            ),
-          ]),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
-          FilledButton.icon(
-            onPressed: () { if (form.currentState!.validate()) Navigator.pop(dialogContext, email.text.trim().toLowerCase()); },
-            icon: const Icon(Icons.send_rounded),
-            label: const Text('Créer l’invitation'),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Inviter sur le chantier'),
+          content: Form(
+            key: form,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('La personne devra utiliser cette adresse e-mail pour créer son compte ou se connecter avant d’accepter l’invitation.'),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: email,
+                autofocus: true,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'Adresse e-mail', prefixIcon: Icon(Icons.mail_outline)),
+                validator: (value) {
+                  final address = value?.trim() ?? '';
+                  final at = address.indexOf('@');
+                  final dot = address.lastIndexOf('.');
+                  final valid = at > 0 && at == address.lastIndexOf('@') && !address.contains(' ') && dot > at + 1 && dot < address.length - 1;
+                  return valid ? null : 'Saisissez une adresse e-mail valide.';
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: selectedRole,
+                decoration: const InputDecoration(labelText: 'Rôle sur ce chantier', prefixIcon: Icon(Icons.badge_outlined)),
+                items: roles.entries.map((entry) => DropdownMenuItem(value: entry.key, child: Text(entry.value))).toList(),
+                onChanged: (value) => setDialogState(() => selectedRole = value ?? 'owner'),
+              ),
+            ]),
           ),
-        ],
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+            FilledButton.icon(
+              onPressed: () {
+                if (form.currentState!.validate()) Navigator.pop(dialogContext, {'email': email.text.trim().toLowerCase(), 'role': selectedRole});
+              },
+              icon: const Icon(Icons.send_rounded),
+              label: const Text('Créer l’invitation'),
+            ),
+          ],
+        ),
       ),
     );
     email.dispose();
@@ -96,8 +115,8 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
         'create-site-invitation',
         body: {
           'siteId': widget.access.site.id,
-          'email': values,
-          'role': 'owner',
+          'email': values['email'],
+          'role': values['role'],
           'canViewFinances': false,
           'canViewDocuments': true,
           'canPostObservations': true,
@@ -112,11 +131,11 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
         builder: (dialogContext) => AlertDialog(
           title: const Text('Invitation prête'),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Une invitation sécurisée a été créée pour ' + values + '. Elle expire après 7 jours.'),
+            Text('Invitation créée pour ' + (values['email'] ?? '') + ' — rôle : ' + (roles[values['role']] ?? 'Membre') + '. Elle expire après 7 jours.'),
             const SizedBox(height: 12),
             SelectableText(link, style: const TextStyle(fontSize: 12)),
             const SizedBox(height: 8),
-            const Text('Le propriétaire doit se connecter ou créer son compte avec cette adresse e-mail avant d’ouvrir le lien.'),
+            const Text('Le destinataire doit se connecter ou créer son compte avec cette adresse e-mail avant d’ouvrir le lien.'),
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fermer')),
@@ -124,7 +143,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: link));
                 Navigator.pop(dialogContext);
-                if (mounted) RenovaFeedback.show(context, message: 'Lien copié. Envoyez-le au propriétaire par WhatsApp ou e-mail.', kind: FeedbackKind.success);
+                if (mounted) RenovaFeedback.show(context, message: 'Lien copié. Envoyez-le par WhatsApp ou e-mail.', kind: FeedbackKind.success);
               },
               icon: const Icon(Icons.copy_rounded),
               label: const Text('Copier le lien'),
@@ -154,9 +173,9 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
       actions: [
         if (_canManageMilestones)
           IconButton(
-            tooltip: 'Inviter le propriétaire',
+            tooltip: 'Inviter un membre sur le chantier',
             icon: const Icon(Icons.person_add_alt_1_rounded),
-            onPressed: _inviteOwner,
+            onPressed: _inviteSiteMember,
           ),
         if (widget.access.canViewDocuments)
           IconButton(
