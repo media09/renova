@@ -15,7 +15,7 @@ class SalesWorkspacePage extends StatefulWidget{
 class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
  late final WorkspaceRepository _workspace=WorkspaceRepository(widget.client);
  List<OrganizationSummary> _organizations=[];OrganizationSummary? _organization;
- List<Map<String,dynamic>> _clients=[],_quotes=[],_invoices=[];
+ List<Map<String,dynamic>> _clients=[],_quotes=[],_invoices=[],_materials=[];
  Map<String,Map<String,dynamic>> _shareResponses={};
  bool _loading=true,_canManage=false,_busy=false;int _tab=0;String? _error;
  @override void initState(){super.initState();_initialize();}
@@ -38,6 +38,20 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    widget.client.from('invoices').select('id,client_id,number,status,issue_date,due_date,subtotal,discount_total,tax_total,total,amount_paid,notes,currency_code,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
    widget.client.rpc('has_organization_permission',params:{'p_organization_id':org.id,'p_permission':'finance.manage'}),
   ]);
+  var materials=<Map<String,dynamic>>[];
+  try {
+   final rows=await widget.client.from('materials')
+    .select('id,name,unit,default_unit_price,currency_code')
+    .eq('organization_id',org.id)
+    .eq('is_active',true)
+    .eq('currency_code','XAF')
+    .order('name')
+    .limit(500);
+   materials=rows.map((row)=>Map<String,dynamic>.from(row)).toList();
+  } catch (_) {
+   // Material pricing is an optional convenience; quotation entry remains available
+   // when the current role does not have catalogue read access.
+  }
   final shares=<String,Map<String,dynamic>>{};
   if(r[3]==true){
    try{
@@ -53,6 +67,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   if(!mounted)return;
   setState((){
    _clients=(r[0] as List).map((x)=>Map<String,dynamic>.from(x)).toList();
+   _materials=materials;
    _quotes=(r[1] as List).map((x)=>Map<String,dynamic>.from(x)).toList();
    _invoices=(r[2] as List).map((x)=>Map<String,dynamic>.from(x)).toList();
    _canManage=r[3]==true;_shareResponses=shares;_error=null;
@@ -141,7 +156,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   }
   final draft=await showDialog<_QuotationDraft>(
    context:context,
-   builder:(_)=>_QuotationDialog(clients:_clients,initialQuote:existing,initialLines:initialLines),
+   builder:(_)=>_QuotationDialog(clients:_clients,materials:_materials,initialQuote:existing,initialLines:initialLines),
   );
   if(draft==null)return;
   setState(()=>_busy=true);
@@ -390,8 +405,9 @@ class _QuotationLineInput {
 }
 
 class _QuotationDialog extends StatefulWidget {
-  const _QuotationDialog({required this.clients,this.initialQuote,this.initialLines=const []});
+  const _QuotationDialog({required this.clients,this.materials=const [],this.initialQuote,this.initialLines=const []});
   final List<Map<String,dynamic>> clients;
+  final List<Map<String,dynamic>> materials;
   final Map<String,dynamic>? initialQuote;
   final List<Map<String,dynamic>> initialLines;
   @override State<_QuotationDialog> createState()=>_QuotationDialogState();
@@ -491,6 +507,25 @@ class _QuotationDialogState extends State<_QuotationDialog> {
                     child:Column(children:[
                       Row(children:[Expanded(child:Text('Poste ${entry.key+1}',style:const TextStyle(fontWeight:FontWeight.w900))),IconButton(onPressed:()=>_remove(entry.key),icon:const Icon(Icons.delete_outline_rounded),tooltip:'Supprimer ce poste')]),
                       TextFormField(controller:line.description,decoration:const InputDecoration(labelText:'Désignation du poste'),validator:(value)=>value==null||value.trim().length<2?'Désignation obligatoire.':null),
+                      if(widget.materials.isNotEmpty)...[
+                        const SizedBox(height:8),
+                        DropdownButtonFormField<String>(
+                          initialValue:null,
+                          decoration:const InputDecoration(labelText:'Charger un matériau du catalogue',prefixIcon:Icon(Icons.inventory_2_outlined)),
+                          items:widget.materials.map((material)=>DropdownMenuItem(
+                            value:material['id'] as String,
+                            child:Text('${material['name']} · ${(material['default_unit_price'] as num? ?? 0).toStringAsFixed(0)} FCFA/${material['unit']}'),
+                          )).toList(),
+                          onChanged:(id){
+                            if(id==null)return;
+                            final material=widget.materials.firstWhere((item)=>item['id']==id);
+                            line.description.text=material['name'].toString();
+                            line.unit.text=(material['unit']??'unité').toString();
+                            line.price.text=((material['default_unit_price'] as num?)??0).toString();
+                            FocusScope.of(context).unfocus();
+                          },
+                        ),
+                      ],
                       const SizedBox(height:8),
                       Row(children:[
                         Expanded(child:TextFormField(controller:line.unit,decoration:const InputDecoration(labelText:'Unité'))),
