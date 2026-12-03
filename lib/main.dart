@@ -12,6 +12,7 @@ import 'features/projects/presentation/projects_page.dart';
 import 'features/owner_portal/owner_portal_page.dart';
 import 'features/projects/presentation/site_tasks_page.dart';
 import 'features/business/business_workspace_page.dart';
+import 'features/sales/sales_workspace_page.dart';
 import 'features/projects/data/workspace_repository.dart';
 
 Future<void> main() async {
@@ -64,6 +65,17 @@ class RenovaHomePage extends StatefulWidget {
 class _RenovaHomePageState extends State<RenovaHomePage> {
   int _selectedIndex = 0;
 
+  Future<void> _openCalculationQuotation(List<Map<String,dynamic>> lines) async {
+    final client=widget.client;
+    if(client==null){
+      RenovaFeedback.show(context,message:'Connectez-vous pour transférer les calculs vers un devis.',kind:FeedbackKind.error);
+      return;
+    }
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder:(_)=>SalesWorkspacePage(client:client,initialLines:lines),
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 850;
@@ -75,7 +87,7 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
         onOpenOwnerPortal: () => setState(() => _selectedIndex = 3),
         onOpenManagement: () => setState(() => _selectedIndex = 5),
       ),
-      1 => const CalculatorToolkitPage(),
+      1 => CalculatorToolkitPage(onAddToQuotation: _openCalculationQuotation),
       2 => widget.client == null
           ? const Center(child: Text('Connectez votre compte pour consulter vos projets.'))
           : ProjectsPage(client: widget.client!),
