@@ -41,3 +41,16 @@
 3. Ajouter PDF rapports, upload/preview avancé et versionnage des documents.
 4. Terminer RH, modération marketplace, analytics et administration.
 5. FCM, hors ligne, recette Android/iOS/Web et publication.
+
+
+## 3 décembre 2026 — partage public des devis et conversion en projet
+
+- Ajout de liens de consultation de devis sans compte client : jeton aléatoire de 256 bits, empreinte SHA-256 stockée en base, expiration à 30 jours et accès contrôlé côté serveur.
+- La page publique affiche un instantané du devis (professionnel, client, lignes, montants et conditions) et permet au client d'accepter, de refuser ou de demander une modification sans installer RENOVA.
+- Les réponses sont enregistrées dans une transaction serveur : verrouillage du partage, contrôle de l'expiration, mise à jour de l'état du devis, notifications aux membres de l'organisation et journal d'audit.
+- L'instantané, le jeton, le devis associé et le créateur sont protégés contre toute modification après création.
+- Le professionnel peut copier le lien depuis l'espace Devis et le transmettre notamment par WhatsApp.
+- Un devis accepté peut être transformé en projet et chantier en reprenant le client et le budget du devis. La conversion est idempotente et vérifie les permissions projets/chantiers.
+- Nouvelle identité visuelle : bleu architectural profond, or plus lumineux, accent émeraude, surfaces plus contrastées, typographie plus affirmée.
+- Migration déployée sur Supabase et fonction Edge `quotation-share` active. Tests SQL de garde d'accès du RPC de réponse et présence du trigger d'immutabilité exécutés.
+- CI Android : l'analyse Dart et les tests du run #198 sont en cours; APK non encore validé pour cette série de modifications.
