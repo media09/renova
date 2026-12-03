@@ -140,3 +140,6 @@
 - Les projets, clients, chantiers et documents utilisent des permissions fonctionnelles; les membres externes restent limités à leurs chantiers.
 - Les documents confidentiels disposent d'une permission séparée `documents.confidential.read`; gérer des documents ne donne plus automatiquement accès aux pièces confidentielles.
 - Tests RLS exécutés avec de vrais changements de rôle dans une transaction : un ingénieur ne lit pas les devis financiers, un comptable les lit; un technicien ne lit que les documents non confidentiels, tandis qu'un architecte autorisé voit les deux catégories.
+
+
+- Le commutateur d'accès financier des invitations est maintenant réellement appliqué par RLS : il ouvre au propriétaire uniquement le budget du projet et les dépenses, devis, factures, lignes et paiements liés au chantier attribué. Désactivé, ces données restent invisibles. Le test couvre les deux états.
