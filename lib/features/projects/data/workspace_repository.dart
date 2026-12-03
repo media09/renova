@@ -377,11 +377,19 @@ class WorkspaceRepository {
     });
   }
 
-  Future<void> updateTaskStatus(String taskId, String status) async {
-    await _client
-        .from('site_tasks')
-        .update({'status': status})
-        .eq('id', taskId);
+  Future<void> updateTaskStatus(
+    String taskId,
+    String status, {
+    bool asAssignee = false,
+  }) async {
+    if (asAssignee) {
+      await _client.rpc('set_my_site_task_status', params: {
+        'p_task_id': taskId,
+        'p_status': status,
+      });
+      return;
+    }
+    await _client.from('site_tasks').update({'status': status}).eq('id', taskId);
   }
 
   Future<void> updateTaskPriority(String taskId, String priority) async {
