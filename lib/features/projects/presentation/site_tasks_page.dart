@@ -39,7 +39,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
     try {
       final allowed=await widget.client.rpc('has_site_permission',params:{
         'p_site_id':site.site.id,
-        'p_permission':'sites.manage',
+        'p_permission':'tasks.manage',
       });
       if(mounted&&_selected?.site.id==site.site.id){
         setState(()=>_canManageTasks=allowed==true);
