@@ -161,3 +161,6 @@
 
 
 - Les calculatrices BTP peuvent maintenant transférer leurs quantités positives directement dans un nouveau brouillon de devis. Chaque résultat devient un poste prérempli avec son unité et sa quantité; le professionnel complète les prix unitaires et les remises. Le calculateur de volume de béton est également relié à ce flux.
+
+
+- Un test de parcours complet valide maintenant la chaîne devis détaillé → lien public → acceptation du client → facture avec remise → création idempotente du projet et du chantier planifié. Le test est exécuté dans une transaction annulée.
