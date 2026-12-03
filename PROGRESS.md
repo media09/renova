@@ -108,3 +108,13 @@
 
 
 - Les trois suites SQL transactionnelles `quotation_sharing.test.sql`, `quotation_details.test.sql` et `site_invited_roles.test.sql` ont été exécutées directement sur le projet Supabase; toutes ont terminé sans erreur et ont annulé leurs données de test.
+
+
+## Révisions commerciales et édition des brouillons — 3 décembre
+
+- Un devis brouillon peut être modifié avec ses postes, quantités, remises, taxes et conditions techniques.
+- Chaque modification conserve un instantané immuable de la version précédente dans `quotation_revisions`.
+- Depuis un devis envoyé, accepté, refusé ou expiré, le professionnel peut créer une nouvelle révision numérotée (R2, R3…), qui repart en brouillon et reprend les lignes et les conditions.
+- La version précédente passe au statut « remplacée » et ses liens publics encore en attente sont révoqués; les anciennes réponses et instantanés restent conservés.
+- Création et édition sont maintenant atomiques côté base; le calcul des remises est harmonisé entre devis, PDF et portail public.
+- Tests transactionnels des révisions, snapshots, remises et montants exécutés avec rollback.
