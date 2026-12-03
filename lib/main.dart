@@ -757,18 +757,34 @@ class _RoleFocusCard extends StatelessWidget {
         action = 'Gérer les opérations';
         onTap = onOpenManagement;
       case 'site_supervisor':
+      case 'mason':
+      case 'artisan':
+      case 'technician':
         icon = Icons.construction_rounded;
         title = 'Conduite des travaux';
         description = 'Concentrez-vous sur les chantiers, les tâches et les observations de terrain.';
         action = 'Voir les chantiers';
         onTap = onOpenProjects;
       case 'engineer':
+      case 'architect':
       case 'project_manager':
         icon = Icons.architecture_rounded;
         title = 'Conception et coordination';
         description = 'Retrouvez vos projets, les étapes d’exécution et les points à contrôler.';
         action = 'Voir les projets';
         onTap = onOpenProjects;
+      case 'contractor':
+        icon = Icons.business_center_rounded;
+        title = 'Pilotage de votre entreprise BTP';
+        description = 'Coordonnez vos chantiers, vos équipes, vos achats et vos propositions commerciales.';
+        action = 'Gérer l’entreprise';
+        onTap = onOpenManagement;
+      case 'supplier':
+        icon = Icons.local_shipping_rounded;
+        title = 'Espace fournisseur';
+        description = 'Retrouvez les besoins, les matériaux et les opérations d’approvisionnement accessibles.';
+        action = 'Ouvrir la gestion';
+        onTap = onOpenManagement;
       case 'client':
         icon = Icons.home_work_rounded;
         title = 'Suivi de vos travaux';
