@@ -7,9 +7,15 @@ import '../../../core/feedback/renova_feedback.dart';
 import '../data/workspace_repository.dart';
 
 class SiteTasksPage extends StatefulWidget {
-  const SiteTasksPage({super.key, required this.client, this.initialSiteId});
+  const SiteTasksPage({
+    super.key,
+    required this.client,
+    this.initialSiteId,
+    this.initialTaskId,
+  });
   final SupabaseClient client;
   final String? initialSiteId;
+  final String? initialTaskId;
   @override
   State<SiteTasksPage> createState() => _SiteTasksPageState();
 }
@@ -204,6 +210,9 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                           final task = visibleTasks[index];
                           final done = task.status == 'done';
                           return Card(
+                            color: task.id == widget.initialTaskId
+                                ? Theme.of(context).colorScheme.secondaryContainer
+                                : null,
                             margin: const EdgeInsets.only(bottom: 10),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
