@@ -70,15 +70,6 @@ class PushNotificationService {
       });
 
       final messaging = FirebaseMessaging.instance;
-      final settings = await messaging.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
-      if (settings.authorizationStatus == AuthorizationStatus.denied) {
-        debugPrint('RENOVA notifications permission denied by the user.');
-      }
-
       final currentUser = client?.auth.currentUser;
       if (currentUser != null) {
         await _enableForUser(currentUser.id);
