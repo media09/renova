@@ -43,7 +43,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     if (!/^[0-9a-f-]{36}$/i.test(siteId) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return json(400, { error: 'Indiquez un chantier et une adresse e-mail valides.' });
     }
-    if (!['owner', 'client'].includes(role)) {
+    if (!['owner', 'client', 'engineer', 'architect', 'project_manager', 'site_supervisor', 'mason', 'artisan', 'contractor', 'technician', 'supplier', 'member'].includes(role)) {
       return json(400, { error: 'Le rôle demandé n’est pas autorisé.' });
     }
 
