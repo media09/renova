@@ -156,16 +156,18 @@ class SiteTaskSummary {
     required this.status,
     required this.priority,
     this.description,
+    this.startsOn,
     this.dueOn,
   });
   final String id, title, status, priority;
-  final String? description, dueOn;
+  final String? description, startsOn, dueOn;
   factory SiteTaskSummary.fromJson(Map<String, dynamic> row) => SiteTaskSummary(
     id: row['id'] as String,
     title: row['title'] as String,
     status: row['status'] as String,
     priority: row['priority'] as String,
     description: row['description'] as String?,
+    startsOn: row['starts_on'] as String?,
     dueOn: row['due_on'] as String?,
   );
 }
@@ -339,7 +341,7 @@ class WorkspaceRepository {
   Future<List<SiteTaskSummary>> tasks(String siteId) async {
     final rows = await _client
         .from('site_tasks')
-        .select('id,title,status,priority,description,due_on')
+        .select('id,title,status,priority,description,starts_on,due_on')
         .eq('site_id', siteId)
         .order('due_on');
     return rows.map(SiteTaskSummary.fromJson).toList();
@@ -349,6 +351,7 @@ class WorkspaceRepository {
     required SiteAccessSummary access,
     required String title,
     String? description,
+    String? startsOn,
     String? dueOn,
   }) async {
     final user = _client.auth.currentUser;
@@ -362,6 +365,7 @@ class WorkspaceRepository {
           .single())['organization_id'],
       'title': title.trim(),
       'description': _nullable(description),
+      'starts_on': startsOn,
       'due_on': dueOn,
       'created_by': user.id,
     });
