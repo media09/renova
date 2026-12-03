@@ -1,14 +1,14 @@
 # État fonctionnel par domaine
 
-| Domaine | État réel au 2 décembre 2026 |
+| Domaine | État réel au 3 décembre 2026 |
 | --- | --- |
 | Thème/navigation | Fondation responsive, thèmes clair/sombre, espace Gestion |
-| Tableau de bord | Indicateurs réels par organisation; tableaux de bord spécialisés par rôle à approfondir |
-| Authentification | Écrans et appels Supabase Auth présents; parcours réel à tester |
+| Tableau de bord | Indicateurs réels par organisation; orientation métier et permissions financières par rôle |
+| Authentification | Écrans modernes, inscription par métier, appels Supabase Auth; parcours réel multi-rôles à tester |
 | Profil/onboarding | Écran relié à la table de profil |
 | Organisations | Création/lecture initiales, rôles et permissions |
 | Projets/chantiers | Création/lecture initiales, multi-tenant RLS |
-| Invitation propriétaire | Deux Edge Functions déployées, invitations avec permissions, acceptation et lien profond |
+| Invitation propriétaire | Invitations par e-mail, rôles professionnels, acceptation corrigée, permissions site-only et lien profond |
 | Calculatrices BTP | Catalogue de 25 outils; formules paramétrées, tests présents, validation technique requise |
 | Rapports/propriétaire | Rapports versionnés, observations, réponses, accusés et notifications |
 | Jalons | Pondération, progression globale, création et rapports liés aux jalons |
@@ -19,13 +19,13 @@
 | Stocks | Soldes par dépôt, réceptions, sorties, ajustements et transferts transactionnels |
 | Achats | Commandes multi-articles, soumission, approbation et réception qui alimente le stock |
 | Personnel | Dossiers employés, affectations chantier, feuilles de temps et validation; paie et conformité sociale à faire |
-| Documents | Import privé, métadonnées, accès signé; versions avancées et annotations à faire |
-| Portail propriétaire | Rapports, jalons, observations, réponses et documents partagés non confidentiels |
+| Documents | Import privé, métadonnées et accès signé; versions avancées, annotations et prévisualisation technique à approfondir |
+| Portail propriétaire | Rapports, jalons, observations, réponses, documents partagés et invitation du propriétaire/membres au chantier |
 | Notifications | Tables, préférences, tokens et déclencheurs in-app; FCM à faire |
-| Abonnements | Table et plans configurables; facturation et contrôle des droits à faire |
-| Marketplace | Annonces, recherche, demandes acheteur/vendeur; modération et images à faire |
+| Abonnements | Table et plans configurables; facturation récurrente, webhooks et contrôle des droits à faire |
+| Marketplace | Annonces, recherche et demandes acheteur/vendeur; modération, images et vérification des fournisseurs à faire |
 | Bibliothèque technique | Articles, catégories, sources et favoris; corpus initial et validation éditoriale à alimenter |
-| Hors ligne/analytics/admin | À faire |
-| APK Android | Workflow de build ajouté; aucun artefact release vérifié |
+| Hors ligne/analytics/admin | Synchronisation hors ligne, tableaux analytiques avancés et console de modération à faire |
+| APK Android | Workflow de build; APK release de la dernière série en cours de vérification |
 
 Les modules dont les workflows ne sont pas terminés ne doivent pas être présentés comme prêts à l'exploitation.
