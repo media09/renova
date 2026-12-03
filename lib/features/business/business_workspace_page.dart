@@ -59,7 +59,7 @@ class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
    setState(()=>_organizations=orgs..sort((a,b)=>a.name.compareTo(b.name)));
    if(_organization==null&&orgs.isNotEmpty)_organization=orgs.first; _error=null;
    if(_organization!=null)await _loadPermissions(_organization!);
-  } catch(_){_error='Vos organisations ne sont pas accessibles. Vérifiez votre connexion puis réessayez.';}
+  } catch(error){_error=_organizationLoadError(error);}
   if(mounted)setState(()=>_loading=false);
  }
  Future<void> _loadPermissions(OrganizationSummary organization) async {
@@ -273,3 +273,13 @@ class _RecordTile extends StatelessWidget{
 }
 class _EmptyPanel extends StatelessWidget{const _EmptyPanel({required this.title,required this.body});final String title,body;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.all(28),child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.inbox_outlined,size:40,color:Theme.of(context).colorScheme.onSurfaceVariant),const SizedBox(height:12),Text(title,style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:6),Text(body,textAlign:TextAlign.center,style:Theme.of(context).textTheme.bodySmall)]));}
 class _ErrorPanel extends StatelessWidget{const _ErrorPanel({required this.message,required this.onRetry});final String message;final VoidCallback onRetry;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off_outlined,size:38),const SizedBox(height:12),Text(message,textAlign:TextAlign.center),const SizedBox(height:12),OutlinedButton.icon(onPressed:onRetry,icon:const Icon(Icons.refresh),label:const Text('Réessayer'))]));}
+
+String _organizationLoadError(Object error) {
+ if(error is AuthException) return 'Votre session a expiré. Reconnectez-vous puis réessayez.';
+ if(error is PostgrestException) {
+  if(error.code=='42501') return 'Votre compte n’a pas encore les autorisations nécessaires pour consulter ces organisations.';
+  if(error.code=='PGRST301') return 'Votre session n’est plus valide. Reconnectez-vous puis réessayez.';
+  return 'Le serveur a refusé la lecture des organisations (${error.code}). Réessayez ou contactez le support.';
+ }
+ return 'Impossible de contacter le service des organisations. Vérifiez votre connexion Internet puis réessayez.';
+}
