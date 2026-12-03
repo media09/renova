@@ -84,3 +84,12 @@
 - L'espace Gestion ne présente désormais que les modules pour lesquels le membre possède effectivement la permission correspondante dans son organisation.
 - Les autorisations sont récupérées depuis la matrice Supabase à chaque changement d'organisation; les vérifications serveur restent en place lors de l'ouverture du module et les règles RLS continuent de protéger les données.
 - Les modules publics/communs (marché BTP, bibliothèque technique, notifications) restent accessibles sans permission organisationnelle spécifique.
+
+
+## Profils métiers et accès invités au chantier — 3 décembre
+
+- Extension de la matrice des rôles aux architectes, maçons, artisans, entrepreneurs, techniciens et fournisseurs, en plus des rôles ingénieur, chef de chantier et gestionnaire de projet.
+- Le formulaire d'invitation au chantier permet maintenant de choisir le rôle du destinataire.
+- Un professionnel invité peut accéder au chantier qui lui a été attribué sans recevoir automatiquement un accès à toute l'organisation. Les droits sont limités au chantier et aux options documents, observations et finances.
+- Les rôles ingénieur/architecte peuvent publier les rapports selon leur accès; les chefs de chantier, gestionnaires de projet et entrepreneurs peuvent gérer les opérations du chantier attribué. Les finances restent fermées par défaut.
+- Les fonctions RLS et les contrôles site ont été ajustés; tests transactionnels avec rollback validant l'accès site-only, la permission documents/observations et le refus d'accès financier.
