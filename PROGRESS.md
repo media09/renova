@@ -96,3 +96,6 @@
 
 
 - Le test d'acceptation d'invitation a également révélé et corrigé une ambiguïté SQL dans le conflit de clé primaire de `accept_site_invitation`. Le test transactionnel couvre désormais la création, l'acceptation avec la bonne adresse e-mail et l'accès limité au chantier d'un architecte externe.
+
+
+- La conversion d'un devis accepté crée maintenant un chantier en statut « planifié » (et non déjà actif), tout en transférant le périmètre technique, la durée, la localisation et les conditions du devis dans la fiche projet.
