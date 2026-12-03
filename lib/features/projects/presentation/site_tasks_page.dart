@@ -157,7 +157,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                                     ? 'En cours'
                                     : task.status == 'blocked'
                                     ? 'Bloquée'
-                                    : 'À faire'}${task.startsOn == null ? '' : ' · Début ${_date(task.startsOn!)}'${task.dueOn == null ? '' : ' · Échéance ${_date(task.dueOn!)}'}}${task.description == null ? '' : '\n${task.description}'}',
+                                    : 'À faire'}${task.startsOn == null ? '' : ' · Début ${_date(task.startsOn!)}'}${task.dueOn == null ? '' : ' · Échéance ${_date(task.dueOn!)}'}${task.description == null ? '' : '\n${task.description}'}',
                               ),
                               secondary: Icon(
                                 task.priority == 'urgent'
