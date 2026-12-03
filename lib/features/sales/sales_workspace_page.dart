@@ -72,7 +72,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
  Widget _quoteCard(Map<String,dynamic> q){
   final status=q['status'].toString();final client=q['clients'] as Map?;
   final share=_shareResponses[q['id']];
-  final shareStatus=share?['status']?.toString();
+  final shareStatus=share['status']?.toString();
   final label=switch(status){'draft'=>'Brouillon','sent'=>'Envoyé','accepted'=>'Accepté','rejected'=>'Refusé','expired'=>'Expiré','converted'=>'Facturé',_=>status};
   return Card(margin:const EdgeInsets.only(bottom:10),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
    Row(children:[Expanded(child:Text(q['number'].toString(),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),Text(label,style:const TextStyle(fontWeight:FontWeight.w700))]),
@@ -81,17 +81,17 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    if(share!=null)...[
     const SizedBox(height:8),
     Row(children:[
-     Chip(avatar:Icon(share?['revokedAt']!=null?Icons.link_off_rounded:shareStatus=='accepted'?Icons.check_circle_rounded:shareStatus=='rejected'?Icons.cancel_rounded:shareStatus=='changes_requested'?Icons.edit_note_rounded:Icons.visibility_outlined,size:16),label:Text(share?['revokedAt']!=null?'Lien révoqué':shareStatus=='accepted'?'Client : accepté':shareStatus=='rejected'?'Client : refusé':shareStatus=='changes_requested'?'Modification demandée':'Lien partagé')),
+     Chip(avatar:Icon(share['revokedAt']!=null?Icons.link_off_rounded:shareStatus=='accepted'?Icons.check_circle_rounded:shareStatus=='rejected'?Icons.cancel_rounded:shareStatus=='changes_requested'?Icons.edit_note_rounded:Icons.visibility_outlined,size:16),label:Text(share['revokedAt']!=null?'Lien révoqué':shareStatus=='accepted'?'Client : accepté':shareStatus=='rejected'?'Client : refusé':shareStatus=='changes_requested'?'Modification demandée':'Lien partagé')),
      const SizedBox(width:6),
-     Text('${share?['viewCount']??0} vue(s)',style:Theme.of(context).textTheme.labelSmall),
+     Text('${share['viewCount']??0} vue(s)',style:Theme.of(context).textTheme.labelSmall),
     ]),
-    if(share?['respondentName']!=null)Text('Réponse de ${share?['respondentName']}${share?['message']!=null?' : ${share?['message']}':''}',style:Theme.of(context).textTheme.bodySmall),
+    if(share['respondentName']!=null)Text('Réponse de ${share['respondentName']}${share['message']!=null?' : ${share['message']}':''}',style:Theme.of(context).textTheme.bodySmall),
    ],
    Wrap(spacing:8,children:[
     TextButton.icon(onPressed:_busy?null:()=>_printQuotation(q),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
     if(_canManage&&status=='draft')TextButton.icon(onPressed:_busy?null:()=>_quoteAction('send_quotation',q,'Le devis a été marqué comme envoyé.'),icon:const Icon(Icons.send_outlined),label:const Text('Marquer envoyé')),
     if(_canManage&&(status=='sent'||status=='accepted'))TextButton.icon(onPressed:_busy?null:()=>_shareQuotation(q),icon:const Icon(Icons.link_rounded),label:const Text('Partager au client')),
-    if(_canManage&&share!=null&&share?['revokedAt']==null&&shareStatus=='pending')TextButton.icon(onPressed:_busy?null:()=>_revokeShare(share['id'] as String),icon:const Icon(Icons.link_off_rounded),label:const Text('Révoquer le lien')),
+    if(_canManage&&share!=null&&share['revokedAt']==null&&shareStatus=='pending')TextButton.icon(onPressed:_busy?null:()=>_revokeShare(share['id'] as String),icon:const Icon(Icons.link_off_rounded),label:const Text('Révoquer le lien')),
     if(_canManage&&status=='sent')TextButton.icon(onPressed:_busy?null:()=>_quoteAction('accept_quotation',q,'Le devis a été accepté.'),icon:const Icon(Icons.check_circle_outline),label:const Text('Accepter')),
     if(_canManage&&(status=='accepted'||status=='converted')&&q['project_id']==null)TextButton.icon(onPressed:_busy?null:()=>_convertToProject(q),icon:const Icon(Icons.construction_rounded),label:const Text('Créer le chantier')),
     if(_canManage&&status=='accepted')TextButton.icon(onPressed:_busy?null:()=>_createInvoice(q),icon:const Icon(Icons.receipt_long_outlined),label:const Text('Créer la facture')),
