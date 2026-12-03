@@ -183,9 +183,11 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   finally{if(mounted)setState(()=>_busy=false);}
  }
  Future<void> _convertToProject(Map<String,dynamic> quote) async{
-  final project=TextEditingController(text:'Projet '+quote['number'].toString());
-  final site=TextEditingController(text:'Chantier '+quote['number'].toString());
-  final address=TextEditingController();final city=TextEditingController();
+  final projectTitle=(quote['project_title']??'').toString().trim();
+  final quotationNumber=quote['number'].toString();
+  final project=TextEditingController(text:projectTitle.isEmpty?'Projet '+quotationNumber:projectTitle);
+  final site=TextEditingController(text:'Chantier '+(projectTitle.isEmpty?quotationNumber:projectTitle));
+  final address=TextEditingController(text:(quote['project_location']??'').toString());final city=TextEditingController();
   final form=GlobalKey<FormState>();
   final values=await showDialog<List<String>>(context:context,builder:(ctx)=>AlertDialog(
    title:const Text('Transformer le devis en projet'),
