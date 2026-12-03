@@ -77,7 +77,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   return Card(margin:const EdgeInsets.only(bottom:10),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
    Row(children:[Expanded(child:Text(q['number'].toString()+(q['revision_number']!=null&&q['revision_number']>1?' · Rév. '+q['revision_number'].toString():''),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),Text(label,style:const TextStyle(fontWeight:FontWeight.w700))]),
    const SizedBox(height:5),Text(client?['display_name']?.toString()??'Client'),
-   const SizedBox(height:5),Text('Total : '+(q['total'] as num).toStringAsFixed(0)+' XAF • Date : '+q['issue_date'].toString()),
+   const SizedBox(height:5),Text('Total : '+(q['total'] as num).toStringAsFixed(0)+' FCFA • Date : '+q['issue_date'].toString()),
    if(share!=null)...[
     const SizedBox(height:8),
     Row(children:[
@@ -108,8 +108,8 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   return Card(margin:const EdgeInsets.only(bottom:10),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
    Row(children:[Expanded(child:Text(i['number'].toString(),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),Text(label,style:const TextStyle(fontWeight:FontWeight.w700))]),
    const SizedBox(height:5),Text(client?['display_name']?.toString()??'Client'),
-   const SizedBox(height:5),Text('Total : '+(i['total'] as num).toStringAsFixed(0)+' XAF • Payé : '+(i['amount_paid'] as num).toStringAsFixed(0)+' XAF'),
-   if(status=='issued'||status=='partially_paid'||status=='overdue')Text('Reste à payer : '+outstanding.toStringAsFixed(0)+' XAF',style:const TextStyle(fontWeight:FontWeight.w700)),
+   const SizedBox(height:5),Text('Total : '+(i['total'] as num).toStringAsFixed(0)+' FCFA • Payé : '+(i['amount_paid'] as num).toStringAsFixed(0)+' FCFA'),
+   if(status=='issued'||status=='partially_paid'||status=='overdue')Text('Reste à payer : '+outstanding.toStringAsFixed(0)+' FCFA',style:const TextStyle(fontWeight:FontWeight.w700)),
    Wrap(spacing:8,children:[
     TextButton.icon(onPressed:_busy?null:()=>_printInvoice(i),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
     if(_canManage&&status=='draft')TextButton.icon(onPressed:_busy?null:()=>_issueInvoice(i),icon:const Icon(Icons.publish_outlined),label:const Text('Émettre et comptabiliser')),
@@ -192,7 +192,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
         leading:CircleAvatar(child:Text(row['version_number'].toString())),
         title:Text('Version ${row['version_number']}'),
         subtitle:Text('$dateLabel · $lines poste(s)'),
-        trailing:Text('${(previous['total'] as num? ?? 0).toStringAsFixed(0)} XAF',style:const TextStyle(fontWeight:FontWeight.w800)),
+        trailing:Text('${(previous['total'] as num? ?? 0).toStringAsFixed(0)} FCFA',style:const TextStyle(fontWeight:FontWeight.w800)),
        );
       },
      ),
@@ -554,7 +554,7 @@ class _PaymentDialogState extends State<_PaymentDialog>{
  final _form=GlobalKey<FormState>();final _amount=TextEditingController();final _reference=TextEditingController();final _notes=TextEditingController();String _method='cash';
  @override void dispose(){_amount.dispose();_reference.dispose();_notes.dispose();super.dispose();}
  @override Widget build(BuildContext context)=>AlertDialog(title:const Text('Enregistrer un règlement'),content:Form(key:_form,child:Column(mainAxisSize:MainAxisSize.min,children:[
-  Text('Solde restant : '+widget.outstanding.toStringAsFixed(0)+' XAF'),
+  Text('Solde restant : '+widget.outstanding.toStringAsFixed(0)+' FCFA'),
   TextFormField(controller:_amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Montant reçu (FCFA)'),validator:(v){final n=num.tryParse((v??'').replaceAll(',','.'));return n==null||!n.isFinite||n<=0||n>widget.outstanding?'Montant supérieur au solde ou invalide.':null;}),
   const SizedBox(height:10),DropdownButtonFormField<String>(value:_method,decoration:const InputDecoration(labelText:'Moyen de paiement'),items:const [DropdownMenuItem(value:'cash',child:Text('Espèces')),DropdownMenuItem(value:'bank_transfer',child:Text('Virement bancaire')),DropdownMenuItem(value:'mobile_money',child:Text('Mobile Money')),DropdownMenuItem(value:'cheque',child:Text('Chèque')),DropdownMenuItem(value:'card',child:Text('Carte')),DropdownMenuItem(value:'other',child:Text('Autre'))],onChanged:(v)=>setState(()=>_method=v!)),
   TextFormField(controller:_reference,decoration:const InputDecoration(labelText:'Référence (facultatif)')),
