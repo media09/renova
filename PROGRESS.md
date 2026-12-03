@@ -143,3 +143,6 @@
 
 
 - Le commutateur d'accès financier des invitations est maintenant réellement appliqué par RLS : il ouvre au propriétaire uniquement le budget du projet et les dépenses, devis, factures, lignes et paiements liés au chantier attribué. Désactivé, ces données restent invisibles. Le test couvre les deux états.
+
+
+- Les chefs de chantier, gestionnaires de projet et entrepreneurs invités avec permission de gestion peuvent également inviter d'autres professionnels sur leur chantier, sans obtenir pour autant l'accès à toute l'organisation. Le test vérifie ce scénario après retrait de l'adhésion organisationnelle.
