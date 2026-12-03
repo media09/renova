@@ -9,6 +9,7 @@ declare
   v_quote uuid := gen_random_uuid();
   v_share uuid := gen_random_uuid();
   v_result jsonb;
+  v_repeat jsonb;
   v_count integer;
 begin
   select id into v_user from public.profiles order by created_at limit 1;
@@ -61,5 +62,9 @@ begin
     select 1 from public.construction_sites
     where id=(v_result->>'site_id')::uuid and status='planned'
   ) then raise exception 'New construction site should start in planned status'; end if;
+  v_repeat := public.convert_accepted_quotation_to_project(v_quote,'Nom ignoré','Chantier ignoré',null,null);
+  if v_repeat->>'already_created' <> 'true' or v_repeat->>'project_id' <> v_result->>'project_id' then
+    raise exception 'Repeated conversion should return the original project without creating duplicates';
+  end if;
 end $$;
 rollback;
