@@ -143,6 +143,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     try {
       const body = await request.json();
       const action = String(body.action ?? "");
+      if (action !== "list" && action !== "revoke") return await createShare(request, body);
       const { data: userData, error: userError } = await admin.auth.getUser(authorization.slice(7));
       if (userError || !userData.user) return json(401, { error: "Votre session a expiré." });
       const organizationId = String(body.organizationId ?? "");
