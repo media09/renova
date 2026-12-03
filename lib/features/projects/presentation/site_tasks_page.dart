@@ -194,7 +194,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                                 children: [
                                   CheckboxListTile(
                                     value: done,
-                                    onChanged: !_canManageTasks
+                                    onChanged: !(_canManageTasks || task.assignedTo == widget.client.auth.currentUser?.id)
                                         ? null
                                         : (_) => _setStatus(task, done ? 'todo' : 'done'),
                                     title: Row(
@@ -208,7 +208,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                                             ),
                                           ),
                                         ),
-                                        if (_canManageTasks)
+                                        if (_canManageTasks || task.assignedTo == widget.client.auth.currentUser?.id)
                                           PopupMenuButton<String>(
                                             tooltip: 'Modifier le statut',
                                             onSelected: (value) => _setStatus(task, value),
@@ -452,7 +452,11 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
 
   Future<void> _setStatus(SiteTaskSummary task, String status) async {
     try {
-      await _repository.updateTaskStatus(task.id, status);
+      await _repository.updateTaskStatus(
+        task.id,
+        status,
+        asAssignee: !_canManageTasks && task.assignedTo == widget.client.auth.currentUser?.id,
+      );
       if (mounted && _selected != null) _select(_selected!);
     } catch (_) {
       if (mounted) {
