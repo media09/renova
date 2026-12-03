@@ -150,15 +150,82 @@ class _CalculatorFormPageState extends State<CalculatorFormPage> {
   }
 
   Future<void> _transferToQuotation(CalculationResult result) async {
-    final lines=result.metrics.where((metric)=>metric.value>0).map((metric)=> <String,dynamic>{
-      'description':'${widget.definition.title} — ${metric.label}',
-      'unit':metric.unit,
-      'quantity':metric.value,
-      'unit_price':0,
-      'discount_percent':0,
-    }).toList();
-    if(lines.isEmpty||widget.onAddToQuotation==null)return;
-    await widget.onAddToQuotation!(lines);
+    final callback = widget.onAddToQuotation;
+    if (callback == null) return;
+    final available = result.metrics
+        .asMap()
+        .entries
+        .where((entry) => entry.value.value > 0)
+        .toList();
+    if (available.isEmpty) return;
+
+    final parameters = widget.definition.inputs.map((input) {
+      final value = _controllers[input.key]!.text.trim();
+      return '${input.label}: $value ${input.unit}';
+    }).join(' · ');
+
+    final selected = <int>{for (final entry in available) entry.key};
+    final chosen = await showDialog<List<int>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Préparer les postes du devis'),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Choisissez les quantités à transférer. Les résultats restent des estimations : vérifiez les unités et renseignez les prix du marché avant d’envoyer le devis.'),
+                  const SizedBox(height: 12),
+                  for (final entry in available)
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: selected.contains(entry.key),
+                      title: Text(entry.value.label),
+                      subtitle: Text('${_formatMetric(entry.value.value)} ${entry.value.unit}'),
+                      onChanged: (checked) => setDialogState(() {
+                        if (checked == true) {
+                          selected.add(entry.key);
+                        } else {
+                          selected.remove(entry.key);
+                        }
+                      }),
+                    ),
+                  const Divider(),
+                  Text('Hypothèse : ${widget.definition.assumption}', style: Theme.of(dialogContext).textTheme.bodySmall),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+            FilledButton.icon(
+              onPressed: selected.isEmpty
+                  ? null
+                  : () => Navigator.pop(dialogContext, selected.toList()),
+              icon: const Icon(Icons.playlist_add_check_rounded),
+              label: Text('Ajouter ${selected.length} poste(s)'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || chosen.isEmpty || !mounted) return;
+
+    final lines = available
+        .where((entry) => chosen.contains(entry.key))
+        .map((entry) => <String, dynamic>{
+              'description': '${widget.definition.title} — ${entry.value.label}\nCalcul RENOVA : ${result.formula}\nParamètres : $parameters\nHypothèse : ${widget.definition.assumption}',
+              'unit': entry.value.unit,
+              'quantity': entry.value.value,
+              'unit_price': 0,
+              'discount_percent': 0,
+            })
+        .toList();
+    await callback(lines);
   }
 
   @override
