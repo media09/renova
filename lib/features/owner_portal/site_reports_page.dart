@@ -31,11 +31,61 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
   late Future<num?> _overallProgress = widget.repository
       .siteOverallProgress(widget.access.site.id);
   bool _canManageMilestones = false;
+  bool _canViewFinances = false;
+  Future<_SiteFinanceSummary?>? _financeSummary;
 
   @override
   void initState() {
     super.initState();
     _loadMilestonePermission();
+    _loadFinancePermission();
+  }
+
+  Future<void> _loadFinancePermission() async {
+    try {
+      final allowed = await widget.client.rpc('has_site_permission', params: {
+        'p_site_id': widget.access.site.id,
+        'p_permission': 'finance.read',
+      });
+      if (!mounted) return;
+      setState(() {
+        _canViewFinances = allowed == true;
+        _financeSummary = _canViewFinances ? _loadFinanceSummary() : null;
+      });
+    } catch (_) {
+      if (mounted) setState(() { _canViewFinances = false; _financeSummary = null; });
+    }
+  }
+
+  Future<_SiteFinanceSummary?> _loadFinanceSummary() async {
+    final site = await widget.client.from('construction_sites')
+        .select('project_id').eq('id', widget.access.site.id).single();
+    final projectId = site['project_id']?.toString();
+    if (projectId == null) return null;
+    final project = await widget.client.from('projects')
+        .select('budget').eq('id', projectId).maybeSingle();
+    final expenseRows = await widget.client.from('expenses')
+        .select('amount,description,category,expense_date,status')
+        .eq('project_id', projectId)
+        .inFilter('status', ['recorded', 'reimbursed'])
+        .order('expense_date', ascending: false);
+    final invoiceRows = await widget.client.from('invoices')
+        .select('total,amount_paid,status')
+        .eq('project_id', projectId)
+        .inFilter('status', ['issued', 'partially_paid', 'paid', 'overdue']);
+    num sum(List rows, String key) => rows.fold<num>(0, (total, row) => total + ((row[key] as num?) ?? 0));
+    final budget = (project?['budget'] as num?) ?? 0;
+    final expenseTotal = sum(expenseRows, 'amount');
+    final billed = sum(invoiceRows, 'total');
+    final paid = sum(invoiceRows, 'amount_paid');
+    return _SiteFinanceSummary(
+      budget: budget,
+      expenses: expenseTotal,
+      billed: billed,
+      paid: paid,
+      remaining: budget - expenseTotal,
+      recentExpenses: expenseRows.take(5).map((row) => Map<String,dynamic>.from(row)).toList(),
+    );
   }
 
   Future<void> _loadMilestonePermission() async {
@@ -176,8 +226,10 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
       _reports = widget.repository.reportVersions(widget.access.site.id);
       _milestones = widget.repository.milestones(widget.access.site.id);
       _overallProgress = widget.repository.siteOverallProgress(widget.access.site.id);
+      _financeSummary = _canViewFinances ? _loadFinanceSummary() : null;
     });
     _loadMilestonePermission();
+    _loadFinancePermission();
   }
 
   @override
@@ -230,6 +282,10 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                   onUpdate: _updateMilestone,
                   onCreate: _createMilestone,
                 ),
+                if (_canViewFinances && _financeSummary != null) ...[
+                  const SizedBox(height: 18),
+                  _SiteFinanceOverview(future: _financeSummary!),
+                ],
                 const SizedBox(height: 20),
                 if (reports.isEmpty)
                   _EmptyReports(canPublish: canPublish, onCreate: _compose)
@@ -567,6 +623,115 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
       progress.dispose();
     }
   }
+}
+
+class _SiteFinanceSummary {
+  const _SiteFinanceSummary({
+    required this.budget,
+    required this.expenses,
+    required this.billed,
+    required this.paid,
+    required this.remaining,
+    required this.recentExpenses,
+  });
+  final num budget, expenses, billed, paid, remaining;
+  final List<Map<String,dynamic>> recentExpenses;
+}
+
+class _SiteFinanceOverview extends StatelessWidget {
+  const _SiteFinanceOverview({required this.future});
+  final Future<_SiteFinanceSummary?> future;
+
+  String _money(num value) => '${value.round()} FCFA';
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<_SiteFinanceSummary?>(
+    future: future,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Card(child: ListTile(
+          leading: const Icon(Icons.lock_clock_outlined),
+          title: const Text('Suivi financier indisponible'),
+          subtitle: const Text('Les données financières du chantier n’ont pas pu être chargées.'),
+        ));
+      }
+      if (!snapshot.hasData) {
+        return const Card(child: Padding(
+          padding: EdgeInsets.all(20),
+          child: Center(child: CircularProgressIndicator()),
+        ));
+      }
+      final data = snapshot.data;
+      if (data == null) {
+        return const Card(child: ListTile(
+          leading: Icon(Icons.account_balance_wallet_outlined),
+          title: Text('Suivi financier'),
+          subtitle: Text('Aucun projet n’est encore lié à ce chantier.'),
+        ));
+      }
+      final colors=Theme.of(context).colorScheme;
+      final ratio=data.budget<=0?0:(data.expenses/data.budget).clamp(0,1).toDouble();
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Row(children:[
+              Icon(Icons.account_balance_wallet_rounded,color:colors.primary),
+              const SizedBox(width:10),
+              Expanded(child:Text('Suivi financier du chantier',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w900))),
+              const Text('FCFA',style:TextStyle(fontWeight:FontWeight.w800)),
+            ]),
+            const SizedBox(height:16),
+            Wrap(spacing:12,runSpacing:12,children:[
+              _FinanceMetric(label:'Budget prévu',value:_money(data.budget)),
+              _FinanceMetric(label:'Dépenses enregistrées',value:_money(data.expenses)),
+              _FinanceMetric(label:'Facturé',value:_money(data.billed)),
+              _FinanceMetric(label:'Déjà payé',value:_money(data.paid)),
+              _FinanceMetric(label:'Reste à payer',value:_money(data.billed-data.paid)),
+              _FinanceMetric(label:'Budget restant',value:_money(data.remaining)),
+            ]),
+            if(data.budget>0)...[
+              const SizedBox(height:16),
+              Row(children:[
+                Expanded(child:Text('Consommation du budget',style:Theme.of(context).textTheme.labelLarge)),
+                Text('${(ratio*100).toStringAsFixed(0)}%',style:const TextStyle(fontWeight:FontWeight.w800)),
+              ]),
+              const SizedBox(height:7),
+              ClipRRect(borderRadius:BorderRadius.circular(20),child:LinearProgressIndicator(value:ratio,minHeight:9)),
+            ],
+            if(data.recentExpenses.isNotEmpty)...[
+              const SizedBox(height:18),
+              Text('Dépenses récentes',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
+              const SizedBox(height:8),
+              for(final expense in data.recentExpenses)
+                ListTile(
+                  dense:true,
+                  contentPadding:EdgeInsets.zero,
+                  leading:const Icon(Icons.receipt_long_outlined),
+                  title:Text((expense['description']??expense['category']??'Dépense').toString(),maxLines:1,overflow:TextOverflow.ellipsis),
+                  subtitle:Text('${expense['category']??''} · ${expense['expense_date']??''}'),
+                  trailing:Text(_money((expense['amount'] as num?)??0),style:const TextStyle(fontWeight:FontWeight.w800)),
+                ),
+            ],
+          ]),
+        ),
+      );
+    },
+  );
+}
+
+class _FinanceMetric extends StatelessWidget {
+  const _FinanceMetric({required this.label,required this.value});
+  final String label,value;
+  @override
+  Widget build(BuildContext context)=>SizedBox(
+    width:155,
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(label,style:Theme.of(context).textTheme.labelSmall?.copyWith(color:Theme.of(context).colorScheme.onSurfaceVariant)),
+      const SizedBox(height:4),
+      Text(value,style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w900),maxLines:1,overflow:TextOverflow.ellipsis),
+    ]),
+  );
 }
 
 class _MilestoneProgressSection extends StatelessWidget {
