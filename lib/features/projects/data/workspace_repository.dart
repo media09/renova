@@ -158,9 +158,10 @@ class SiteTaskSummary {
     this.description,
     this.startsOn,
     this.dueOn,
+    this.assignedTo,
   });
   final String id, title, status, priority;
-  final String? description, startsOn, dueOn;
+  final String? description, startsOn, dueOn, assignedTo;
   factory SiteTaskSummary.fromJson(Map<String, dynamic> row) => SiteTaskSummary(
     id: row['id'] as String,
     title: row['title'] as String,
@@ -169,6 +170,7 @@ class SiteTaskSummary {
     description: row['description'] as String?,
     startsOn: row['starts_on'] as String?,
     dueOn: row['due_on'] as String?,
+    assignedTo: row['assigned_to'] as String?,
   );
 }
 
@@ -341,7 +343,7 @@ class WorkspaceRepository {
   Future<List<SiteTaskSummary>> tasks(String siteId) async {
     final rows = await _client
         .from('site_tasks')
-        .select('id,title,status,priority,description,starts_on,due_on')
+        .select('id,title,status,priority,description,starts_on,due_on,assigned_to')
         .eq('site_id', siteId)
         .order('due_on');
     return rows.map(SiteTaskSummary.fromJson).toList();
@@ -353,6 +355,8 @@ class WorkspaceRepository {
     String? description,
     String? startsOn,
     String? dueOn,
+    String priority = 'normal',
+    bool assignToMe = false,
   }) async {
     final user = _client.auth.currentUser;
     if (user == null) throw const AuthException('Session expirée.');
@@ -367,6 +371,8 @@ class WorkspaceRepository {
       'description': _nullable(description),
       'starts_on': startsOn,
       'due_on': dueOn,
+      'priority': priority,
+      'assigned_to': assignToMe ? user.id : null,
       'created_by': user.id,
     });
   }
@@ -375,6 +381,25 @@ class WorkspaceRepository {
     await _client
         .from('site_tasks')
         .update({'status': status})
+        .eq('id', taskId);
+  }
+
+  Future<void> updateTaskPriority(String taskId, String priority) async {
+    if (!const {'low', 'normal', 'high', 'urgent'}.contains(priority)) {
+      throw ArgumentError.value(priority, 'priority');
+    }
+    await _client
+        .from('site_tasks')
+        .update({'priority': priority})
+        .eq('id', taskId);
+  }
+
+  Future<void> assignTaskToMe(String taskId) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw const AuthException('Session expirée.');
+    await _client
+        .from('site_tasks')
+        .update({'assigned_to': user.id})
         .eq('id', taskId);
   }
 
