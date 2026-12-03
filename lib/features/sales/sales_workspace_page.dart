@@ -40,7 +40,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
     final data=response.data;
     if(data is Map&&data['shares'] is List){
      for(final item in data['shares'] as List){
-      if(item is Map&&item['quotationId'] is String)shares[item['quotationId'] as String]=Map<String,dynamic>.from(item);
+      if(item is Map&&item['quotationId'] is String&&!shares.containsKey(item['quotationId'] as String))shares[item['quotationId'] as String]=Map<String,dynamic>.from(item);
      }
     }
    }catch(_){}
@@ -152,6 +152,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    final data=response.data;
    if(data is! Map||data['shareUrl'] is! String)throw const FormatException('Lien manquant');
    final url=data['shareUrl'] as String;
+   await _loadData();
    if(!mounted)return;
    await showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(
     title:const Text('Lien de consultation sécurisé'),
