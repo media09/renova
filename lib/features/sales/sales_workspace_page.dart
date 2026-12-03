@@ -73,9 +73,9 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   final status=q['status'].toString();final client=q['clients'] as Map?;
   final share=_shareResponses[q['id']];
   final shareStatus=share?['status']?.toString();
-  final label=switch(status){'draft'=>'Brouillon','sent'=>'Envoyé','accepted'=>'Accepté','rejected'=>'Refusé','expired'=>'Expiré','converted'=>'Facturé',_=>status};
+  final label=switch(status){'draft'=>'Brouillon','sent'=>'Envoyé','accepted'=>'Accepté','rejected'=>'Refusé','expired'=>'Expiré','converted'=>'Facturé','revised'=>'Remplacé par une révision',_=>status};
   return Card(margin:const EdgeInsets.only(bottom:10),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-   Row(children:[Expanded(child:Text(q['number'].toString(),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),Text(label,style:const TextStyle(fontWeight:FontWeight.w700))]),
+   Row(children:[Expanded(child:Text(q['number'].toString()+(q['revision_number']!=null&&q['revision_number']>1?' · Rév. '+q['revision_number'].toString():''),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),Text(label,style:const TextStyle(fontWeight:FontWeight.w700))]),
    const SizedBox(height:5),Text(client?['display_name']?.toString()??'Client'),
    const SizedBox(height:5),Text('Total : '+(q['total'] as num).toStringAsFixed(0)+' XAF • Date : '+q['issue_date'].toString()),
    if(share!=null)...[
@@ -89,7 +89,9 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    ],
    Wrap(spacing:8,children:[
     TextButton.icon(onPressed:_busy?null:()=>_printQuotation(q),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
+    if(_canManage&&status=='draft')TextButton.icon(onPressed:_busy?null:()=>_newQuotation(q),icon:const Icon(Icons.edit_outlined),label:const Text('Modifier le brouillon')),
     if(_canManage&&status=='draft')TextButton.icon(onPressed:_busy?null:()=>_quoteAction('send_quotation',q,'Le devis a été marqué comme envoyé.'),icon:const Icon(Icons.send_outlined),label:const Text('Marquer envoyé')),
+    if(_canManage&&(status=='sent'||status=='accepted'||status=='rejected'||status=='expired')&&q['project_id']==null)TextButton.icon(onPressed:_busy?null:()=>_createQuotationRevision(q),icon:const Icon(Icons.history_rounded),label:const Text('Créer une révision')),
     if(_canManage&&(status=='sent'||status=='accepted'))TextButton.icon(onPressed:_busy?null:()=>_shareQuotation(q),icon:const Icon(Icons.link_rounded),label:const Text('Partager au client')),
     if(_canManage&&share!=null&&share['revokedAt']==null&&shareStatus=='pending')TextButton.icon(onPressed:_busy?null:()=>_revokeShare(share['id'] as String),icon:const Icon(Icons.link_off_rounded),label:const Text('Révoquer le lien')),
     if(_canManage&&status=='sent')TextButton.icon(onPressed:_busy?null:()=>_quoteAction('accept_quotation',q,'Le devis a été accepté.'),icon:const Icon(Icons.check_circle_outline),label:const Text('Accepter')),
