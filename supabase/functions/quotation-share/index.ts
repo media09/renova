@@ -81,7 +81,10 @@ async function createShare(req: Request, body: Record<string, unknown>): Promise
     quotation: {
       number: quote.number, issue_date: quote.issue_date, valid_until: quote.valid_until,
       currency_code: quote.currency_code, subtotal: quote.subtotal, tax_total: quote.tax_total,
-      discount_total: quote.discount_total, total: quote.total, notes: quote.notes,\n      project_title: quote.project_title, project_type: quote.project_type, project_location: quote.project_location,\n      scope_description: quote.scope_description, estimated_duration_days: quote.estimated_duration_days,\n      payment_terms: quote.payment_terms, exclusions: quote.exclusions, assumptions: quote.assumptions, warranty_terms: quote.warranty_terms,
+      discount_total: quote.discount_total, total: quote.total, notes: quote.notes,
+      project_title: quote.project_title, project_type: quote.project_type, project_location: quote.project_location,
+      scope_description: quote.scope_description, estimated_duration_days: quote.estimated_duration_days,
+      payment_terms: quote.payment_terms, exclusions: quote.exclusions, assumptions: quote.assumptions, warranty_terms: quote.warranty_terms,
     },
     lines,
   };
