@@ -90,6 +90,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    Wrap(spacing:8,children:[
     TextButton.icon(onPressed:_busy?null:()=>_printQuotation(q),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
     if(_canManage&&status=='draft')TextButton.icon(onPressed:_busy?null:()=>_newQuotation(q),icon:const Icon(Icons.edit_outlined),label:const Text('Modifier le brouillon')),
+    if(_canManage&&(status=='draft'||status=='revised'))TextButton.icon(onPressed:_busy?null:()=>_viewQuotationHistory(q),icon:const Icon(Icons.history_rounded),label:const Text('Historique')),
     if(_canManage&&status=='draft')TextButton.icon(onPressed:_busy?null:()=>_quoteAction('send_quotation',q,'Le devis a été marqué comme envoyé.'),icon:const Icon(Icons.send_outlined),label:const Text('Marquer envoyé')),
     if(_canManage&&(status=='sent'||status=='accepted'||status=='rejected'||status=='expired')&&q['project_id']==null)TextButton.icon(onPressed:_busy?null:()=>_createQuotationRevision(q),icon:const Icon(Icons.history_rounded),label:const Text('Créer une révision')),
     if(_canManage&&(status=='sent'||status=='accepted'))TextButton.icon(onPressed:_busy?null:()=>_shareQuotation(q),icon:const Icon(Icons.link_rounded),label:const Text('Partager au client')),
@@ -161,6 +162,46 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   }catch(_){
    if(mounted)RenovaFeedback.show(context,message:'Le devis n’a pas pu être enregistré. Vérifiez les lignes, les quantités, les montants et le statut brouillon.',kind:FeedbackKind.error);
   }finally{if(mounted)setState(()=>_busy=false);}
+ }
+ Future<void> _viewQuotationHistory(Map<String,dynamic> quote) async{
+  try{
+   final rows=await widget.client.from('quotation_revisions')
+    .select('version_number,created_at,snapshot')
+    .eq('quotation_id',quote['id']).order('version_number',ascending:false);
+   if(!mounted)return;
+   if(rows.isEmpty){
+    RenovaFeedback.show(context,message:'Aucune version antérieure n’a encore été enregistrée pour ce devis.',kind:FeedbackKind.info);
+    return;
+   }
+   await showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(
+    title:Text('Historique · '+quote['number'].toString()),
+    content:ConstrainedBox(
+     constraints:const BoxConstraints(maxWidth:520,maxHeight:440),
+     child:ListView.separated(
+      shrinkWrap:true,
+      itemCount:rows.length,
+      separatorBuilder:(_,__)=>const Divider(height:1),
+      itemBuilder:(context,index){
+       final row=Map<String,dynamic>.from(rows[index]);
+       final snapshot=Map<String,dynamic>.from(row['snapshot'] as Map);
+       final previous=Map<String,dynamic>.from(snapshot['quotation'] as Map);
+       final lines=(snapshot['lines'] as List? ?? const []).length;
+       final date=DateTime.tryParse(row['created_at'].toString())?.toLocal();
+       final dateLabel=date==null?'Date inconnue':'${date.day.toString().padLeft(2,'0')}/${date.month.toString().padLeft(2,'0')}/${date.year} à ${date.hour.toString().padLeft(2,'0')}:${date.minute.toString().padLeft(2,'0')}';
+       return ListTile(
+        leading:CircleAvatar(child:Text(row['version_number'].toString())),
+        title:Text('Version ${row['version_number']}'),
+        subtitle:Text('$dateLabel · $lines poste(s)'),
+        trailing:Text('${(previous['total'] as num? ?? 0).toStringAsFixed(0)} XAF',style:const TextStyle(fontWeight:FontWeight.w800)),
+       );
+      },
+     ),
+    ),
+    actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Fermer'))],
+   ));
+  }catch(_){
+   if(mounted)RenovaFeedback.show(context,message:'L’historique des versions n’a pas pu être chargé. Vérifiez vos droits financiers.',kind:FeedbackKind.error);
+  }
  }
  Future<void> _createQuotationRevision(Map<String,dynamic> quote) async{
   setState(()=>_busy=true);
