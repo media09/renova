@@ -114,6 +114,19 @@ function renderPage(snapshot: Record<string, unknown>, token: string): Response 
   const currency = html(q.currency_code || "XAF");
   const money = (v: unknown) => Number(v ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: 2 });
   const lineRows = lines.map((line) => `<tr><td>${html(line.description)}</td><td>${html(line.quantity)} ${html(line.unit)}</td><td>${money(line.unit_price)} ${currency}</td><td>${money(line.line_total)} ${currency}</td></tr>`).join("");
+  const projectTypes: Record<string, string> = {
+    building: "Construction neuve", renovation: "Rénovation / réhabilitation",
+    architecture: "Études architecturales", engineering: "Études techniques / ingénierie",
+    finishing: "Finitions et aménagement", roadworks: "Voirie et terrassement", other: "Autres travaux",
+  };
+  const details = [
+    q.project_title ? `<div class="notes"><strong>Projet : ${html(q.project_title)}</strong><br>${html(projectTypes[String(q.project_type)] || "Travaux BTP")}${q.project_location ? ` · ${html(q.project_location)}` : ""}${q.estimated_duration_days ? ` · Durée estimée : ${html(q.estimated_duration_days)} jours` : ""}</div>` : "",
+    q.scope_description ? `<div class="notes"><strong>Périmètre des travaux</strong><br>${html(q.scope_description)}</div>` : "",
+    q.payment_terms ? `<div class="notes"><strong>Modalités de paiement</strong><br>${html(q.payment_terms)}</div>` : "",
+    q.exclusions ? `<div class="notes"><strong>Prestations non incluses</strong><br>${html(q.exclusions)}</div>` : "",
+    q.assumptions ? `<div class="notes"><strong>Hypothèses et réserves techniques</strong><br>${html(q.assumptions)}</div>` : "",
+    q.warranty_terms ? `<div class="notes"><strong>Garantie et réception</strong><br>${html(q.warranty_terms)}</div>` : "",
+  ].join("");
   const page = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Devis ${html(q.number)} · RENOVA</title>
   <style>
   :root{color-scheme:light;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#f3f5f8;color:#152235}
@@ -122,6 +135,7 @@ function renderPage(snapshot: Record<string, unknown>, token: string): Response 
   <div class="meta"><div class="panel"><div class="muted">Professionnel</div><strong>${html(org.name)}</strong><span>${html(org.city || "")}</span></div><div class="panel"><div class="muted">Destinataire</div><strong>${html(client.name)}</strong><span>${html(client.address || "")}</span></div><div class="panel"><div class="muted">Date du devis</div><strong>${html(q.issue_date)}</strong><span>Valable jusqu’au ${html(q.valid_until || "non précisé")}</span></div></div>
   <h2>Détail estimatif des travaux</h2><div class="tablewrap"><table><thead><tr><th>Désignation</th><th>Quantité</th><th>Prix unitaire</th><th>Montant</th></tr></thead><tbody>${lineRows}</tbody></table></div>
   <div class="totals"><div class="total"><span>Sous-total</span><strong>${money(q.subtotal)} ${currency}</strong></div><div class="total"><span>Remises</span><strong>${money(q.discount_total)} ${currency}</strong></div><div class="total"><span>Taxes</span><strong>${money(q.tax_total)} ${currency}</strong></div><div class="total grand"><span>Total</span><span>${money(q.total)} ${currency}</span></div></div>
+  ${details}
   ${q.notes ? `<div class="notes"><strong>Précisions et conditions</strong><br>${html(q.notes)}</div>` : ""}
   <section class="actions"><h2>Votre décision</h2><p>Vous pouvez répondre sans créer de compte RENOVA. Votre réponse sera transmise au professionnel qui vous a envoyé ce devis.</p>
   <div id="result"></div><form id="decision"><div class="fields"><label>Votre nom<input name="name" required maxlength="120" autocomplete="name"></label><label>Votre adresse e-mail (facultatif)<input name="email" type="email" maxlength="254" autocomplete="email"></label><textarea name="message" maxlength="2000" placeholder="Un commentaire ou une précision (facultatif)"></textarea></div>
