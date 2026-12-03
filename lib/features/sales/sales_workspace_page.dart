@@ -30,7 +30,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   final r=await Future.wait<dynamic>([
    widget.client.from('clients').select('id,display_name').eq('organization_id',org.id).order('display_name'),
    widget.client.from('quotations').select('id,client_id,project_id,number,status,issue_date,valid_until,subtotal,tax_total,discount_total,total,notes,currency_code,project_title,project_type,project_location,scope_description,estimated_duration_days,payment_terms,exclusions,assumptions,warranty_terms,revision_of,revision_number,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
-   widget.client.from('invoices').select('id,client_id,number,status,issue_date,due_date,subtotal,tax_total,total,amount_paid,notes,currency_code,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
+   widget.client.from('invoices').select('id,client_id,number,status,issue_date,due_date,subtotal,discount_total,tax_total,total,amount_paid,notes,currency_code,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
    widget.client.rpc('has_organization_permission',params:{'p_organization_id':org.id,'p_permission':'finance.manage'}),
   ]);
   final shares=<String,Map<String,dynamic>>{};
