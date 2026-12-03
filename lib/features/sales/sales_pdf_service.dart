@@ -65,7 +65,7 @@ class SalesPdfService{
    pw.SizedBox(height:18),
    pw.Align(alignment:pw.Alignment.centerRight,child:pw.Container(width:220,child:pw.Column(children:[
     _totalRow('Sous-total',document['subtotal'],currency,grey),
-    if((document['discount_total'] as num? ?? 0)>0)_totalRow('Remises',document['discount_total'],currency,grey),
+    if((document['discount_total'] as num? ?? 0)>0)_totalRow('Remises',-((document['discount_total'] as num?)??0),currency,grey),
     _totalRow('Taxes',document['tax_total'],currency,grey),
     pw.Divider(color:gold,thickness:1.5),
     _totalRow('TOTAL',document['total'],currency,navy,bold:true),
