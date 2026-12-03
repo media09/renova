@@ -7,8 +7,9 @@ import '../../../core/feedback/renova_feedback.dart';
 import '../data/workspace_repository.dart';
 
 class SiteTasksPage extends StatefulWidget {
-  const SiteTasksPage({super.key, required this.client});
+  const SiteTasksPage({super.key, required this.client, this.initialSiteId});
   final SupabaseClient client;
+  final String? initialSiteId;
   @override
   State<SiteTasksPage> createState() => _SiteTasksPageState();
 }
@@ -25,6 +26,22 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
     'engineer', 'architect', 'project_manager', 'site_supervisor',
     'mason', 'artisan', 'technician', 'contractor',
   }.contains(_selected!.roleKey);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialSiteId != null) _selectInitialSite();
+  }
+
+  Future<void> _selectInitialSite() async {
+    try {
+      final sites = await _sites;
+      final matches = sites.where((site) => site.site.id == widget.initialSiteId);
+      if (mounted && matches.isNotEmpty) _select(matches.first);
+    } catch (_) {
+      // The regular site selector remains available if the deep link is stale.
+    }
+  }
 
   void _select(SiteAccessSummary site) {
     setState(() {
