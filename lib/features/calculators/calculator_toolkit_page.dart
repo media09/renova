@@ -82,18 +82,6 @@ class _CategoryChip extends StatelessWidget {
 class _CalculatorCard extends StatelessWidget {
   const _CalculatorCard({required this.title, required this.description, required this.category, required this.icon, required this.onTap});
   final String title; final String description; final String category; final IconData icon; final VoidCallback onTap;
-  Future<void> _transferToQuotation(CalculationResult result) async {
-    final lines=result.metrics.where((metric)=>metric.value>0).map((metric)=> <String,dynamic>{
-      'description':'${widget.definition.title} — ${metric.label}',
-      'unit':metric.unit,
-      'quantity':metric.value,
-      'unit_price':0,
-      'discount_percent':0,
-    }).toList();
-    if(lines.isEmpty||widget.onAddToQuotation==null)return;
-    await widget.onAddToQuotation!(lines);
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -159,6 +147,18 @@ class _CalculatorFormPageState extends State<CalculatorFormPage> {
     } catch (_) {
       RenovaFeedback.show(context, message: 'Le calcul n’a pas abouti. Vérifiez les dimensions et les unités.', kind: FeedbackKind.error);
     }
+  }
+
+  Future<void> _transferToQuotation(CalculationResult result) async {
+    final lines=result.metrics.where((metric)=>metric.value>0).map((metric)=> <String,dynamic>{
+      'description':'${widget.definition.title} — ${metric.label}',
+      'unit':metric.unit,
+      'quantity':metric.value,
+      'unit_price':0,
+      'discount_percent':0,
+    }).toList();
+    if(lines.isEmpty||widget.onAddToQuotation==null)return;
+    await widget.onAddToQuotation!(lines);
   }
 
   @override
