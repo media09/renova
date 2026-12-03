@@ -9,7 +9,7 @@ import '../projects/data/workspace_repository.dart';
 import 'sales_pdf_service.dart';
 
 class SalesWorkspacePage extends StatefulWidget{
- const SalesWorkspacePage({super.key,required this.client});final SupabaseClient client;
+ const SalesWorkspacePage({super.key,required this.client,this.initialLines});final SupabaseClient client;final List<Map<String,dynamic>>? initialLines;
  @override State<SalesWorkspacePage> createState()=>_SalesWorkspacePageState();
 }
 class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
@@ -24,6 +24,11 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   try{_organizations=await _workspace.organizations();_organization??=_organizations.isEmpty?null:_organizations.first;await _loadData();}
   catch(_){_error='Les devis et factures n’ont pas pu être chargés.';}
   if(mounted)setState(()=>_loading=false);
+  if(mounted && widget.initialLines!=null && widget.initialLines!.isNotEmpty){
+   WidgetsBinding.instance.addPostFrameCallback((_) {
+    if(mounted)_newQuotation(seedLines:widget.initialLines);
+   });
+  }
  }
  Future<void> _loadData() async{
   final org=_organization;if(org==null)return;
@@ -117,9 +122,10 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    ])
   ])));
  }
- Future<void> _newQuotation([Map<String,dynamic>? existing]) async{
-  final org=_organization;if(org==null)return;
-  List<Map<String,dynamic>> initialLines=[];
+ Future<void> _newQuotation([Map<String,dynamic>? existing],{List<Map<String,dynamic>>? seedLines}) async{
+  final org=_organization;
+  if(org==null){if(seedLines!=null&&mounted)RenovaFeedback.show(context,message:'Créez ou rejoignez une organisation pour transformer ce calcul en devis.',kind:FeedbackKind.error);return;}
+  List<Map<String,dynamic>> initialLines=seedLines??[];
   if(existing!=null){
    try{
     final rows=await widget.client.from('quotation_lines')
