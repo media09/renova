@@ -121,3 +121,6 @@
 
 
 - Le verrouillage des réponses publiques et de la création des révisions utilise maintenant le même ordre (devis puis lien de partage), afin d'éviter les interblocages lors d'une réponse client simultanée à une révision.
+
+
+- Le test d'atomicité vérifie aussi qu'une modification invalide (champ technique trop long) annule entièrement le changement de lignes, le recalcul et l'instantané intermédiaire : aucune mise à jour partielle n'est conservée.
