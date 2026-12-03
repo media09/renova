@@ -76,3 +76,19 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 2. Compléter les états financiers et les exports PDF.
 3. Terminer les documents, ressources humaines, marketplace et administration.
 4. Ne déclarer RENOVA terminé qu'après tests de bout en bout et APK installé/vérifié.
+
+
+## Mise à jour — 3 décembre 2026
+
+Le flux de partage public des devis est maintenant implémenté dans la branche et déployé sur Supabase :
+
+- liens de partage aléatoires à forte entropie, empreinte SHA-256 seule stockée en base, expiration 30 jours;
+- page publique HTML responsive sans connexion RENOVA, avec devis figé, détail des lignes et réponse client;
+- réponse client atomique : acceptation, refus ou demande de modification, changement d'état du devis, notifications et audit;
+- instantané protégé contre la modification, lien révocable, suivi des consultations et réponses dans l'espace commercial;
+- conversion idempotente d'un devis accepté en projet et chantier, avec reprise du client et du budget;
+- données de contact personnelles minimisées dans la vue publique;
+- thème architectural renforcé et illustration animée de chantier sur l'écran d'authentification;
+- migrations et fonction Edge `quotation-share` actives sur Supabase; tests transactionnels SQL de réponse, notification, immutabilité et conversion exécutés avec rollback.
+
+La série de vérifications Android a produit un APK avec succès au run #198 (commit `fe69ed1`), mais la version finale incluant le suivi/révocation des liens et le nouveau visuel d'authentification attend encore son propre run CI. RENOVA reste en développement : les autres domaines métier, les tests réels multi-rôles, l'hébergement public du portail et la recette Android/iOS/Web doivent encore être terminés avant toute déclaration de disponibilité en production.
