@@ -77,3 +77,10 @@
 - L'invitation est adressée à une adresse e-mail précise, expire après 7 jours et accorde un rôle propriétaire limité au chantier : documents et observations autorisés, finances désactivées par défaut.
 - Après connexion ou création de son compte avec la même adresse, le propriétaire peut accepter l'invitation et son compte est associé au chantier via `site_members`.
 - Le professionnel peut copier le lien et le transmettre par WhatsApp ou e-mail. Le propriétaire n'a toujours pas besoin de compte pour consulter le devis public; le compte est requis uniquement pour accéder au suivi privé du chantier.
+
+
+## Accès aux modules par rôle — 3 décembre
+
+- L'espace Gestion ne présente désormais que les modules pour lesquels le membre possède effectivement la permission correspondante dans son organisation.
+- Les autorisations sont récupérées depuis la matrice Supabase à chaque changement d'organisation; les vérifications serveur restent en place lors de l'ouverture du module et les règles RLS continuent de protéger les données.
+- Les modules publics/communs (marché BTP, bibliothèque technique, notifications) restent accessibles sans permission organisationnelle spécifique.
