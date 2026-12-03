@@ -32,7 +32,8 @@
 - Pas de flutter analyze / flutter test après les derniers changements; Flutter/Dart ne sont pas disponibles dans l'environnement courant.
 - pgTAP ajouté mais pas exécuté en bloc; extension non installée.
 - Pas de recette manuelle auth, invitations, portail propriétaire, comptabilité, ventes, achats, stocks et documents sur appareil réel.
-- Paie, états financiers, PDF rapports, FCM, synchronisation hors ligne, signature Android et publication restent à faire.
+- Paie, synchronisation hors ligne, signature Android et publication restent à faire.
+- Notifications push : configuration Android Firebase/Gradle et dépendances Flutter ajoutées; permission demandée après connexion; affichage local des messages en premier plan; jetons stockés dans `user_push_tokens` avec RLS; Edge Function `send-push-notification` déployée. Les secrets du compte de service Firebase et le webhook `user_notifications` restent à configurer; iOS n'est pas encore enregistré auprès de Firebase.
 
 ## Reprise exacte
 
