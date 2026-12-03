@@ -92,3 +92,13 @@ Le flux de partage public des devis est maintenant implémenté dans la branche 
 - migrations et fonction Edge `quotation-share` actives sur Supabase; tests transactionnels SQL de réponse, notification, immutabilité et conversion exécutés avec rollback.
 
 La série de vérifications Android a produit un APK avec succès au run #198 (commit `fe69ed1`), mais la version finale incluant le suivi/révocation des liens et le nouveau visuel d'authentification attend encore son propre run CI. RENOVA reste en développement : les autres domaines métier, les tests réels multi-rôles, l'hébergement public du portail et la recette Android/iOS/Web doivent encore être terminés avant toute déclaration de disponibilité en production.
+
+
+### Autres évolutions du 3 décembre
+
+- Profils professionnels élargis : architecte, maçon, artisan, entrepreneur, technicien et fournisseur.
+- Invitation d'un professionnel sur un chantier avec rôle et droits granulaires; correction de l'acceptation des invitations.
+- Accès des membres invités limité au chantier, sans adhésion automatique à toute l'organisation.
+- Tableau de bord et navigation des modules filtrés par rôle/permissions; visibilité financière vérifiée par `finance.read`.
+- Devis détaillé et informations techniques transférés à la création du projet; chantier initial en statut planifié.
+- Compilation Flutter Web réussie et artefact Web publié. Compilation iOS non signée en cours; APK Android de la dernière série en cours de construction.
