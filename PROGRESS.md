@@ -99,3 +99,9 @@
 
 
 - La conversion d'un devis accepté crée maintenant un chantier en statut « planifié » (et non déjà actif), tout en transférant le périmètre technique, la durée, la localisation et les conditions du devis dans la fiche projet.
+
+
+## Vérification multi-plateforme
+
+- Ajout d'un workflow GitHub Actions distinct pour compiler Flutter Web en release et iOS en release non signé (sans certificat Apple).
+- Les artefacts Web et iOS seront publiés séparément après compilation. Cette vérification prouve la compatibilité de compilation; la distribution iOS signée nécessitera ensuite les certificats et profils Apple du propriétaire du compte développeur.
