@@ -175,6 +175,22 @@ Deno.serve(async (request: Request): Promise<Response> => {
       }).eq("id", share.id).eq("response_status", "pending").is("revoked_at", null)
         .gt("expires_at", new Date().toISOString()).select("id").maybeSingle();
       if (updateError || !updated) return json(409, { error: "Une réponse a déjà été enregistrée ou le lien n’est plus actif." });
+      const { data: quote } = await admin.from("quotations").select("number,organization_id").eq("id", share.id ? (await admin.from("quotation_share_links").select("quotation_id").eq("id", share.id).single()).data?.quotation_id : "").maybeSingle();
+      if (quote) {
+        const title = status === "accepted" ? "Devis accepté par le client" : status === "rejected" ? "Devis refusé par le client" : "Modification demandée sur un devis";
+        const bodyText = status === "accepted" ? `${name} a accepté le devis ${quote.number}.` : status === "rejected" ? `${name} a refusé le devis ${quote.number}.` : `${name} demande une modification du devis ${quote.number}.`;
+        const { data: members } = await admin.from("organization_members").select("user_id").eq("organization_id", quote.organization_id).eq("status", "active");
+        if (members?.length) {
+          await admin.from("user_notifications").insert(members.map((member) => ({
+            user_id: member.user_id,
+            organization_id: quote.organization_id,
+            category: "quotation_response",
+            title,
+            body: bodyText,
+            payload: { quotation_id: (await admin.from("quotation_share_links").select("quotation_id").eq("id", share.id).single()).data?.quotation_id, response_status: status },
+          })));
+        }
+      }
       const label = status === "accepted" ? "accepté" : status === "rejected" ? "refusé" : "une modification demandée";
       return json(200, { message: `Votre réponse a été enregistrée : devis ${label}. Le professionnel en a été informé.` });
     }
