@@ -50,16 +50,36 @@ class BusinessWorkspacePage extends StatefulWidget {
 class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
  late final WorkspaceRepository _repository=WorkspaceRepository(widget.client);
  List<OrganizationSummary> _organizations=[]; OrganizationSummary? _organization;
- bool _loading=true; String? _error;
+ bool _loading=true; bool _loadingPermissions=false; Set<String> _allowedPermissions={}; String? _error;
  @override void initState(){super.initState();_load();}
  Future<void> _load() async {
   setState(()=>_loading=true);
   try { final orgs=await _repository.organizations(); if(!mounted)return;
    setState(()=>_organizations=orgs..sort((a,b)=>a.name.compareTo(b.name)));
    if(_organization==null&&orgs.isNotEmpty)_organization=orgs.first; _error=null;
+   if(_organization!=null)await _loadPermissions(_organization!);
   } catch(_){_error='Vos organisations ne sont pas accessibles. Vérifiez votre connexion puis réessayez.';}
   if(mounted)setState(()=>_loading=false);
  }
+ Future<void> _loadPermissions(OrganizationSummary organization) async {
+  setState(()=>_loadingPermissions=true);
+  try{
+   final permissions=_modules.map((module)=>module.permission).where((value)=>value.isNotEmpty).toSet().toList();
+   final results=await Future.wait(permissions.map((permission)=>widget.client.rpc(
+    'has_organization_permission',
+    params:{'p_organization_id':organization.id,'p_permission':permission},
+   )));
+   if(!mounted)return;
+   setState(()=>_allowedPermissions={
+    for(var i=0;i<permissions.length;i++) if(results[i]==true) permissions[i],
+   });
+  }catch(_){
+   if(mounted)setState(()=>_allowedPermissions={});
+  }finally{
+   if(mounted)setState(()=>_loadingPermissions=false);
+  }
+ }
+ bool _moduleAllowed(_BusinessModule module)=>module.permission.isEmpty||_allowedPermissions.contains(module.permission);
  @override Widget build(BuildContext context){
   final colors=Theme.of(context).colorScheme;
   return RefreshIndicator(onRefresh:_load,child:ListView(padding:const EdgeInsets.fromLTRB(20,24,20,36),children:[
@@ -71,9 +91,11 @@ class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
    else if(_error!=null) _ErrorPanel(message:_error!,onRetry:_load)
    else if(_organizations.isEmpty) const _EmptyPanel(title:'Aucune organisation',body:'Créez d’abord une organisation dans l’espace Projets pour accéder à la gestion de votre activité.')
    else ...[
-    DropdownButtonFormField<String>(value:_organization?.id,decoration:const InputDecoration(labelText:'Organisation active',prefixIcon:Icon(Icons.business_outlined),border:OutlineInputBorder()),items:_organizations.map((o)=>DropdownMenuItem(value:o.id,child:Text(o.name,overflow:TextOverflow.ellipsis))).toList(),onChanged:(id)=>setState(()=>_organization=_organizations.firstWhere((o)=>o.id==id))),
+    DropdownButtonFormField<String>(value:_organization?.id,decoration:const InputDecoration(labelText:'Organisation active',prefixIcon:Icon(Icons.business_outlined),border:OutlineInputBorder()),items:_organizations.map((o)=>DropdownMenuItem(value:o.id,child:Text(o.name,overflow:TextOverflow.ellipsis))).toList(),onChanged:(id)async{if(id==null)return;final selected=_organizations.firstWhere((o)=>o.id==id);setState(()=>_organization=selected);await _loadPermissions(selected);}),
     const SizedBox(height:20),
-    LayoutBuilder(builder:(context,c){final count=c.maxWidth>900?3:c.maxWidth>560?2:1;return GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:count,crossAxisSpacing:14,mainAxisSpacing:14,childAspectRatio:1.48),itemCount:_modules.length,itemBuilder:(context,i)=>_ModuleCard(module:_modules[i],onTap:()=>_openModule(_modules[i])));})
+    if(_loadingPermissions)const Padding(padding:EdgeInsets.all(28),child:Center(child:CircularProgressIndicator()))
+    else if(_modules.where(_moduleAllowed).isEmpty)const _EmptyPanel(title:'Aucun module disponible',body:'Votre rôle ne dispose pas encore d’un accès aux modules de cette organisation.')
+    else LayoutBuilder(builder:(context,c){final modules=_modules.where(_moduleAllowed).toList();final count=c.maxWidth>900?3:c.maxWidth>560?2:1;return GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:count,crossAxisSpacing:14,mainAxisSpacing:14,childAspectRatio:1.48),itemCount:modules.length,itemBuilder:(context,i)=>_ModuleCard(module:modules[i],onTap:()=>_openModule(modules[i])));})
    ]
   ]));
  }
