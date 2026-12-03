@@ -214,7 +214,6 @@ class WorkspaceRepository {
           'name': name.trim(),
           'organization_type': type,
           'city': _nullable(city),
-          'created_by': user.id,
         })
         .select('id, name, organization_type, city')
         .single();
