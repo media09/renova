@@ -310,10 +310,82 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
     'p_quotation_id':quote['id'],'p_project_name':values[0],'p_site_name':values[1],
     'p_site_address':values[2].isEmpty?null:values[2],'p_site_city':values[3].isEmpty?null:values[3],
    });
-   if(mounted)RenovaFeedback.show(context,message:result is Map&&result['already_created']==true?'Ce devis est déjà associé à un projet.':'Le projet et son chantier ont été créés avec le budget du devis.',kind:FeedbackKind.success);
+   final alreadyCreated = result is Map && result['already_created'] == true;
+   if(mounted)RenovaFeedback.show(context,message:alreadyCreated?'Ce devis est déjà associé à un projet.':'Le projet et son chantier ont été créés avec le budget du devis.',kind:FeedbackKind.success);
+   if (!alreadyCreated && mounted) await _offerOwnerInvitation(quote, result);
    await _loadData();
   }catch(_){if(mounted)RenovaFeedback.show(context,message:'Le projet n’a pas pu être créé. Vérifiez les autorisations et le statut accepté du devis.',kind:FeedbackKind.error);}
   finally{if(mounted)setState(()=>_busy=false);}
+ }
+ Future<void> _offerOwnerInvitation(Map<String,dynamic> quote, dynamic conversion) async {
+  final siteId = conversion is Map ? conversion['site_id']?.toString() : null;
+  if (siteId == null || siteId.isEmpty) return;
+  try {
+   final clientRow = await widget.client.from('clients')
+    .select('display_name,email')
+    .eq('id', quote['client_id'])
+    .single();
+   final email = (clientRow['email'] ?? '').toString().trim();
+   if (email.isEmpty || !mounted) return;
+   final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+     title: const Text('Inviter le propriétaire au portail ?'),
+     content: Text('Une adresse e-mail est enregistrée pour ${clientRow['display_name']}. Créez une invitation afin que le propriétaire puisse consulter les rapports, les documents autorisés et publier ses observations depuis son compte RENOVA. Les informations financières restent masquées par défaut.'),
+     actions: [
+      TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Plus tard')),
+      FilledButton.icon(onPressed: () => Navigator.pop(dialogContext, true), icon: const Icon(Icons.person_add_alt_1_rounded), label: const Text('Créer l’invitation')),
+     ],
+    ),
+   );
+   if (confirmed != true || !mounted) return;
+   final response = await widget.client.functions.invoke(
+    'create-site-invitation',
+    body: {
+     'siteId': siteId,
+     'email': email,
+     'role': 'owner',
+     'canViewFinances': false,
+     'canViewDocuments': true,
+     'canPostObservations': true,
+    },
+   );
+   final data = response.data;
+   if (data is! Map || data['invitationUrl'] is! String) {
+    throw const FormatException('Lien d’invitation manquant.');
+   }
+   final link = data['invitationUrl'] as String;
+   if (!mounted) return;
+   await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+     title: const Text('Invitation du propriétaire prête'),
+     content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+       Text('Invitation créée pour $email. Le lien expire après 7 jours et doit être accepté avec cette adresse e-mail.'),
+       const SizedBox(height: 12),
+       SelectableText(link, style: const TextStyle(fontSize: 12)),
+      ],
+     ),
+     actions: [
+      TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fermer')),
+      FilledButton.icon(
+       onPressed: () {
+        Clipboard.setData(ClipboardData(text: link));
+        Navigator.pop(dialogContext);
+        if (mounted) RenovaFeedback.show(context, message: 'Lien du portail copié. Envoyez-le au propriétaire.', kind: FeedbackKind.success);
+       },
+       icon: const Icon(Icons.copy_rounded),
+       label: const Text('Copier le lien'),
+      ),
+     ],
+    ),
+   );
+  } catch (_) {
+   if (mounted) RenovaFeedback.show(context, message: 'Le chantier est créé, mais l’invitation du propriétaire n’a pas abouti. Vous pourrez la créer depuis le portail du chantier.', kind: FeedbackKind.warning);
+  }
  }
  Future<void> _quoteAction(String rpc,Map<String,dynamic> quote,String message) async{
   setState(()=>_busy=true);
