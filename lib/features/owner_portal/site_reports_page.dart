@@ -31,6 +31,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
   late Future<num?> _overallProgress = widget.repository
       .siteOverallProgress(widget.access.site.id);
   bool _canManageMilestones = false;
+  bool _canGrantFinances = false;
   bool _canViewFinances = false;
   Future<_SiteFinanceSummary?>? _financeSummary;
 
@@ -102,9 +103,12 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
           'p_permission': 'sites.manage',
         }),
       ]);
-      if (mounted) setState(() => _canManageMilestones = results.any((value) => value == true));
+      if (mounted) setState(() {
+        _canManageMilestones = results.any((value) => value == true);
+        _canGrantFinances = results.isNotEmpty && results.first == true;
+      });
     } catch (_) {
-      if (mounted) setState(() => _canManageMilestones = false);
+      if (mounted) setState(() { _canManageMilestones = false; _canGrantFinances = false; });
     }
   }
 
@@ -150,13 +154,21 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                 items: roles.entries.map((entry) => DropdownMenuItem(value: entry.key, child: Text(entry.value))).toList(),
                 onChanged: (value) => setDialogState(() => selectedRole = value ?? 'owner'),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: canViewFinances,
-                title: const Text('Autoriser la consultation des finances'),
-                subtitle: const Text('Désactivé par défaut pour protéger les données financières.'),
-                onChanged: (value) => setDialogState(() => canViewFinances = value),
-              ),
+              if (_canGrantFinances)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: canViewFinances,
+                  title: const Text('Autoriser la consultation des finances'),
+                  subtitle: const Text('Désactivé par défaut pour protéger les données financières.'),
+                  onChanged: (value) => setDialogState(() => canViewFinances = value),
+                )
+              else
+                const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.lock_outline),
+                  title: Text('Accès financier contrôlé par l’organisation'),
+                  subtitle: Text('Seul un responsable de l’organisation peut accorder cette permission.'),
+                ),
             ]),
           ),
           actions: [
