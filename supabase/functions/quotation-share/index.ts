@@ -53,7 +53,7 @@ async function createShare(req: Request, body: Record<string, unknown>): Promise
   });
   const { data: quote, error: quoteError } = await userClient
     .from("quotations")
-    .select("id,organization_id,client_id,number,status,issue_date,valid_until,currency_code,subtotal,tax_total,discount_total,total,notes")
+    .select("id,organization_id,client_id,number,status,issue_date,valid_until,currency_code,subtotal,tax_total,discount_total,total,notes,project_title,project_type,project_location,scope_description,estimated_duration_days,payment_terms,exclusions,assumptions,warranty_terms")
     .eq("id", quotationId).single();
   if (quoteError || !quote) return json(404, { error: "Devis introuvable ou accès refusé." });
   const { data: allowed, error: permissionError } = await userClient.rpc("has_organization_permission", {
@@ -81,7 +81,7 @@ async function createShare(req: Request, body: Record<string, unknown>): Promise
     quotation: {
       number: quote.number, issue_date: quote.issue_date, valid_until: quote.valid_until,
       currency_code: quote.currency_code, subtotal: quote.subtotal, tax_total: quote.tax_total,
-      discount_total: quote.discount_total, total: quote.total, notes: quote.notes,
+      discount_total: quote.discount_total, total: quote.total, notes: quote.notes,\n      project_title: quote.project_title, project_type: quote.project_type, project_location: quote.project_location,\n      scope_description: quote.scope_description, estimated_duration_days: quote.estimated_duration_days,\n      payment_terms: quote.payment_terms, exclusions: quote.exclusions, assumptions: quote.assumptions, warranty_terms: quote.warranty_terms,
     },
     lines,
   };
