@@ -94,7 +94,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    ],
    Wrap(spacing:8,children:[
     TextButton.icon(onPressed:_busy?null:()=>_printQuotation(q),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
-    if(_canManage&&status=='draft')TextButton.icon(onPressed:_busy?null:()=>_newQuotation(q),icon:const Icon(Icons.edit_outlined),label:const Text('Modifier le brouillon')),
+    if(_canManage&&status=='draft')TextButton.icon(onPressed:_busy?null:()=>_newQuotation(existing:q),icon:const Icon(Icons.edit_outlined),label:const Text('Modifier le brouillon')),
     if(_canManage&&(status=='draft'||status=='revised'))TextButton.icon(onPressed:_busy?null:()=>_viewQuotationHistory(q),icon:const Icon(Icons.history_rounded),label:const Text('Historique')),
     if(_canManage&&status=='draft')TextButton.icon(onPressed:_busy?null:()=>_quoteAction('send_quotation',q,'Le devis a été marqué comme envoyé.'),icon:const Icon(Icons.send_outlined),label:const Text('Marquer envoyé')),
     if(_canManage&&(status=='sent'||status=='accepted'||status=='rejected'||status=='expired')&&q['project_id']==null)TextButton.icon(onPressed:_busy?null:()=>_createQuotationRevision(q),icon:const Icon(Icons.history_rounded),label:const Text('Créer une révision')),
@@ -122,7 +122,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    ])
   ])));
  }
- Future<void> _newQuotation([Map<String,dynamic>? existing],{List<Map<String,dynamic>>? seedLines}) async{
+ Future<void> _newQuotation({Map<String,dynamic>? existing,List<Map<String,dynamic>>? seedLines}) async{
   final org=_organization;
   if(org==null){if(seedLines!=null&&mounted)RenovaFeedback.show(context,message:'Créez ou rejoignez une organisation pour transformer ce calcul en devis.',kind:FeedbackKind.error);return;}
   if(_clients.isEmpty){if(mounted)RenovaFeedback.show(context,message:'Ajoutez d’abord un client avant de préparer ce devis.',kind:FeedbackKind.error);return;}
