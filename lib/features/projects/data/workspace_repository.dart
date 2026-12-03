@@ -403,6 +403,16 @@ class WorkspaceRepository {
         .eq('id', taskId);
   }
 
+  Future<void> unassignTaskFromMe(String taskId) async {
+    final user = _client.auth.currentUser;
+    if (user == null) throw const AuthException('Session expirée.');
+    await _client
+        .from('site_tasks')
+        .update({'assigned_to': null})
+        .eq('id', taskId)
+        .eq('assigned_to', user.id);
+  }
+
   Future<SiteAccessSummary?> siteAccess(String siteId) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) throw const AuthException('Session expirée.');
