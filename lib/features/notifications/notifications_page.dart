@@ -98,7 +98,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     try {
       if (taskId != null && siteId != null) {
         await Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => SiteTasksPage(client: widget.client, initialSiteId: siteId),
+          builder: (_) => SiteTasksPage(client: widget.client, initialSiteId: siteId, initialTaskId: taskId),
         ));
         return;
       }
