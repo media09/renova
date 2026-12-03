@@ -157,7 +157,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                                     ? 'En cours'
                                     : task.status == 'blocked'
                                     ? 'Bloquée'
-                                    : 'À faire'}${task.dueOn == null ? '' : ' · Échéance ${_date(task.dueOn!)}'}${task.description == null ? '' : '\n${task.description}'}',
+                                    : 'À faire'}${task.startsOn == null ? '' : ' · Début ${_date(task.startsOn!)}'${task.dueOn == null ? '' : ' · Échéance ${_date(task.dueOn!)}'}}${task.description == null ? '' : '\n${task.description}'}',
                               ),
                               secondary: Icon(
                                 task.priority == 'urgent'
@@ -360,8 +360,8 @@ class _TaskTimeline extends StatelessWidget {
                 LayoutBuilder(builder:(context,constraints){
                   final offset=math.max(0,startFor(task).difference(earliest).inDays)/rangeDays;
                   final duration=math.max(1,endFor(task).difference(startFor(task)).inDays+1)/rangeDays;
-                  final left=offset*constraints.maxWidth;
-                  final width=math.max(10.0,math.min(constraints.maxWidth-left,duration*constraints.maxWidth));
+                  final left=(offset*constraints.maxWidth).clamp(0.0,math.max(0.0,constraints.maxWidth-10.0)).toDouble();
+                  final width=math.max(10.0,math.min(constraints.maxWidth-left,duration*constraints.maxWidth)).toDouble();
                   final color=task.status=='done'?colors.tertiary:task.status=='blocked'?colors.error:task.status=='in_progress'?colors.primary:colors.secondary;
                   return SizedBox(height:16,child:Stack(children:[
                     Positioned.fill(child:DecoratedBox(decoration:BoxDecoration(color:colors.surfaceContainerHighest,borderRadius:BorderRadius.circular(20)))),
