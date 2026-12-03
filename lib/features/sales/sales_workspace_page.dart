@@ -72,7 +72,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
  Widget _quoteCard(Map<String,dynamic> q){
   final status=q['status'].toString();final client=q['clients'] as Map?;
   final share=_shareResponses[q['id']];
-  final shareStatus=share['status']?.toString();
+  final shareStatus=share?['status']?.toString();
   final label=switch(status){'draft'=>'Brouillon','sent'=>'Envoyé','accepted'=>'Accepté','rejected'=>'Refusé','expired'=>'Expiré','converted'=>'Facturé',_=>status};
   return Card(margin:const EdgeInsets.only(bottom:10),child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
    Row(children:[Expanded(child:Text(q['number'].toString(),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),Text(label,style:const TextStyle(fontWeight:FontWeight.w700))]),
