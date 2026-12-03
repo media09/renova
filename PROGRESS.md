@@ -62,3 +62,10 @@
 - Les champs structurés sont stockés dans `quotations` via une RPC qui n'autorise leur modification que sur un devis brouillon et pour un membre autorisé.
 - Les PDF et la page publique du devis intègrent ces informations afin que le propriétaire comprenne le contenu, le calendrier et les limites de la proposition avant de répondre.
 - Les migrations et la fonction Edge ont été appliquées/déployées. L'analyse Dart et les tests du run #203 sont passés; sa génération APK était encore en cours au dernier contrôle. La nouvelle extension du formulaire et du PDF attend son propre run CI.
+
+
+## Tableau de bord par rôle — 3 décembre
+
+- Ajout d'un bloc d'orientation selon le rôle d'organisation (direction, comptabilité, approvisionnement, supervision de chantier, ingénierie/gestion de projet, client).
+- Les indicateurs financiers du tableau de bord ne sont plus chargés ni affichés pour les rôles sans la permission `finance.read`; la décision est vérifiée côté Supabase avant même de demander les factures et dépenses.
+- Les rôles comptable, direction, approvisionnement et gestion de projet conservent les indicateurs financiers uniquement si la matrice de permissions le permet.
