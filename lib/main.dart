@@ -13,6 +13,7 @@ import 'features/owner_portal/owner_portal_page.dart';
 import 'features/projects/presentation/site_tasks_page.dart';
 import 'features/business/business_workspace_page.dart';
 import 'features/sales/sales_workspace_page.dart';
+import 'features/notifications/notifications_page.dart';
 import 'features/projects/data/workspace_repository.dart';
 
 Future<void> main() async {
@@ -507,7 +508,15 @@ class _DashboardContentState extends State<_DashboardContent> {
                                   icon: Icons.notifications_active_outlined,
                                   label: 'Notifications',
                                   value: _unreadNotifications.toString(),
-                                  detail: 'Non lues',
+                                  detail: 'Non lues · Ouvrir le centre',
+                                  onTap: widget.client == null || _organization == null
+                                      ? null
+                                      : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                                          builder: (_) => NotificationsPage(
+                                            client: widget.client!,
+                                            organization: _organization!,
+                                          ),
+                                        )),
                                 ),
                               ),
                             ],
@@ -676,14 +685,19 @@ class _MetricCard extends StatelessWidget {
     required this.label,
     required this.value,
     required this.detail,
+    this.onTap,
   });
   final IconData icon;
   final String label, value, detail;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Card(
-      child: Padding(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -715,6 +729,7 @@ class _MetricCard extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );
