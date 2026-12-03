@@ -170,7 +170,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
     .eq('quotation_id',quote['id']).order('version_number',ascending:false);
    if(!mounted)return;
    if(rows.isEmpty){
-    RenovaFeedback.show(context,message:'Aucune version antérieure n’a encore été enregistrée pour ce devis.',kind:FeedbackKind.info);
+    RenovaFeedback.show(context,message:'Aucune version antérieure n’a encore été enregistrée pour ce devis.',kind:FeedbackKind.information);
     return;
    }
    await showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(
