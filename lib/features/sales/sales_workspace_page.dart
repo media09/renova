@@ -126,6 +126,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   final org=_organization;
   if(org==null){if(seedLines!=null&&mounted)RenovaFeedback.show(context,message:'Créez ou rejoignez une organisation pour transformer ce calcul en devis.',kind:FeedbackKind.error);return;}
   if(_clients.isEmpty){if(mounted)RenovaFeedback.show(context,message:'Ajoutez d’abord un client avant de préparer ce devis.',kind:FeedbackKind.error);return;}
+  if(!_canManage){if(mounted)RenovaFeedback.show(context,message:'Votre rôle ne permet pas de créer ou modifier des devis.',kind:FeedbackKind.error);return;}
   List<Map<String,dynamic>> initialLines=seedLines??[];
   if(existing!=null){
    try{
