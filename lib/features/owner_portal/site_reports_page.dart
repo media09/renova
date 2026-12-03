@@ -61,45 +61,28 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
         title: const Text('Inviter le propriétaire'),
         content: Form(
           key: form,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Le propriétaire pourra créer son compte RENOVA puis rejoindre ce chantier avec un accès dédié.'),
-              const SizedBox(height: 14),
-              TextFormField(
-                controller: email,
-                autofocus: true,
-                keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'Adresse e-mail du propriétaire',
-                  prefixIcon: Icon(Icons.mail_outline),
-                ),
-                validator: (value) {
-                  final address = value?.trim() ?? '';
-                  final at = address.indexOf('@');
-                  final dot = address.lastIndexOf('.');
-                  final valid = at > 0 &&
-                      at == address.lastIndexOf('@') &&
-                      !address.contains(' ') &&
-                      dot > at + 1 &&
-                      dot < address.length - 1;
-                  return valid ? null : 'Saisissez une adresse e-mail valide.';
-                },
-              ),
-            ],
-          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Le propriétaire pourra créer son compte RENOVA puis rejoindre ce chantier avec un accès dédié.'),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: email,
+              autofocus: true,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'Adresse e-mail du propriétaire', prefixIcon: Icon(Icons.mail_outline)),
+              validator: (value) {
+                final address = value?.trim() ?? '';
+                final at = address.indexOf('@');
+                final dot = address.lastIndexOf('.');
+                final valid = at > 0 && at == address.lastIndexOf('@') && !address.contains(' ') && dot > at + 1 && dot < address.length - 1;
+                return valid ? null : 'Saisissez une adresse e-mail valide.';
+              },
+            ),
+          ]),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Annuler'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
           FilledButton.icon(
-            onPressed: () {
-              if (form.currentState!.validate()) {
-                Navigator.pop(dialogContext, email.text.trim().toLowerCase());
-              }
-            },
+            onPressed: () { if (form.currentState!.validate()) Navigator.pop(dialogContext, email.text.trim().toLowerCase()); },
             icon: const Icon(Icons.send_rounded),
             label: const Text('Créer l’invitation'),
           ),
@@ -108,7 +91,6 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
     );
     email.dispose();
     if (values == null) return;
-
     try {
       final response = await widget.client.functions.invoke(
         'create-site-invitation',
@@ -122,42 +104,27 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
         },
       );
       final data = response.data;
-      if (data is! Map || data['invitationUrl'] is! String) {
-        throw const FormatException('Lien d’invitation manquant.');
-      }
+      if (data is! Map || data['invitationUrl'] is! String) throw const FormatException('Lien d’invitation manquant.');
       final link = data['invitationUrl'] as String;
       if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Invitation prête'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Une invitation sécurisée a été créée pour ' + values + '. Elle expire après 7 jours.'),
-              const SizedBox(height: 12),
-              SelectableText(link, style: const TextStyle(fontSize: 12)),
-              const SizedBox(height: 8),
-              const Text('Le propriétaire doit se connecter ou créer son compte avec cette adresse e-mail avant d’ouvrir le lien.'),
-            ],
-          ),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Une invitation sécurisée a été créée pour ' + values + '. Elle expire après 7 jours.'),
+            const SizedBox(height: 12),
+            SelectableText(link, style: const TextStyle(fontSize: 12)),
+            const SizedBox(height: 8),
+            const Text('Le propriétaire doit se connecter ou créer son compte avec cette adresse e-mail avant d’ouvrir le lien.'),
+          ]),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Fermer'),
-            ),
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fermer')),
             FilledButton.icon(
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: link));
                 Navigator.pop(dialogContext);
-                if (mounted) {
-                  RenovaFeedback.show(
-                    context,
-                    message: 'Lien copié. Envoyez-le au propriétaire par WhatsApp ou e-mail.',
-                    kind: FeedbackKind.success,
-                  );
-                }
+                if (mounted) RenovaFeedback.show(context, message: 'Lien copié. Envoyez-le au propriétaire par WhatsApp ou e-mail.', kind: FeedbackKind.success);
               },
               icon: const Icon(Icons.copy_rounded),
               label: const Text('Copier le lien'),
@@ -166,13 +133,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
         ),
       );
     } catch (_) {
-      if (mounted) {
-        RenovaFeedback.show(
-          context,
-          message: 'L’invitation n’a pas pu être créée. Vérifiez l’adresse e-mail et vos droits sur ce chantier.',
-          kind: FeedbackKind.error,
-        );
-      }
+      if (mounted) RenovaFeedback.show(context, message: 'L’invitation n’a pas pu être créée. Vérifiez l’adresse e-mail et vos droits sur ce chantier.', kind: FeedbackKind.error);
     }
   }
 
