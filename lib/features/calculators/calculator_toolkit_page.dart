@@ -5,7 +5,8 @@ import 'calculator_engine.dart';
 import 'concrete_volume_calculator.dart';
 
 class CalculatorToolkitPage extends StatefulWidget {
-  const CalculatorToolkitPage({super.key});
+  const CalculatorToolkitPage({super.key,this.onAddToQuotation});
+  final Future<void> Function(List<Map<String,dynamic>> lines)? onAddToQuotation;
   @override
   State<CalculatorToolkitPage> createState() => _CalculatorToolkitPageState();
 }
@@ -57,7 +58,7 @@ class _CalculatorToolkitPageState extends State<CalculatorToolkitPage> {
                       description: definition.description,
                       category: definition.category.label,
                       icon: _iconFor(definition.icon),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CalculatorFormPage(definition: definition))),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CalculatorFormPage(definition: definition,onAddToQuotation:widget.onAddToQuotation))),
                     ),
                 ],
               ),
@@ -81,6 +82,18 @@ class _CategoryChip extends StatelessWidget {
 class _CalculatorCard extends StatelessWidget {
   const _CalculatorCard({required this.title, required this.description, required this.category, required this.icon, required this.onTap});
   final String title; final String description; final String category; final IconData icon; final VoidCallback onTap;
+  Future<void> _transferToQuotation(CalculationResult result) async {
+    final lines=result.metrics.where((metric)=>metric.value>0).map((metric)=> <String,dynamic>{
+      'description':'${widget.definition.title} — ${metric.label}',
+      'unit':metric.unit,
+      'quantity':metric.value,
+      'unit_price':0,
+      'discount_percent':0,
+    }).toList();
+    if(lines.isEmpty||widget.onAddToQuotation==null)return;
+    await widget.onAddToQuotation!(lines);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -115,8 +128,9 @@ IconData _iconFor(String key) => switch (key) {
     };
 
 class CalculatorFormPage extends StatefulWidget {
-  const CalculatorFormPage({super.key, required this.definition});
+  const CalculatorFormPage({super.key, required this.definition,this.onAddToQuotation});
   final CalculatorDefinition definition;
+  final Future<void> Function(List<Map<String,dynamic>> lines)? onAddToQuotation;
   @override
   State<CalculatorFormPage> createState() => _CalculatorFormPageState();
 }
@@ -185,6 +199,19 @@ class _CalculatorFormPageState extends State<CalculatorFormPage> {
               if (_result case final result?) ...[
                 const SizedBox(height: 16),
                 _CalculationResultCard(result: result),
+                if(widget.onAddToQuotation!=null && result.metrics.any((metric)=>metric.value>0))...[
+                  const SizedBox(height:12),
+                  SizedBox(
+                    width:double.infinity,
+                    child:OutlinedButton.icon(
+                      onPressed:()=>_transferToQuotation(result),
+                      icon:const Icon(Icons.add_shopping_cart_rounded),
+                      label:const Text('Ajouter les quantités au devis'),
+                    ),
+                  ),
+                  const SizedBox(height:6),
+                  Text('Les quantités calculées seront ajoutées comme postes. Vous pourrez compléter les prix unitaires et les remises dans le devis.',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
+                ],
               ],
               const SizedBox(height: 16),
               Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: colors.surfaceContainerLow, borderRadius: BorderRadius.circular(14)), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.info_outline, color: colors.primary), const SizedBox(width: 10), Expanded(child: Text(widget.definition.assumption, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)))])),
