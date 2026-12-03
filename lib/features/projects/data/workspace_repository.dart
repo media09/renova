@@ -208,16 +208,23 @@ class WorkspaceRepository {
   }) async {
     final user = _client.auth.currentUser;
     if (user == null) throw const AuthException('Session expirée.');
-    final row = await _client
-        .from('organizations')
-        .insert({
-          'name': name.trim(),
-          'organization_type': type,
-          'city': _nullable(city),
-        })
-        .select('id, name, organization_type, city')
-        .single();
-    return OrganizationSummary.fromJson(row, 'owner');
+    final response = await _client.rpc(
+      'create_organization',
+      params: {
+        'p_name': name.trim(),
+        'p_organization_type': type,
+        'p_city': _nullable(city),
+      },
+    );
+    if (response is! Map) {
+      throw const FormatException(
+        'Le serveur n’a pas confirmé la création de l’organisation.',
+      );
+    }
+    return OrganizationSummary.fromJson(
+      Map<String, dynamic>.from(response),
+      'owner',
+    );
   }
 
   Future<List<ProjectSummary>> projects(String organizationId) async {
