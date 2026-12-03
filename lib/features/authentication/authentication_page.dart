@@ -290,6 +290,7 @@ class _AuthenticationPageState extends State<AuthenticationPage> {
                           ('contractor', 'Entrepreneur'),
                           ('company', 'Entreprise de construction'),
                           ('site_manager', 'Chef de chantier'),
+                          ('technician', 'Technicien BTP'),
                           ('project_manager', 'Gestionnaire de projet'),
                           ('supplier', 'Fournisseur'),
                           ('owner', 'Propriétaire / Client'),
