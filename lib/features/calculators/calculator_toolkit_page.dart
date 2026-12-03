@@ -5,7 +5,8 @@ import 'calculator_engine.dart';
 import 'concrete_volume_calculator.dart';
 
 class CalculatorToolkitPage extends StatefulWidget {
-  const CalculatorToolkitPage({super.key});
+  const CalculatorToolkitPage({super.key,this.onAddToQuotation});
+  final Future<void> Function(List<Map<String,dynamic>> lines)? onAddToQuotation;
   @override
   State<CalculatorToolkitPage> createState() => _CalculatorToolkitPageState();
 }
@@ -57,7 +58,7 @@ class _CalculatorToolkitPageState extends State<CalculatorToolkitPage> {
                       description: definition.description,
                       category: definition.category.label,
                       icon: _iconFor(definition.icon),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CalculatorFormPage(definition: definition))),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CalculatorFormPage(definition: definition,onAddToQuotation:widget.onAddToQuotation))),
                     ),
                 ],
               ),
@@ -68,7 +69,7 @@ class _CalculatorToolkitPageState extends State<CalculatorToolkitPage> {
     });
   }
 
-  void _openConcrete(BuildContext context) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: SafeArea(child: ConcreteVolumeCalculatorPage()))));
+  void _openConcrete(BuildContext context) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => Scaffold(body: SafeArea(child: ConcreteVolumeCalculatorPage(onAddToQuotation:widget.onAddToQuotation)))));
 }
 
 class _CategoryChip extends StatelessWidget {
@@ -115,8 +116,9 @@ IconData _iconFor(String key) => switch (key) {
     };
 
 class CalculatorFormPage extends StatefulWidget {
-  const CalculatorFormPage({super.key, required this.definition});
+  const CalculatorFormPage({super.key, required this.definition,this.onAddToQuotation});
   final CalculatorDefinition definition;
+  final Future<void> Function(List<Map<String,dynamic>> lines)? onAddToQuotation;
   @override
   State<CalculatorFormPage> createState() => _CalculatorFormPageState();
 }
@@ -145,6 +147,85 @@ class _CalculatorFormPageState extends State<CalculatorFormPage> {
     } catch (_) {
       RenovaFeedback.show(context, message: 'Le calcul n’a pas abouti. Vérifiez les dimensions et les unités.', kind: FeedbackKind.error);
     }
+  }
+
+  Future<void> _transferToQuotation(CalculationResult result) async {
+    final callback = widget.onAddToQuotation;
+    if (callback == null) return;
+    final available = result.metrics
+        .asMap()
+        .entries
+        .where((entry) => entry.value.value > 0)
+        .toList();
+    if (available.isEmpty) return;
+
+    final parameters = widget.definition.inputs.map((input) {
+      final value = _controllers[input.key]!.text.trim();
+      return '${input.label}: $value ${input.unit}';
+    }).join(' · ');
+
+    final selected = <int>{for (final entry in available) entry.key};
+    final chosen = await showDialog<List<int>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Préparer les postes du devis'),
+          content: SizedBox(
+            width: 520,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Choisissez les quantités à transférer. Les résultats restent des estimations : vérifiez les unités et renseignez les prix du marché avant d’envoyer le devis.'),
+                  const SizedBox(height: 12),
+                  for (final entry in available)
+                    CheckboxListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: selected.contains(entry.key),
+                      title: Text(entry.value.label),
+                      subtitle: Text('${_formatMetric(entry.value.value)} ${entry.value.unit}'),
+                      onChanged: (checked) => setDialogState(() {
+                        if (checked == true) {
+                          selected.add(entry.key);
+                        } else {
+                          selected.remove(entry.key);
+                        }
+                      }),
+                    ),
+                  const Divider(),
+                  Text('Hypothèse : ${widget.definition.assumption}', style: Theme.of(dialogContext).textTheme.bodySmall),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+            FilledButton.icon(
+              onPressed: selected.isEmpty
+                  ? null
+                  : () => Navigator.pop(dialogContext, selected.toList()),
+              icon: const Icon(Icons.playlist_add_check_rounded),
+              label: Text('Ajouter ${selected.length} poste(s)'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || chosen.isEmpty || !mounted) return;
+
+    final lines = available
+        .where((entry) => chosen.contains(entry.key))
+        .map((entry) => <String, dynamic>{
+              'description': '${widget.definition.title} — ${entry.value.label}\nCalcul RENOVA : ${result.formula}\nParamètres : $parameters\nHypothèse : ${widget.definition.assumption}',
+              'unit': entry.value.unit,
+              'quantity': entry.value.value,
+              'unit_price': 0,
+              'discount_percent': 0,
+            })
+        .toList();
+    await callback(lines);
   }
 
   @override
@@ -185,6 +266,19 @@ class _CalculatorFormPageState extends State<CalculatorFormPage> {
               if (_result case final result?) ...[
                 const SizedBox(height: 16),
                 _CalculationResultCard(result: result),
+                if(widget.onAddToQuotation!=null && result.metrics.any((metric)=>metric.value>0))...[
+                  const SizedBox(height:12),
+                  SizedBox(
+                    width:double.infinity,
+                    child:OutlinedButton.icon(
+                      onPressed:()=>_transferToQuotation(result),
+                      icon:const Icon(Icons.add_shopping_cart_rounded),
+                      label:const Text('Ajouter les quantités au devis'),
+                    ),
+                  ),
+                  const SizedBox(height:6),
+                  Text('Les quantités calculées seront ajoutées comme postes. Vous pourrez compléter les prix unitaires et les remises dans le devis.',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
+                ],
               ],
               const SizedBox(height: 16),
               Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: colors.surfaceContainerLow, borderRadius: BorderRadius.circular(14)), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(Icons.info_outline, color: colors.primary), const SizedBox(width: 10), Expanded(child: Text(widget.definition.assumption, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)))])),

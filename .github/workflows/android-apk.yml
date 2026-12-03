@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, renova/build-foundation, renova/build-release]
+    branches: [main, renova/build-foundation, renova/build-release, renova/mobile-finalization]
     paths:
       - "lib/**"
       - "android/**"
@@ -19,6 +19,7 @@ permissions:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
@@ -26,21 +27,42 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: '3.50.1'
           cache: true
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
       - name: Installer les dépendances
         run: flutter pub get
+      - name: Générer les icônes Android et iOS
+        run: dart run flutter_launcher_icons
       - name: Vérifier le code Dart
         run: flutter analyze --no-fatal-infos
       - name: Exécuter les tests
-        run: flutter test
+        run: flutter test --reporter expanded
       - name: Construire l’APK de test
         env:
           SUPABASE_URL: https://qfbrvvoblxcsryrdiinz.supabase.co
           SUPABASE_PUBLISHABLE_KEY: sb_publishable_c1MgLlw4wlb-WnTt-IrWuA_LvxbAekb
         run: |
-          flutter build apk --release \
-            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
-            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"
+          for attempt in 1 2 3; do
+            if flutter build apk --release \
+              --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+              --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build retry $attempt after a transient Gradle repository failure..."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
       - name: Publier l’APK en artefact
         uses: actions/upload-artifact@v4
         with:

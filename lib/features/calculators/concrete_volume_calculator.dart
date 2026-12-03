@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'concrete_volume.dart';
 
 class ConcreteVolumeCalculatorPage extends StatefulWidget {
-  const ConcreteVolumeCalculatorPage({super.key});
+  const ConcreteVolumeCalculatorPage({super.key,this.onAddToQuotation});
+  final Future<void> Function(List<Map<String,dynamic>> lines)? onAddToQuotation;
 
   @override
   State<ConcreteVolumeCalculatorPage> createState() =>
@@ -44,6 +45,18 @@ class _ConcreteVolumeCalculatorPageState
 
   void _clearResult(String _) {
     if (_result != null) setState(() => _result = null);
+  }
+
+  Future<void> _transferToQuotation(ConcreteVolume result) async {
+    final callback=widget.onAddToQuotation;
+    if(callback==null||result.cubicMeters<=0)return;
+    await callback([{
+      'description':'Volume de béton — ouvrage rectangulaire',
+      'unit':'m³',
+      'quantity':result.cubicMeters,
+      'unit_price':0,
+      'discount_percent':0,
+    }]);
   }
 
   @override
@@ -177,6 +190,14 @@ class _ConcreteVolumeCalculatorPageState
               if (_result case final result?) ...[
                 const SizedBox(height: 18),
                 _ResultCard(result: result, inputUnit: _unit),
+                if(widget.onAddToQuotation!=null)...[
+                  const SizedBox(height:12),
+                  SizedBox(width:double.infinity,child:OutlinedButton.icon(
+                    onPressed:()=>_transferToQuotation(result),
+                    icon:const Icon(Icons.add_shopping_cart_rounded),
+                    label:const Text('Ajouter le volume au devis'),
+                  )),
+                ],
               ],
               const SizedBox(height: 18),
               Container(

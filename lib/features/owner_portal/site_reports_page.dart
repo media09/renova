@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/feedback/renova_feedback.dart';
 import '../projects/data/workspace_repository.dart';
+import 'site_documents_page.dart';
 
 class SiteReportsPage extends StatefulWidget {
   const SiteReportsPage({
@@ -24,15 +26,251 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
   );
   late Future<List<SiteReportVersionSummary>> _reports = widget.repository
       .reportVersions(widget.access.site.id);
+  late Future<List<SiteMilestoneSummary>> _milestones = widget.repository
+      .milestones(widget.access.site.id);
+  late Future<num?> _overallProgress = widget.repository
+      .siteOverallProgress(widget.access.site.id);
+  bool _canManageMilestones = false;
+  bool _canGrantFinances = false;
+  bool _canViewFinances = false;
+  Future<_SiteFinanceSummary?>? _financeSummary;
 
-  void _reload() => setState(() {
-    _canPublish = widget.repository.canPublishReports(widget.access.site.id);
-    _reports = widget.repository.reportVersions(widget.access.site.id);
-  });
+  @override
+  void initState() {
+    super.initState();
+    _loadMilestonePermission();
+    _loadFinancePermission();
+  }
+
+  Future<void> _loadFinancePermission() async {
+    try {
+      final allowed = await widget.client.rpc('has_site_permission', params: {
+        'p_site_id': widget.access.site.id,
+        'p_permission': 'finance.read',
+      });
+      if (!mounted) return;
+      setState(() {
+        _canViewFinances = allowed == true;
+        _financeSummary = _canViewFinances ? _loadFinanceSummary() : null;
+      });
+    } catch (_) {
+      if (mounted) setState(() { _canViewFinances = false; _financeSummary = null; });
+    }
+  }
+
+  Future<_SiteFinanceSummary?> _loadFinanceSummary() async {
+    final site = await widget.client.from('construction_sites')
+        .select('project_id').eq('id', widget.access.site.id).single();
+    final projectId = site['project_id']?.toString();
+    if (projectId == null) return null;
+    final project = await widget.client.from('projects')
+        .select('budget').eq('id', projectId).maybeSingle();
+    final expenseRows = await widget.client.from('expenses')
+        .select('amount,description,category,expense_date,status')
+        .or('project_id.eq.$projectId,site_id.eq.${widget.access.site.id}')
+        .inFilter('status', ['recorded', 'reimbursed'])
+        .order('expense_date', ascending: false);
+    final invoiceRows = await widget.client.from('invoices')
+        .select('total,amount_paid,status')
+        .eq('project_id', projectId)
+        .inFilter('status', ['issued', 'partially_paid', 'paid', 'overdue']);
+    num sum(List rows, String key) => rows.fold<num>(0, (total, row) => total + ((row[key] as num?) ?? 0));
+    final budget = (project?['budget'] as num?) ?? 0;
+    final expenseTotal = sum(expenseRows, 'amount');
+    final billed = sum(invoiceRows, 'total');
+    final paid = sum(invoiceRows, 'amount_paid');
+    return _SiteFinanceSummary(
+      budget: budget,
+      expenses: expenseTotal,
+      billed: billed,
+      paid: paid,
+      remaining: budget - expenseTotal,
+      recentExpenses: expenseRows.take(5).map((row) => Map<String,dynamic>.from(row)).toList(),
+    );
+  }
+
+  Future<void> _loadMilestonePermission() async {
+    try {
+      final site = await widget.client.from('construction_sites')
+          .select('organization_id').eq('id', widget.access.site.id).single();
+      final results = await Future.wait([
+        widget.client.rpc('has_organization_permission', params: {
+          'p_organization_id': site['organization_id'],
+          'p_permission': 'sites.manage',
+        }),
+        widget.client.rpc('has_site_permission', params: {
+          'p_site_id': widget.access.site.id,
+          'p_permission': 'sites.manage',
+        }),
+      ]);
+      if (mounted) setState(() {
+        _canManageMilestones = results.any((value) => value == true);
+        _canGrantFinances = results.isNotEmpty && results.first == true;
+      });
+    } catch (_) {
+      if (mounted) setState(() { _canManageMilestones = false; _canGrantFinances = false; });
+    }
+  }
+
+  Future<void> _inviteSiteMember() async {
+    final email = TextEditingController();
+    final form = GlobalKey<FormState>();
+    String selectedRole = 'owner';
+    bool canViewFinances = false;
+    const roles = <String, String>{
+      'owner': 'Propriétaire', 'client': 'Client', 'engineer': 'Ingénieur',
+      'architect': 'Architecte', 'project_manager': 'Gestionnaire de projet',
+      'site_supervisor': 'Chef de chantier', 'mason': 'Maçon',
+      'artisan': 'Artisan', 'contractor': 'Entrepreneur',
+      'technician': 'Technicien', 'supplier': 'Fournisseur', 'member': 'Membre',
+    };
+    final values = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Inviter sur le chantier'),
+          content: Form(
+            key: form,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('La personne devra utiliser cette adresse e-mail pour créer son compte ou se connecter avant d’accepter l’invitation.'),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: email,
+                autofocus: true,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(labelText: 'Adresse e-mail', prefixIcon: Icon(Icons.mail_outline)),
+                validator: (value) {
+                  final address = value?.trim() ?? '';
+                  final at = address.indexOf('@');
+                  final dot = address.lastIndexOf('.');
+                  final valid = at > 0 && at == address.lastIndexOf('@') && !address.contains(' ') && dot > at + 1 && dot < address.length - 1;
+                  return valid ? null : 'Saisissez une adresse e-mail valide.';
+                },
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: selectedRole,
+                decoration: const InputDecoration(labelText: 'Rôle sur ce chantier', prefixIcon: Icon(Icons.badge_outlined)),
+                items: roles.entries.map((entry) => DropdownMenuItem(value: entry.key, child: Text(entry.value))).toList(),
+                onChanged: (value) => setDialogState(() => selectedRole = value ?? 'owner'),
+              ),
+              if (_canGrantFinances)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: canViewFinances,
+                  title: const Text('Autoriser la consultation des finances'),
+                  subtitle: const Text('Désactivé par défaut pour protéger les données financières.'),
+                  onChanged: (value) => setDialogState(() => canViewFinances = value),
+                )
+              else
+                const ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(Icons.lock_outline),
+                  title: Text('Accès financier contrôlé par l’organisation'),
+                  subtitle: Text('Seul un responsable de l’organisation peut accorder cette permission.'),
+                ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+            FilledButton.icon(
+              onPressed: () {
+                if (form.currentState!.validate()) Navigator.pop(dialogContext, {'email': email.text.trim().toLowerCase(), 'role': selectedRole, 'canViewFinances': canViewFinances.toString()});
+              },
+              icon: const Icon(Icons.send_rounded),
+              label: const Text('Créer l’invitation'),
+            ),
+          ],
+        ),
+      ),
+    );
+    email.dispose();
+    if (values == null) return;
+    try {
+      final response = await widget.client.functions.invoke(
+        'create-site-invitation',
+        body: {
+          'siteId': widget.access.site.id,
+          'email': values['email'],
+          'role': values['role'],
+          'canViewFinances': values['canViewFinances'] == 'true',
+          'canViewDocuments': true,
+          'canPostObservations': true,
+        },
+      );
+      final data = response.data;
+      if (data is! Map || data['invitationUrl'] is! String) throw const FormatException('Lien d’invitation manquant.');
+      final link = data['invitationUrl'] as String;
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Invitation prête'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Invitation créée pour ' + (values['email'] ?? '') + ' — rôle : ' + (roles[values['role']] ?? 'Membre') + '. Elle expire après 7 jours.'),
+            const SizedBox(height: 12),
+            SelectableText(link, style: const TextStyle(fontSize: 12)),
+            const SizedBox(height: 8),
+            const Text('Le destinataire doit se connecter ou créer son compte avec cette adresse e-mail avant d’ouvrir le lien.'),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fermer')),
+            FilledButton.icon(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: link));
+                Navigator.pop(dialogContext);
+                if (mounted) RenovaFeedback.show(context, message: 'Lien copié. Envoyez-le par WhatsApp ou e-mail.', kind: FeedbackKind.success);
+              },
+              icon: const Icon(Icons.copy_rounded),
+              label: const Text('Copier le lien'),
+            ),
+          ],
+        ),
+      );
+    } catch (_) {
+      if (mounted) RenovaFeedback.show(context, message: 'L’invitation n’a pas pu être créée. Vérifiez l’adresse e-mail et vos droits sur ce chantier.', kind: FeedbackKind.error);
+    }
+  }
+
+  void _reload() {
+    setState(() {
+      _canPublish = widget.repository.canPublishReports(widget.access.site.id);
+      _reports = widget.repository.reportVersions(widget.access.site.id);
+      _milestones = widget.repository.milestones(widget.access.site.id);
+      _overallProgress = widget.repository.siteOverallProgress(widget.access.site.id);
+      _financeSummary = _canViewFinances ? _loadFinanceSummary() : null;
+    });
+    _loadMilestonePermission();
+    _loadFinancePermission();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.access.site.name)),
+    appBar: AppBar(
+      title: Text(widget.access.site.name),
+      actions: [
+        if (_canManageMilestones)
+          IconButton(
+            tooltip: 'Inviter un membre sur le chantier',
+            icon: const Icon(Icons.person_add_alt_1_rounded),
+            onPressed: _inviteSiteMember,
+          ),
+        if (widget.access.canViewDocuments)
+          IconButton(
+            tooltip: 'Documents partagés',
+            icon: const Icon(Icons.folder_open_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SiteDocumentsPage(
+                  client: widget.client,
+                  siteId: widget.access.site.id,
+                  siteName: widget.access.site.name,
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
     body: FutureBuilder<bool>(
       future: _canPublish,
       builder: (context, permission) {
@@ -45,12 +283,25 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
             if (snapshot.hasError) return _LoadFailure(onRetry: _reload);
             if (!snapshot.hasData) return const _LoadingReportState();
             final reports = snapshot.data!;
-            if (reports.isEmpty) {
-              return _EmptyReports(canPublish: canPublish, onCreate: _compose);
-            }
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 90),
               children: [
+                _MilestoneProgressSection(
+                  milestones: _milestones,
+                  overallProgress: _overallProgress,
+                  canUpdate: canPublish,
+                  canCreate: _canManageMilestones,
+                  onUpdate: _updateMilestone,
+                  onCreate: _createMilestone,
+                ),
+                if (_canViewFinances && _financeSummary != null) ...[
+                  const SizedBox(height: 18),
+                  _SiteFinanceOverview(future: _financeSummary!),
+                ],
+                const SizedBox(height: 20),
+                if (reports.isEmpty)
+                  _EmptyReports(canPublish: canPublish, onCreate: _compose)
+                else ...[
                 Row(
                   children: [
                     Expanded(
@@ -92,12 +343,14 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                             report: report,
                             canPostObservations:
                                 widget.access.canPostObservations,
+                            canRespond: canPublish,
                           ),
                         ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 8),
+                ],
                 ],
               ],
             );
@@ -107,12 +360,138 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
     ),
   );
 
+  Future<void> _createMilestone() async {
+    final title = TextEditingController();
+    final weight = TextEditingController(text: '10');
+    final description = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    try {
+      final values = await showDialog<Map<String, String>>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Créer un jalon'),
+          content: Form(
+            key: formKey,
+            child: SizedBox(
+              width: 440,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: title,
+                    decoration: const InputDecoration(labelText: 'Nom du jalon'),
+                    validator: (v) => v == null || v.trim().length < 3 ? 'Saisissez un nom précis.' : null,
+                  ),
+                  TextFormField(
+                    controller: weight,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'Pondération du projet', suffixText: '%'),
+                    validator: (v) {
+                      final n = double.tryParse((v ?? '').replaceAll(',', '.'));
+                      return n == null || !n.isFinite || n <= 0 || n > 100 ? 'Indiquez un poids entre 0 et 100 %.' : null;
+                    },
+                  ),
+                  TextFormField(
+                    controller: description,
+                    minLines: 2,
+                    maxLines: 3,
+                    decoration: const InputDecoration(labelText: 'Description (facultative)'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+            FilledButton(onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.pop(dialogContext, {
+                  'title': title.text.trim(),
+                  'weight': weight.text.trim(),
+                  'description': description.text.trim(),
+                });
+              }
+            }, child: const Text('Créer le jalon')),
+          ],
+        ),
+      );
+      if (values == null) return;
+      await widget.repository.createSiteMilestone(
+        siteId: widget.access.site.id,
+        title: values['title']!,
+        weightPercent: double.parse(values['weight']!.replaceAll(',', '.')),
+        description: values['description']!.isEmpty ? null : values['description'],
+      );
+      if (!mounted) return;
+      _reload();
+      RenovaFeedback.show(context, message: 'Le jalon a été créé. Ajustez les pondérations pour atteindre 100 %.', kind: FeedbackKind.success);
+    } catch (error) {
+      if (mounted) RenovaFeedback.show(context, message: _errorText(error), kind: FeedbackKind.error);
+    } finally {
+      title.dispose();
+      weight.dispose();
+      description.dispose();
+    }
+  }
+
+  Future<void> _updateMilestone(SiteMilestoneSummary milestone) async {
+    double progress = milestone.progressPercent;
+    final value = await showDialog<double>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text('Avancement · ${milestone.title}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('${progress.toStringAsFixed(0)} %'),
+              Slider(
+                value: progress.clamp(0, 100).toDouble(),
+                min: 0,
+                max: 100,
+                divisions: 100,
+                label: '${progress.toStringAsFixed(0)} %',
+                onChanged: (next) => setDialogState(() => progress = next),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, progress), child: const Text('Enregistrer')),
+          ],
+        ),
+      ),
+    );
+    if (value == null) return;
+    try {
+      final nextStatus = {'not_started', 'delayed', 'revision_required'}.contains(milestone.status)
+          ? 'in_progress'
+          : null;
+      await widget.repository.updateMilestoneProgress(
+        milestoneId: milestone.id,
+        progressPercent: value,
+        status: nextStatus,
+      );
+      if (!mounted) return;
+      _reload();
+      RenovaFeedback.show(
+        context,
+        message: 'L’avancement du jalon a été mis à jour. Le taux global est recalculé lorsque les pondérations totalisent 100 %.',
+        kind: FeedbackKind.success,
+      );
+    } catch (error) {
+      if (mounted) RenovaFeedback.show(context, message: _errorText(error), kind: FeedbackKind.error);
+    }
+  }
+
   Future<void> _compose() async {
     final title = TextEditingController();
     final body = TextEditingController();
     final progress = TextEditingController();
     final formKey = GlobalKey<FormState>();
+    String? selectedMilestoneId;
     try {
+      final availableMilestones = await widget.repository.milestones(widget.access.site.id);
       final values = await showDialog<Map<String, String>?>(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -150,6 +529,18 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                         alignLabelWithHint: true,
                       ),
                     ),
+                    if (availableMilestones.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String?>(
+                        value: selectedMilestoneId,
+                        decoration: const InputDecoration(labelText: 'Jalon associé (facultatif)'),
+                        items: [
+                          const DropdownMenuItem<String?>(value: null, child: Text('Rapport général du chantier')),
+                          ...availableMilestones.map((m) => DropdownMenuItem<String?>(value: m.id, child: Text(m.title))),
+                        ],
+                        onChanged: (value) => selectedMilestoneId = value,
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: progress,
@@ -192,6 +583,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                     'title': title.text.trim(),
                     'body': body.text.trim(),
                     'progress': progress.text.trim(),
+                    'milestoneId': selectedMilestoneId ?? '',
                   });
                 }
               },
@@ -203,14 +595,25 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
       );
       if (values == null) return;
       final progressText = values['progress']!;
-      await widget.repository.publishReport(
-        siteId: widget.access.site.id,
-        title: values['title']!,
-        body: values['body']!,
-        progressPercent: progressText.isEmpty
-            ? null
-            : double.parse(progressText.replaceAll(',', '.')),
-      );
+      final parsedProgress = progressText.isEmpty
+          ? null
+          : double.parse(progressText.replaceAll(',', '.'));
+      final milestoneId = values['milestoneId']!;
+      if (milestoneId.isNotEmpty) {
+        await widget.repository.publishMilestoneReport(
+          milestoneId: milestoneId,
+          title: values['title']!,
+          body: values['body']!,
+          progressPercent: parsedProgress,
+        );
+      } else {
+        await widget.repository.publishReport(
+          siteId: widget.access.site.id,
+          title: values['title']!,
+          body: values['body']!,
+          progressPercent: parsedProgress,
+        );
+      }
       if (!mounted) return;
       _reload();
       RenovaFeedback.show(
@@ -234,16 +637,230 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
   }
 }
 
+class _SiteFinanceSummary {
+  const _SiteFinanceSummary({
+    required this.budget,
+    required this.expenses,
+    required this.billed,
+    required this.paid,
+    required this.remaining,
+    required this.recentExpenses,
+  });
+  final num budget, expenses, billed, paid, remaining;
+  final List<Map<String,dynamic>> recentExpenses;
+}
+
+class _SiteFinanceOverview extends StatelessWidget {
+  const _SiteFinanceOverview({required this.future});
+  final Future<_SiteFinanceSummary?> future;
+
+  String _money(num value) {
+    final digits=value.round().abs().toString();
+    final buffer=StringBuffer();
+    for(var i=0;i<digits.length;i++){
+      if(i>0&&(digits.length-i)%3==0)buffer.write(' ');
+      buffer.write(digits[i]);
+    }
+    return '${value<0?'-':''}${buffer.toString()} FCFA';
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<_SiteFinanceSummary?>(
+    future: future,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Card(child: ListTile(
+          leading: const Icon(Icons.lock_clock_outlined),
+          title: const Text('Suivi financier indisponible'),
+          subtitle: const Text('Les données financières du chantier n’ont pas pu être chargées.'),
+        ));
+      }
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const Card(child: Padding(
+          padding: EdgeInsets.all(20),
+          child: Center(child: CircularProgressIndicator()),
+        ));
+      }
+      final data = snapshot.data;
+      if (data == null) {
+        return const Card(child: ListTile(
+          leading: Icon(Icons.account_balance_wallet_outlined),
+          title: Text('Suivi financier'),
+          subtitle: Text('Aucun projet n’est encore lié à ce chantier.'),
+        ));
+      }
+      final colors=Theme.of(context).colorScheme;
+      final double ratio=data.budget<=0?0.0:(data.expenses/data.budget).clamp(0,1).toDouble();
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Row(children:[
+              Icon(Icons.account_balance_wallet_rounded,color:colors.primary),
+              const SizedBox(width:10),
+              Expanded(child:Text('Suivi financier du chantier',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w900))),
+              const Text('FCFA',style:TextStyle(fontWeight:FontWeight.w800)),
+            ]),
+            const SizedBox(height:16),
+            Wrap(spacing:12,runSpacing:12,children:[
+              _FinanceMetric(label:'Budget prévu',value:_money(data.budget)),
+              _FinanceMetric(label:'Dépenses enregistrées',value:_money(data.expenses)),
+              _FinanceMetric(label:'Facturé',value:_money(data.billed)),
+              _FinanceMetric(label:'Déjà payé',value:_money(data.paid)),
+              _FinanceMetric(label:'Reste à payer',value:_money(data.billed-data.paid)),
+              _FinanceMetric(label:'Budget restant',value:_money(data.remaining)),
+            ]),
+            if(data.budget>0)...[
+              const SizedBox(height:16),
+              Row(children:[
+                Expanded(child:Text('Consommation du budget',style:Theme.of(context).textTheme.labelLarge)),
+                Text('${(ratio*100).toStringAsFixed(0)}%',style:const TextStyle(fontWeight:FontWeight.w800)),
+              ]),
+              const SizedBox(height:7),
+              ClipRRect(borderRadius:BorderRadius.circular(20),child:LinearProgressIndicator(value:ratio,minHeight:9)),
+            ],
+            if(data.recentExpenses.isNotEmpty)...[
+              const SizedBox(height:18),
+              Text('Dépenses récentes',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
+              const SizedBox(height:8),
+              for(final expense in data.recentExpenses)
+                ListTile(
+                  dense:true,
+                  contentPadding:EdgeInsets.zero,
+                  leading:const Icon(Icons.receipt_long_outlined),
+                  title:Text((expense['description']??expense['category']??'Dépense').toString(),maxLines:1,overflow:TextOverflow.ellipsis),
+                  subtitle:Text('${expense['category']??''} · ${expense['expense_date']??''}'),
+                  trailing:Text(_money((expense['amount'] as num?)??0),style:const TextStyle(fontWeight:FontWeight.w800)),
+                ),
+            ],
+          ]),
+        ),
+      );
+    },
+  );
+}
+
+class _FinanceMetric extends StatelessWidget {
+  const _FinanceMetric({required this.label,required this.value});
+  final String label,value;
+  @override
+  Widget build(BuildContext context)=>SizedBox(
+    width:155,
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text(label,style:Theme.of(context).textTheme.labelSmall?.copyWith(color:Theme.of(context).colorScheme.onSurfaceVariant)),
+      const SizedBox(height:4),
+      Text(value,style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w900),maxLines:1,overflow:TextOverflow.ellipsis),
+    ]),
+  );
+}
+
+class _MilestoneProgressSection extends StatelessWidget {
+  const _MilestoneProgressSection({
+    required this.milestones,
+    required this.overallProgress,
+    required this.canUpdate,
+    required this.canCreate,
+    required this.onUpdate,
+    required this.onCreate,
+  });
+  final Future<List<SiteMilestoneSummary>> milestones;
+  final Future<num?> overallProgress;
+  final bool canUpdate, canCreate;
+  final ValueChanged<SiteMilestoneSummary> onUpdate;
+  final VoidCallback onCreate;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Expanded(child: Text('Avancement des jalons', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+            if (canCreate) IconButton(tooltip: 'Créer un jalon', onPressed: onCreate, icon: const Icon(Icons.add_circle_outline)),
+          ]),
+          const SizedBox(height: 10),
+          FutureBuilder<num?>(
+            future: overallProgress,
+            builder: (context, snapshot) {
+              if (!snapshot.hasData || snapshot.data == null) {
+                return const Text('Le taux global sera calculé lorsque la somme des pondérations actives sera exactement égale à 100 %.');
+              }
+              final progress = snapshot.data!.toDouble();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Avancement global : ${progress.toStringAsFixed(1)} %', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(value: progress / 100, minHeight: 8),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          FutureBuilder<List<SiteMilestoneSummary>>(
+            future: milestones,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) return const Text('Les jalons ne peuvent pas être chargés.');
+              if (!snapshot.hasData) return const LinearProgressIndicator();
+              if (snapshot.data!.isEmpty) return const Text('Aucun jalon défini pour ce chantier.');
+              return Column(
+                children: snapshot.data!.map((milestone) {
+                  final status = switch (milestone.status) {
+                    'not_started' => 'Non démarré',
+                    'in_progress' => 'En cours',
+                    'pending_submission' => 'À soumettre',
+                    'submitted' => 'Soumis',
+                    'under_review' => 'En examen',
+                    'observation_requested' => 'Observation demandée',
+                    'revision_required' => 'Révision requise',
+                    'acknowledged' => 'Pris en compte',
+                    'completed' => 'Terminé',
+                    'delayed' => 'En retard',
+                    _ => milestone.status,
+                  };
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(milestone.title),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${milestone.weightPercent.toStringAsFixed(1)} % du projet · $status${milestone.dueOn == null ? '' : ' · Échéance ${milestone.dueOn}'}'),
+                        const SizedBox(height: 5),
+                        LinearProgressIndicator(value: milestone.progressPercent / 100),
+                      ],
+                    ),
+                    trailing: canUpdate
+                        ? IconButton(
+                            tooltip: 'Mettre à jour l’avancement',
+                            onPressed: () => onUpdate(milestone),
+                            icon: const Icon(Icons.edit_outlined),
+                          )
+                        : Text('${milestone.progressPercent.toStringAsFixed(0)} %'),
+                  );
+                }).toList(),
+              );
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class SiteReportDetailPage extends StatefulWidget {
   const SiteReportDetailPage({
     super.key,
     required this.repository,
     required this.report,
     required this.canPostObservations,
+    required this.canRespond,
   });
   final WorkspaceRepository repository;
   final SiteReportVersionSummary report;
   final bool canPostObservations;
+  final bool canRespond;
   @override
   State<SiteReportDetailPage> createState() => _SiteReportDetailPageState();
 }
@@ -257,6 +874,7 @@ class _SiteReportDetailPageState extends State<SiteReportDetailPage> {
   );
   bool _savingObservation = false;
   bool _acknowledging = false;
+  bool _responding = false;
 
   @override
   void dispose() {
@@ -357,11 +975,46 @@ class _SiteReportDetailPageState extends State<SiteReportDetailPage> {
               children: [
                 for (final observation in snapshot.data!)
                   Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.chat_bubble_outline),
-                      title: Text(observation.body),
-                      subtitle: Text(
-                        'Membre · ${_dateLabel(observation.createdAt)}',
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.chat_bubble_outline, size: 18),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Observation · ${_dateLabel(observation.createdAt)}',
+                                  style: Theme.of(context).textTheme.labelMedium,
+                                ),
+                              ),
+                              if (observation.responseBody != null)
+                                const Chip(label: Text('Répondu')),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Text(observation.body),
+                          if (observation.responseBody != null) ...[
+                            const Divider(height: 22),
+                            Text('Réponse de l’équipe', style: Theme.of(context).textTheme.labelLarge),
+                            const SizedBox(height: 5),
+                            Text(observation.responseBody!),
+                            if (observation.respondedAt != null)
+                              Text('Répondu le ${_dateLabel(observation.respondedAt!)}', style: Theme.of(context).textTheme.bodySmall),
+                          ] else if (widget.canRespond) ...[
+                            const SizedBox(height: 8),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: _responding ? null : () => _respondToObservation(observation),
+                                icon: const Icon(Icons.reply_outlined),
+                                label: const Text('Répondre'),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
@@ -395,6 +1048,65 @@ class _SiteReportDetailPageState extends State<SiteReportDetailPage> {
       ],
     ),
   );
+
+  Future<void> _respondToObservation(
+    SiteObservationSummary observation,
+  ) async {
+    final controller = TextEditingController();
+    final response = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Répondre à l’observation'),
+        content: TextField(
+          controller: controller,
+          minLines: 3,
+          maxLines: 6,
+          decoration: const InputDecoration(
+            labelText: 'Réponse technique',
+            alignLabelWithHint: true,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Envoyer la réponse'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (response == null || response.trim().isEmpty) return;
+    setState(() => _responding = true);
+    try {
+      await widget.repository.respondToObservation(
+        observationId: observation.id,
+        response: response,
+      );
+      if (!mounted) return;
+      setState(() {
+        _observations = widget.repository.observations(widget.report.id);
+      });
+      RenovaFeedback.show(
+        context,
+        message: 'Votre réponse a été transmise au propriétaire du chantier.',
+        kind: FeedbackKind.success,
+      );
+    } catch (error) {
+      if (mounted) {
+        RenovaFeedback.show(
+          context,
+          message: _errorText(error),
+          kind: FeedbackKind.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _responding = false);
+    }
+  }
 
   Future<void> _acknowledge() async {
     setState(() => _acknowledging = true);

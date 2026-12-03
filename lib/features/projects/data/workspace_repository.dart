@@ -118,17 +118,35 @@ class SiteReportVersionSummary {
   final num? progressPercent;
 }
 
+class SiteMilestoneSummary {
+  const SiteMilestoneSummary({
+    required this.id,
+    required this.title,
+    required this.status,
+    required this.progressPercent,
+    required this.weightPercent,
+    this.dueOn,
+  });
+  final String id, title, status;
+  final double progressPercent, weightPercent;
+  final String? dueOn;
+}
+
 class SiteObservationSummary {
   const SiteObservationSummary({
     required this.id,
     required this.body,
     required this.authorId,
     required this.createdAt,
+    this.responseBody,
+    this.respondedAt,
   });
   final String id;
   final String body;
   final String authorId;
   final DateTime createdAt;
+  final String? responseBody;
+  final DateTime? respondedAt;
 }
 
 class SiteTaskSummary {
@@ -138,17 +156,21 @@ class SiteTaskSummary {
     required this.status,
     required this.priority,
     this.description,
+    this.startsOn,
     this.dueOn,
+    this.assignedTo,
   });
   final String id, title, status, priority;
-  final String? description, dueOn;
+  final String? description, startsOn, dueOn, assignedTo;
   factory SiteTaskSummary.fromJson(Map<String, dynamic> row) => SiteTaskSummary(
     id: row['id'] as String,
     title: row['title'] as String,
     status: row['status'] as String,
     priority: row['priority'] as String,
     description: row['description'] as String?,
+    startsOn: row['starts_on'] as String?,
     dueOn: row['due_on'] as String?,
+    assignedTo: row['assigned_to'] as String?,
   );
 }
 
@@ -321,7 +343,7 @@ class WorkspaceRepository {
   Future<List<SiteTaskSummary>> tasks(String siteId) async {
     final rows = await _client
         .from('site_tasks')
-        .select('id,title,status,priority,description,due_on')
+        .select('id,title,status,priority,description,starts_on,due_on,assigned_to')
         .eq('site_id', siteId)
         .order('due_on');
     return rows.map(SiteTaskSummary.fromJson).toList();
@@ -331,7 +353,10 @@ class WorkspaceRepository {
     required SiteAccessSummary access,
     required String title,
     String? description,
+    String? startsOn,
     String? dueOn,
+    String priority = 'normal',
+    bool assignToMe = false,
   }) async {
     final user = _client.auth.currentUser;
     if (user == null) throw const AuthException('Session expirée.');
@@ -344,16 +369,47 @@ class WorkspaceRepository {
           .single())['organization_id'],
       'title': title.trim(),
       'description': _nullable(description),
+      'starts_on': startsOn,
       'due_on': dueOn,
+      'priority': priority,
+      'assigned_to': assignToMe ? user.id : null,
       'created_by': user.id,
     });
   }
 
-  Future<void> updateTaskStatus(String taskId, String status) async {
+  Future<void> updateTaskStatus(
+    String taskId,
+    String status, {
+    bool asAssignee = false,
+  }) async {
+    if (asAssignee) {
+      await _client.rpc('set_my_site_task_status', params: {
+        'p_task_id': taskId,
+        'p_status': status,
+      });
+      return;
+    }
+    await _client.from('site_tasks').update({'status': status}).eq('id', taskId);
+  }
+
+  Future<void> updateTaskPriority(String taskId, String priority) async {
+    if (!const {'low', 'normal', 'high', 'urgent'}.contains(priority)) {
+      throw ArgumentError.value(priority, 'priority');
+    }
     await _client
         .from('site_tasks')
-        .update({'status': status})
+        .update({'priority': priority})
         .eq('id', taskId);
+  }
+
+  Future<void> assignTaskToMe(String taskId) async {
+    if (_client.auth.currentUser == null) throw const AuthException('Session expirée.');
+    await _client.rpc('claim_site_task', params: {'p_task_id': taskId});
+  }
+
+  Future<void> unassignTaskFromMe(String taskId) async {
+    if (_client.auth.currentUser == null) throw const AuthException('Session expirée.');
+    await _client.rpc('release_site_task', params: {'p_task_id': taskId});
   }
 
   Future<SiteAccessSummary?> siteAccess(String siteId) async {
@@ -378,6 +434,64 @@ class WorkspaceRepository {
       canViewFinances: row['can_view_finances'] as bool,
       canPostObservations: row['can_post_observations'] as bool,
     );
+  }
+
+  Future<List<SiteMilestoneSummary>> milestones(String siteId) async {
+    final rows = await _client
+        .from('site_milestones')
+        .select('id,title,status,progress_percent,weight_percent,due_on')
+        .eq('site_id', siteId)
+        .neq('status', 'cancelled')
+        .order('due_on');
+    return rows.map((row) => SiteMilestoneSummary(
+      id: row['id'] as String,
+      title: row['title'] as String,
+      status: row['status'] as String,
+      progressPercent: (row['progress_percent'] as num).toDouble(),
+      weightPercent: (row['weight_percent'] as num).toDouble(),
+      dueOn: row['due_on'] as String?,
+    )).toList();
+  }
+
+  Future<num?> siteOverallProgress(String siteId) async {
+    final row = await _client
+        .from('construction_sites')
+        .select('overall_progress_percent')
+        .eq('id', siteId)
+        .maybeSingle();
+    return row?['overall_progress_percent'] as num?;
+  }
+
+  Future<void> createSiteMilestone({
+    required String siteId,
+    required String title,
+    required double weightPercent,
+    String? startsOn,
+    String? dueOn,
+    String? description,
+  }) async {
+    await _client.rpc('create_site_milestone', params: {
+      'p_site_id': siteId,
+      'p_title': title.trim(),
+      'p_weight_percent': weightPercent,
+      'p_starts_on': startsOn,
+      'p_due_on': dueOn,
+      'p_description': description,
+    });
+  }
+
+  Future<void> updateMilestoneProgress({
+    required String milestoneId,
+    required double progressPercent,
+    String? status,
+  }) async {
+    await _client.rpc('update_site_milestone', params: {
+      'p_milestone_id': milestoneId,
+      'p_status': status,
+      'p_progress_percent': progressPercent,
+      'p_weight_percent': null,
+      'p_due_on': null,
+    });
   }
 
   Future<List<SiteReportVersionSummary>> reportVersions(String siteId) async {
@@ -435,7 +549,7 @@ class WorkspaceRepository {
   ) async {
     final rows = await _client
         .from('site_observations')
-        .select('id, body, author_id, created_at')
+        .select('id, body, author_id, created_at, response_body, responded_at')
         .eq('report_version_id', reportVersionId)
         .order('created_at');
     return rows
@@ -445,6 +559,10 @@ class WorkspaceRepository {
             body: row['body'] as String,
             authorId: row['author_id'] as String,
             createdAt: DateTime.parse(row['created_at'] as String),
+            responseBody: row['response_body'] as String?,
+            respondedAt: row['responded_at'] == null
+                ? null
+                : DateTime.parse(row['responded_at'] as String),
           ),
         )
         .toList();
@@ -461,6 +579,33 @@ class WorkspaceRepository {
       'author_id': user.id,
       'body': body.trim(),
     });
+  }
+
+  Future<void> publishMilestoneReport({
+    required String milestoneId,
+    required String title,
+    required String body,
+    double? progressPercent,
+  }) async {
+    await _client.rpc('publish_milestone_report', params: {
+      'p_milestone_id': milestoneId,
+      'p_title': title.trim(),
+      'p_body': body.trim(),
+      'p_progress_percent': progressPercent,
+    });
+  }
+
+  Future<void> respondToObservation({
+    required String observationId,
+    required String response,
+  }) async {
+    await _client.rpc(
+      'respond_to_site_observation',
+      params: {
+        'p_observation_id': observationId,
+        'p_response_body': response.trim(),
+      },
+    );
   }
 
   Future<bool> hasAcknowledged(String reportVersionId) async {

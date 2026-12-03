@@ -1,50 +1,104 @@
 # État du projet RENOVA
 
-Mise à jour : 2 décembre 2026
+Mise à jour : 2 décembre 2026 — branche `renova/build-release`, PR brouillon #2.
 
 ## État général
 
-Développement actif. RENOVA n’est pas terminé ni prêt pour la production. Le workspace est un squelette Flutter sans dépôt Git initialisé et sans accès au tableau de bord Supabase.
+Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le socle Supabase est déployé sur le projet RENOVA; le code Flutter et les migrations sont conservés dans une branche basée sur le dernier `main`.
 
-## Fonctionnalités implémentées dans le code
+## Vérifications du projet Supabase live
 
-- Base Flutter adaptative en français, navigation mobile/ordinateur et thèmes clair/sombre.
-- Configuration Supabase par `--dart-define-from-file`; la clé publishable n’est pas présente dans le dépôt.
-- Écrans Supabase Auth : connexion, inscription par métier, récupération, vérification e-mail, réinitialisation et déconnexion.
-- Profil et onboarding progressif reliés à `profiles`.
-- Parcours organisation → projets → chantiers avec lectures/écritures réelles soumises à RLS.
-- Invitation propriétaire : réglage des accès finances/documents/observations, lien partageable, acceptation via Edge et lien profond Web/Android/iOS.
-- Catalogue de 25 outils (formules paramétrées et convertisseur), dont le calcul géométrique de volume de béton.
-- Migration initiale multi-tenant pour profils, organisations, adhésions, permissions, projets, sites, invitations, jalons, rapports versionnés, observations, média, stockage privé et audit.
-- Migration de tâches de chantier : échéances, priorités, affectation, statuts, règles RLS et horodatage d’achèvement.
-- Écran de planning des tâches avec création et suivi des statuts par chantier.
-- Fondation comptable en partie double : plan de comptes par organisation, journal, lignes équilibrées, posting transactionnel et politiques RLS.
-- Fonctions Edge Deno de création et acceptation d’invitation sans clé privilégiée côté Flutter.
+- 49 tables publiques; RLS activé sur les 45.
+- 30 migrations enregistrées et déployées.
+- 4 buckets Storage privés.
+- 2 Edge Functions actives avec vérification JWT : création et acceptation d'invitation propriétaire.
+- Notifications in-app générées après publication d'un rapport, observation et réponse technique.
+- Préférences de notification et jetons de terminaux enregistrables; FCM n'est pas encore branché.
+- Tables métier pour clients, fournisseurs, matériaux, entrepôts, stocks, achats/réceptions, devis, factures, paiements, dépenses, employés, affectations chantier, feuilles de temps, documents et abonnements.
+- Progression pondérée des chantiers : le taux global n'est publié que lorsque les poids actifs totalisent exactement 100 %.
 
-## Vérifications
+## Code Flutter présent dans la branche
 
-- Dart 3.12.0; `supabase_flutter` 2.18.3 et `app_links` 7.2.2 résolus.
-- `flutter analyze` : aucune anomalie au dernier passage.
-- `flutter test` : 11 tests réussis après le portail de rapports; relancer après le module planning.
-- `deno check` sur les deux fonctions Edge : réussi.
-- `flutter build web --dart-define-from-file=.env.example.json` : réussi avant l’intégration du planning; reconstruire après libération d’espace disque.
-- `flutter build apk --debug --dart-define-from-file=.env.example.json` : échec sur la machine faute d’espace disque pendant `compressDebugAssets`; les échecs Kotlin additionnels touchent les caches incrémentaux après ce manque d’espace.
-- `flutter analyze` : aucune anomalie après le module planning.
-- Tests pgTAP écrits, non exécutés : Docker et serveur Supabase/Postgres local absents.
+- Authentification Supabase et onboarding français.
+- Organisations, projets, chantiers, portail propriétaire, invitations, rapports versionnés, observations, réponses et accusés de réception.
+- Portail propriétaire avec documents partagés non confidentiels.
+- Jalons pondérés : création par gestionnaire autorisé, suivi du pourcentage par ingénieur, rapports officiels liés aux jalons.
+- Tâches de chantier et catalogue de 25 outils BTP.
+- Tableau de bord avec indicateurs réels par organisation (projets, chantiers, tâches, factures, dépenses et notifications).
+- Espace Gestion avec premières opérations clients, fournisseurs, entrepôts, matériaux, dépenses et personnel.
+- Personnel : création de dossiers employés, affectations aux chantiers, feuilles de temps et validation des heures.
+- Comptabilité : plan de comptes, journal, détails débit/crédit, balance générale, compte de résultat, bilan et trésorerie via RPC.
+- Stocks : soldes par matériau/entrepôt, réceptions, sorties, ajustements et transferts atomiques.
+- Achats : commandes multi-articles, soumission, approbation et réception qui alimente automatiquement le stock.
+- Ventes : devis multi-lignes, envoi/acceptation, conversion en facture, émission comptabilisée et paiements comptabilisés.
+- Génération/aperçu PDF des devis et factures.
+- Documents : import privé, métadonnées, accès signé et lecture des documents partagés.
+- Marché BTP : annonces publiées, recherche, demandes acheteur/vendeur et notifications.
+- Bibliothèque technique : guides, catégories, mots-clés, sources et favoris.
+- Notifications in-app et accusé de lecture.
+- Workflow GitHub Actions Android sur `main`; aucun run ni APK artefact n'a encore été récupéré.
 
-## Blocages d’intégration réelle
+## Tests backend exécutés dans des transactions annulées
 
-- Clé publishable Supabase manquante.
-- Paramètres Auth/URL de redirection, e-mail transactionnel et secret d’URL publique d’invitation à configurer dans le projet.
-- Migration SQL et tests pgTAP non exécutés faute de Docker/Supabase local. Aucune conformité runtime des politiques n’est revendiquée.
+- RLS inter-tenant : 1 projet visible dans l'organisation propre et 0 dans l'organisation étrangère.
+- Une tâche qui référence un chantier d'une autre organisation est rejetée par la clé étrangère composite.
+- Retry d'écriture comptable : même identifiant, aucun doublon; montants NaN/infini rejetés.
+- Publication d'un rapport : notification créée pour un autre membre du chantier.
+- Stock : réception idempotente, transfert atomique entre dépôts, soldes cohérents, sortie supérieure au solde rejetée.
+- Achats : création, soumission, approbation, réception, mise à jour du stock et retry sans double réception.
+- Ventes : devis multi-lignes, arrondis cohérents, facture émise, paiements idempotents et deux écritures comptables équilibrées.
+- Chantiers : pondérations, calcul global, publication de rapport lié à un jalon, observation propriétaire, réponse ingénieur et notifications.
+- Personnel : création employé, affectation chantier, saisie et validation d'heures.
+- Toutes les données de test ont été annulées par rollback.
 
-## Modules encore à construire
+## Alertes et limites connues
 
-Vérification technique indépendante des formules; dépendances et vues Gantt pour les tâches; jalons et médias; tableau de bord propriétaire complet et interface comptable; DQE/BPU/devis/factures/reçus/paiements; stock/achats/fournisseurs; documents et bibliothèque technique; répertoire/marketplace; employés/présences/paie; notifications; analytiques interactives; abonnements/administration; synchronisation hors ligne; PDF; tests d’intégration et RLS; configuration iOS, signature Android et validation de déploiement.
+- Supabase Advisor ne signale plus de fonction SECURITY DEFINER accessible à anon. Les RPC SECURITY DEFINER accessibles aux utilisateurs authentifiés restent intentionnelles et doivent rester soumises à leurs contrôles d'autorisation.
+- Les politiques SELECT permissives multiples ont été consolidées.
+- La suite pgTAP complète n'a pas encore été exécutée (l'extension pgTAP n'est pas installée dans le projet).
+- Flutter/Dart n'étant pas disponibles dans l'environnement courant, `flutter analyze`, `flutter test` et la compilation n'ont pas été exécutés après les derniers changements.
+- Aucun APK release n'est encore disponible. Le workflow existe, mais aucun run n'est visible depuis la connexion GitHub utilisée; l'exécution GitHub Actions doit être activée/déclenchée depuis le dépôt.
 
-## Reprise exacte
+## Travail restant avant une première version fiable
 
-1. Libérer de l’espace disque, puis refaire les builds Android/Web après la migration tâches.
-2. Installer/activer Docker et le CLI Supabase; démarrer le stack local, appliquer la migration, corriger le SQL et exécuter `supabase db test`.
-3. Ajouter les dépendances de tâches, les jalons interactifs et les médias aux rapports.
-4. Construire l’interface comptable et les flux DQE/devis/factures/paiements, puis stock, documents, workforce, marketplace, notifications, analytics et administration.
+- Grand livre détaillé, rapprochement et clôture comptable.
+- PDF professionnels pour rapports, commandes, exports et états financiers.
+- Upload/preview/versionnement avancé des plans et documents.
+- Jalons : transitions complètes d'approbation et clôture, pièces jointes et calendrier.
+- Workforce avancé : présence détaillée, avances, paie et conformité sociale.
+- Modération marketplace, médias d'annonces, analytics, abonnements et administration.
+- FCM, synchronisation hors ligne, tests multi-utilisateurs, recette manuelle Android/iOS/Web.
+- Signature Android et publication.
+
+## Prochaine étape vérifiable
+
+1. Activer/déclencher le workflow Android dans GitHub Actions, corriger analyse/tests/build et récupérer l'APK.
+2. Compléter les états financiers et les exports PDF.
+3. Terminer les documents, ressources humaines, marketplace et administration.
+4. Ne déclarer RENOVA terminé qu'après tests de bout en bout et APK installé/vérifié.
+
+
+## Mise à jour — 3 décembre 2026
+
+Le flux de partage public des devis est maintenant implémenté dans la branche et déployé sur Supabase :
+
+- liens de partage aléatoires à forte entropie, empreinte SHA-256 seule stockée en base, expiration 30 jours;
+- page publique HTML responsive sans connexion RENOVA, avec devis figé, détail des lignes et réponse client;
+- réponse client atomique : acceptation, refus ou demande de modification, changement d'état du devis, notifications et audit;
+- instantané protégé contre la modification, lien révocable, suivi des consultations et réponses dans l'espace commercial;
+- conversion idempotente d'un devis accepté en projet et chantier, avec reprise du client et du budget;
+- données de contact personnelles minimisées dans la vue publique;
+- thème architectural renforcé et illustration animée de chantier sur l'écran d'authentification;
+- migrations et fonction Edge `quotation-share` actives sur Supabase; tests transactionnels SQL de réponse, notification, immutabilité et conversion exécutés avec rollback.
+
+La série de vérifications Android a produit un APK avec succès au run #198 (commit `fe69ed1`), mais la version finale incluant le suivi/révocation des liens et le nouveau visuel d'authentification attend encore son propre run CI. RENOVA reste en développement : les autres domaines métier, les tests réels multi-rôles, l'hébergement public du portail et la recette Android/iOS/Web doivent encore être terminés avant toute déclaration de disponibilité en production.
+
+
+### Autres évolutions du 3 décembre
+
+- Profils professionnels élargis : architecte, maçon, artisan, entrepreneur, technicien et fournisseur.
+- Invitation d'un professionnel sur un chantier avec rôle et droits granulaires; correction de l'acceptation des invitations.
+- Accès des membres invités limité au chantier, sans adhésion automatique à toute l'organisation.
+- Tableau de bord et navigation des modules filtrés par rôle/permissions; visibilité financière vérifiée par `finance.read`.
+- Devis détaillé et informations techniques transférés à la création du projet; chantier initial en statut planifié.
+- Compilation Flutter Web réussie et artefact Web publié. Compilation iOS non signée en cours; APK Android de la dernière série en cours de construction.
