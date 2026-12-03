@@ -54,3 +54,11 @@
 - Nouvelle identité visuelle : bleu architectural profond, or plus lumineux, accent émeraude, surfaces plus contrastées, typographie plus affirmée.
 - Migration déployée sur Supabase et fonction Edge `quotation-share` active. Tests SQL de garde d'accès du RPC de réponse et présence du trigger d'immutabilité exécutés.
 - CI Android : l'analyse Dart et les tests du run #198 sont en cours; APK non encore validé pour cette série de modifications.
+
+
+## Devis BTP détaillé — extension du 3 décembre
+
+- Le formulaire de devis capture désormais le nom et la nature du projet, sa localisation, la durée estimée, le périmètre technique, les postes chiffrés, les modalités de paiement, les exclusions, les hypothèses et les conditions de garantie/réception.
+- Les champs structurés sont stockés dans `quotations` via une RPC qui n'autorise leur modification que sur un devis brouillon et pour un membre autorisé.
+- Les PDF et la page publique du devis intègrent ces informations afin que le propriétaire comprenne le contenu, le calendrier et les limites de la proposition avant de répondre.
+- Les migrations et la fonction Edge ont été appliquées/déployées. L'analyse Dart et les tests du run #203 sont passés; sa génération APK était encore en cours au dernier contrôle. La nouvelle extension du formulaire et du PDF attend son propre run CI.
