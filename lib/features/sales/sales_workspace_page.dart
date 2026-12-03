@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/feedback/renova_feedback.dart';
@@ -27,7 +28,7 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
   final org=_organization;if(org==null)return;
   final r=await Future.wait<dynamic>([
    widget.client.from('clients').select('id,display_name').eq('organization_id',org.id).order('display_name'),
-   widget.client.from('quotations').select('id,client_id,number,status,issue_date,valid_until,subtotal,tax_total,discount_total,total,notes,currency_code,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
+   widget.client.from('quotations').select('id,client_id,project_id,number,status,issue_date,valid_until,subtotal,tax_total,discount_total,total,notes,currency_code,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
    widget.client.from('invoices').select('id,client_id,number,status,issue_date,due_date,subtotal,tax_total,total,amount_paid,notes,currency_code,clients(display_name)').eq('organization_id',org.id).order('created_at',ascending:false).limit(100),
    widget.client.rpc('has_organization_permission',params:{'p_organization_id':org.id,'p_permission':'finance.manage'}),
   ]);
@@ -65,8 +66,11 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    Wrap(spacing:8,children:[
     TextButton.icon(onPressed:_busy?null:()=>_printQuotation(q),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('PDF')),
     if(_canManage&&status=='draft')TextButton.icon(onPressed:_busy?null:()=>_quoteAction('send_quotation',q,'Le devis a été marqué comme envoyé.'),icon:const Icon(Icons.send_outlined),label:const Text('Marquer envoyé')),
+    if(_canManage&&(status=='sent'||status=='accepted'))TextButton.icon(onPressed:_busy?null:()=>_shareQuotation(q),icon:const Icon(Icons.link_rounded),label:const Text('Partager au client')),
     if(_canManage&&status=='sent')TextButton.icon(onPressed:_busy?null:()=>_quoteAction('accept_quotation',q,'Le devis a été accepté.'),icon:const Icon(Icons.check_circle_outline),label:const Text('Accepter')),
+    if(_canManage&&(status=='accepted'||status=='converted')&&q['project_id']==null)TextButton.icon(onPressed:_busy?null:()=>_convertToProject(q),icon:const Icon(Icons.construction_rounded),label:const Text('Créer le chantier')),
     if(_canManage&&status=='accepted')TextButton.icon(onPressed:_busy?null:()=>_createInvoice(q),icon:const Icon(Icons.receipt_long_outlined),label:const Text('Créer la facture')),
+    if(q['project_id']!=null)const Chip(avatar:Icon(Icons.folder_open_rounded,size:16),label:Text('Projet associé')),
    ])
   ])));
  }
@@ -98,6 +102,62 @@ class _SalesWorkspacePageState extends State<SalesWorkspacePage>{
    if(mounted)RenovaFeedback.show(context,message:'Le devis a été créé et enregistré en brouillon.',kind:FeedbackKind.success);
    await _loadData();
   }catch(_){if(mounted)RenovaFeedback.show(context,message:'Le devis n’a pas été créé. Vérifiez les lignes, les quantités et les montants.',kind:FeedbackKind.error);}
+  finally{if(mounted)setState(()=>_busy=false);}
+ }
+ Future<void> _shareQuotation(Map<String,dynamic> quote) async{
+  setState(()=>_busy=true);
+  try{
+   final response=await widget.client.functions.invoke('quotation-share',body:{'quotationId':quote['id']});
+   final data=response.data;
+   if(data is! Map||data['shareUrl'] is! String)throw const FormatException('Lien manquant');
+   final url=data['shareUrl'] as String;
+   if(!mounted)return;
+   await showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(
+    title:const Text('Lien de consultation sécurisé'),
+    content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+     const Text('Le client peut consulter ce devis et répondre sans créer de compte. Le lien expire après 30 jours.'),
+     const SizedBox(height:14),
+     SelectableText(url,style:const TextStyle(fontSize:13)),
+    ]),
+    actions:[
+     TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Fermer')),
+     FilledButton.icon(onPressed:(){Clipboard.setData(ClipboardData(text:url));Navigator.pop(dialogContext);if(mounted)RenovaFeedback.show(context,message:'Lien copié. Vous pouvez le transmettre au client par WhatsApp.',kind:FeedbackKind.success);},icon:const Icon(Icons.copy_rounded),label:const Text('Copier le lien')),
+    ],
+   ));
+  }catch(_){if(mounted)RenovaFeedback.show(context,message:'Le lien sécurisé n’a pas pu être créé. Vérifiez que le devis est envoyé et réessayez.',kind:FeedbackKind.error);}
+  finally{if(mounted)setState(()=>_busy=false);}
+ }
+ Future<void> _convertToProject(Map<String,dynamic> quote) async{
+  final project=TextEditingController(text:'Projet '+quote['number'].toString());
+  final site=TextEditingController(text:'Chantier '+quote['number'].toString());
+  final address=TextEditingController();final city=TextEditingController();
+  final form=GlobalKey<FormState>();
+  final values=await showDialog<List<String>>(context:context,builder:(ctx)=>AlertDialog(
+   title:const Text('Transformer le devis en projet'),
+   content:Form(key:form,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+    const Text('Le budget du projet sera repris du devis accepté. Vous pourrez ensuite organiser le chantier, les équipes et les étapes.'),
+    const SizedBox(height:12),
+    TextFormField(controller:project,decoration:const InputDecoration(labelText:'Nom du projet'),validator:(v)=>v==null||v.trim().length<2?'Indiquez un nom valide.':null),
+    const SizedBox(height:10),
+    TextFormField(controller:site,decoration:const InputDecoration(labelText:'Nom du chantier'),validator:(v)=>v==null||v.trim().length<2?'Indiquez un nom valide.':null),
+    const SizedBox(height:10),
+    TextField(controller:address,decoration:const InputDecoration(labelText:'Adresse du chantier (facultatif)')),
+    const SizedBox(height:10),
+    TextField(controller:city,decoration:const InputDecoration(labelText:'Ville (facultatif)')),
+   ]))),
+   actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Annuler')),FilledButton(onPressed:(){if(form.currentState!.validate())Navigator.pop(ctx,[project.text.trim(),site.text.trim(),address.text.trim(),city.text.trim()]);},child:const Text('Créer le projet'))],
+  ));
+  project.dispose();site.dispose();address.dispose();city.dispose();
+  if(values==null)return;
+  setState(()=>_busy=true);
+  try{
+   final result=await widget.client.rpc('convert_accepted_quotation_to_project',params:{
+    'p_quotation_id':quote['id'],'p_project_name':values[0],'p_site_name':values[1],
+    'p_site_address':values[2].isEmpty?null:values[2],'p_site_city':values[3].isEmpty?null:values[3],
+   });
+   if(mounted)RenovaFeedback.show(context,message:result is Map&&result['already_created']==true?'Ce devis est déjà associé à un projet.':'Le projet et son chantier ont été créés avec le budget du devis.',kind:FeedbackKind.success);
+   await _loadData();
+  }catch(_){if(mounted)RenovaFeedback.show(context,message:'Le projet n’a pas pu être créé. Vérifiez les autorisations et le statut accepté du devis.',kind:FeedbackKind.error);}
   finally{if(mounted)setState(()=>_busy=false);}
  }
  Future<void> _quoteAction(String rpc,Map<String,dynamic> quote,String message) async{
