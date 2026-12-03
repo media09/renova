@@ -51,7 +51,7 @@ abstract final class RenovaTheme {
         headlineMedium: base.textTheme.headlineMedium?.copyWith(
           fontWeight: FontWeight.w800, letterSpacing: -0.7,
         ),
-        titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w850),
+        titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
         titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
         labelLarge: base.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
       ).apply(fontFamily: 'Manrope', bodyColor: scheme.onSurface, displayColor: scheme.onSurface),
