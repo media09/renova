@@ -72,6 +72,7 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
         client: widget.client,
         onOpenCalculators: () => setState(() => _selectedIndex = 1),
         onOpenProjects: () => setState(() => _selectedIndex = 2),
+        onOpenOwnerPortal: () => setState(() => _selectedIndex = 3),
         onOpenManagement: () => setState(() => _selectedIndex = 5),
       ),
       1 => const CalculatorToolkitPage(),
@@ -149,11 +150,13 @@ class _DashboardContent extends StatefulWidget {
     required this.client,
     required this.onOpenCalculators,
     required this.onOpenProjects,
+    required this.onOpenOwnerPortal,
     required this.onOpenManagement,
   });
   final SupabaseClient? client;
   final VoidCallback onOpenCalculators;
   final VoidCallback onOpenProjects;
+  final VoidCallback onOpenOwnerPortal;
   final VoidCallback onOpenManagement;
 
   @override
@@ -162,6 +165,7 @@ class _DashboardContent extends StatefulWidget {
 
 class _DashboardContentState extends State<_DashboardContent> {
   List<OrganizationSummary> _organizations = [];
+  List<SiteAccessSummary> _sharedSites = [];
   OrganizationSummary? _organization;
   List<Map<String, dynamic>> _projects = [];
   int _activeSites = 0;
@@ -199,9 +203,12 @@ class _DashboardContentState extends State<_DashboardContent> {
           .select('full_name, professional_category')
           .eq('id', user.id)
           .maybeSingle();
-      final organizations = await WorkspaceRepository(client).organizations();
+      final workspace = WorkspaceRepository(client);
+      final organizations = await workspace.organizations();
+      final sharedSites = organizations.isEmpty ? await workspace.mySiteAccess() : <SiteAccessSummary>[];
       if (!mounted) return;
       _organizations = organizations;
+      _sharedSites = sharedSites;
       if (profile != null) {
         _greetingName = (profile['full_name'] as String? ?? '').trim();
         _professionalCategory = (profile['professional_category'] as String? ?? 'other').trim();
@@ -388,6 +395,10 @@ class _DashboardContentState extends State<_DashboardContent> {
                         onOpenProjects: widget.onOpenProjects,
                         onOpenManagement: widget.onOpenManagement,
                       ),
+                    ],
+                    if (widget.client != null && _organization == null && _sharedSites.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      _SharedSitesCard(sites: _sharedSites, onOpen: widget.onOpenOwnerPortal),
                     ],
                     const SizedBox(height: 24),
                     if (widget.client == null)
@@ -728,6 +739,46 @@ class _DashboardMessage extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _SharedSitesCard extends StatelessWidget {
+  const _SharedSitesCard({required this.sites,required this.onOpen});
+  final List<SiteAccessSummary> sites;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors=Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            Container(
+              width:48,height:48,
+              decoration:BoxDecoration(color:colors.secondary.withValues(alpha:0.18),borderRadius:BorderRadius.circular(15)),
+              child:Icon(Icons.home_work_rounded,color:colors.primary,size:25),
+            ),
+            const SizedBox(width:14),
+            Expanded(
+              child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text('Vos chantiers partagés',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w900)),
+                const SizedBox(height:4),
+                Text(
+                  sites.length==1
+                    ? 'Vous avez accès au chantier « '+sites.first.site.name+' ».'
+                    : 'Vous avez accès à '+sites.length.toString()+' chantiers partagés.',
+                  style:Theme.of(context).textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant),
+                ),
+              ]),
+            ),
+            const SizedBox(width:10),
+            FilledButton.tonal(onPressed:onOpen,child:const Text('Ouvrir le portail')),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _RoleFocusCard extends StatelessWidget {
