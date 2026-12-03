@@ -69,7 +69,7 @@ class _CalculatorToolkitPageState extends State<CalculatorToolkitPage> {
     });
   }
 
-  void _openConcrete(BuildContext context) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: SafeArea(child: ConcreteVolumeCalculatorPage(onAddToQuotation:widget.onAddToQuotation)))));
+  void _openConcrete(BuildContext context) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => Scaffold(body: SafeArea(child: ConcreteVolumeCalculatorPage(onAddToQuotation:widget.onAddToQuotation)))));
 }
 
 class _CategoryChip extends StatelessWidget {
