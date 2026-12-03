@@ -86,6 +86,7 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
         onOpenCalculators: () => setState(() => _selectedIndex = 1),
         onOpenProjects: () => setState(() => _selectedIndex = 2),
         onOpenOwnerPortal: () => setState(() => _selectedIndex = 3),
+        onOpenPlanning: () => setState(() => _selectedIndex = 4),
         onOpenManagement: () => setState(() => _selectedIndex = 5),
       ),
       1 => CalculatorToolkitPage(onAddToQuotation: _openCalculationQuotation),
@@ -164,12 +165,14 @@ class _DashboardContent extends StatefulWidget {
     required this.onOpenCalculators,
     required this.onOpenProjects,
     required this.onOpenOwnerPortal,
+    required this.onOpenPlanning,
     required this.onOpenManagement,
   });
   final SupabaseClient? client;
   final VoidCallback onOpenCalculators;
   final VoidCallback onOpenProjects;
   final VoidCallback onOpenOwnerPortal;
+  final VoidCallback onOpenPlanning;
   final VoidCallback onOpenManagement;
 
   @override
@@ -406,6 +409,8 @@ class _DashboardContentState extends State<_DashboardContent> {
                         roleKey: _organization!.roleKey,
                         professionalCategory: _professionalCategory,
                         onOpenProjects: widget.onOpenProjects,
+                        onOpenOwnerPortal: widget.onOpenOwnerPortal,
+                        onOpenPlanning: widget.onOpenPlanning,
                         onOpenManagement: widget.onOpenManagement,
                       ),
                     ],
@@ -813,11 +818,15 @@ class _RoleFocusCard extends StatelessWidget {
     required this.roleKey,
     required this.professionalCategory,
     required this.onOpenProjects,
+    required this.onOpenOwnerPortal,
+    required this.onOpenPlanning,
     required this.onOpenManagement,
   });
   final String roleKey;
   final String professionalCategory;
   final VoidCallback onOpenProjects;
+  final VoidCallback onOpenOwnerPortal;
+  final VoidCallback onOpenPlanning;
   final VoidCallback onOpenManagement;
 
   @override
@@ -850,8 +859,8 @@ class _RoleFocusCard extends StatelessWidget {
         icon = Icons.construction_rounded;
         title = 'Conduite des travaux';
         description = 'Concentrez-vous sur les chantiers, les tâches et les observations de terrain.';
-        action = 'Voir les chantiers';
-        onTap = onOpenProjects;
+        action = 'Voir mes tâches';
+        onTap = onOpenPlanning;
       case 'engineer':
       case 'architect':
       case 'project_manager':
@@ -876,8 +885,8 @@ class _RoleFocusCard extends StatelessWidget {
         icon = Icons.home_work_rounded;
         title = 'Suivi de vos travaux';
         description = 'Consultez les projets auxquels vous êtes associé et les informations partagées.';
-        action = 'Voir les projets';
-        onTap = onOpenProjects;
+        action = 'Ouvrir le portail propriétaire';
+        onTap = onOpenOwnerPortal;
       default:
         icon = Icons.business_center_rounded;
         title = 'Vue d’ensemble de votre activité';
