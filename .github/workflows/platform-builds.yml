@@ -1,12 +1,11 @@
-name: RENOVA Web and iOS builds
+name: RENOVA iOS build
 
 on:
   push:
-    branches: [main, renova/build-foundation, renova/build-release]
+    branches: [main, renova/mobile-finalization]
     paths:
       - "lib/**"
       - "ios/**"
-      - "web/**"
       - "assets/**"
       - "pubspec.*"
       - ".github/workflows/platform-builds.yml"
@@ -18,40 +17,30 @@ permissions:
   contents: read
 
 jobs:
-  build-web:
-    name: Build Flutter Web
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: "3.50.1"
-          cache: true
-      - run: flutter pub get
-      - run: flutter build web --release --dart-define=SUPABASE_URL=https://qfbrvvoblxcsryrdiinz.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_c1MgLlw4wlb-WnTt-IrWuA_LvxbAekb
-      - uses: actions/upload-artifact@v4
-        with:
-          name: renova-web-release
-          path: build/web
-          if-no-files-found: error
-          retention-days: 30
-
   build-ios:
     name: Compile Flutter iOS (unsigned)
     runs-on: macos-latest
     timeout-minutes: 50
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: Installer Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
           flutter-version: "3.50.1"
           cache: true
-      - run: flutter pub get
-      - run: flutter build ios --release --no-codesign --dart-define=SUPABASE_URL=https://qfbrvvoblxcsryrdiinz.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_c1MgLlw4wlb-WnTt-IrWuA_LvxbAekb
-      - uses: actions/upload-artifact@v4
+      - name: Installer les dépendances
+        run: flutter pub get
+      - name: Générer les icônes iOS
+        run: dart run flutter_launcher_icons
+      - name: Compiler iOS sans signature
+        run: |
+          flutter build ios --release --no-codesign \
+            --dart-define=SUPABASE_URL=https://qfbrvvoblxcsryrdiinz.supabase.co \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_c1MgLlw4wlb-WnTt-IrWuA_LvxbAekb
+      - name: Publier l’application iOS compilée
+        uses: actions/upload-artifact@v4
         with:
           name: renova-ios-release-unsigned
           path: build/ios/iphoneos/Runner.app
