@@ -158,3 +158,6 @@
 
 
 - Le portail propriétaire affiche désormais, uniquement lorsque l'accès financier a été accordé, le budget prévu, les dépenses enregistrées, le montant facturé, les paiements reçus, le reste à payer, le budget restant et les dernières dépenses.
+
+
+- Les calculatrices BTP peuvent maintenant transférer leurs quantités positives directement dans un nouveau brouillon de devis. Chaque résultat devient un poste prérempli avec son unité et sa quantité; le professionnel complète les prix unitaires et les remises. Le calculateur de volume de béton est également relié à ce flux.
