@@ -104,9 +104,16 @@ using (public.has_organization_permission(organization_id,'sites.read')
 drop policy if exists observations_read_site on public.site_observations;
 create policy observations_read_permission on public.site_observations for select to authenticated
 using (
-  (public.has_organization_permission((select s.organization_id from public.construction_sites s where s.id=site_observations.site_id),'sites.read')
-   or public.has_organization_permission((select s.organization_id from public.construction_sites s where s.id=site_observations.site_id),'sites.manage'))
-  or (status='published' and public.is_site_member(site_id))
+  exists (
+    select 1 from public.site_report_versions v
+    join public.site_reports r on r.id=v.report_id
+    where v.id=site_observations.report_version_id
+      and (
+        public.has_organization_permission(r.organization_id,'sites.read')
+        or public.has_organization_permission(r.organization_id,'sites.manage')
+        or (v.status='published' and public.is_site_member(r.site_id))
+      )
+  )
 );
 drop policy if exists documents_read_scoped on public.documents;
 create policy documents_read_permission on public.documents for select to authenticated
