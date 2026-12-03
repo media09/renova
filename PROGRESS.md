@@ -155,3 +155,6 @@
 
 
 - La conversion devis → facture conserve maintenant le détail des remises (montant brut, remise, taxes, total net) dans la facture et son PDF. Le RPC reste idempotent; un test transactionnel vérifie les montants et la relance sans doublon.
+
+
+- Le portail propriétaire affiche désormais, uniquement lorsque l'accès financier a été accordé, le budget prévu, les dépenses enregistrées, le montant facturé, les paiements reçus, le reste à payer, le budget restant et les dernières dépenses.
