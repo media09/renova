@@ -130,3 +130,13 @@
 
 
 - L'invitation au chantier permet maintenant d'accorder explicitement l'accès aux finances. Cette option reste désactivée par défaut et doit être activée volontairement par le responsable du chantier.
+
+
+## Renforcement des permissions RLS — 3 décembre
+
+- Les devis, factures, paiements, dépenses et comptes comptables ne sont plus lisibles par le simple fait d'appartenir à une organisation : la permission `finance.read` est exigée.
+- Les achats, stocks, fournisseurs, matériaux et entrepôts sont limités aux permissions d'inventaire.
+- Les données RH et les abonnements d'organisation sont limités à leurs permissions dédiées.
+- Les projets, clients, chantiers et documents utilisent des permissions fonctionnelles; les membres externes restent limités à leurs chantiers.
+- Les documents confidentiels disposent d'une permission séparée `documents.confidential.read`; gérer des documents ne donne plus automatiquement accès aux pièces confidentielles.
+- Tests RLS exécutés avec de vrais changements de rôle dans une transaction : un ingénieur ne lit pas les devis financiers, un comptable les lit; un technicien ne lit que les documents non confidentiels, tandis qu'un architecte autorisé voit les deux catégories.
