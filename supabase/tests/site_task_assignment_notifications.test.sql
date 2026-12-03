@@ -58,6 +58,14 @@ begin
       and category='task_status' and payload->>'task_id'=v_task::text
   ) then raise exception 'The task creator must receive a status notification'; end if;
 
+  perform set_config('request.jwt.claim.sub',v_user::text,true);
+  begin
+    perform public.set_my_site_task_status(v_task,'done');
+    raise exception 'A non-assignee must not update task status';
+  exception when insufficient_privilege then null;
+  end;
+  perform set_config('request.jwt.claim.sub',v_other::text,true);
+
   perform public.release_site_task(v_task);
   if (select assigned_to from public.site_tasks where id=v_task) is not null then
     raise exception 'The current assignee must be able to release the task';
