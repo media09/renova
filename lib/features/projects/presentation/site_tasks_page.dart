@@ -278,6 +278,12 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                                       child: Row(
                                         children: [
                                           if (_canManageTasks)
+                                            IconButton(
+                                              tooltip: 'Modifier la tâche',
+                                              onPressed: () => _editTask(task),
+                                              icon: const Icon(Icons.edit_outlined),
+                                            ),
+                                          if (_canManageTasks)
                                             PopupMenuButton<String>(
                                               tooltip: 'Changer la priorité',
                                               onSelected: (value) => _setPriority(task, value),
@@ -436,6 +442,104 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
           kind: FeedbackKind.error,
         );
       }
+    } finally {
+      title.dispose();
+      description.dispose();
+      start.dispose();
+      due.dispose();
+    }
+  }
+
+
+  Future<void> _editTask(SiteTaskSummary task) async {
+    final title = TextEditingController(text: task.title);
+    final description = TextEditingController(text: task.description ?? '');
+    final start = TextEditingController(text: task.startsOn ?? '');
+    final due = TextEditingController(text: task.dueOn ?? '');
+    var priority = task.priority;
+    final form = GlobalKey<FormState>();
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: const Text('Modifier la tâche'),
+            content: Form(
+              key: form,
+              child: SizedBox(
+                width: 440,
+                child: SingleChildScrollView(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    TextFormField(
+                      controller: title,
+                      autofocus: true,
+                      decoration: const InputDecoration(labelText: 'Intitulé'),
+                      validator: (value) => value == null || value.trim().length < 3
+                          ? 'Saisissez un intitulé précis.'
+                          : null,
+                    ),
+                    TextFormField(
+                      controller: description,
+                      decoration: const InputDecoration(labelText: 'Description'),
+                      maxLines: 3,
+                    ),
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<String>(
+                      initialValue: priority,
+                      decoration: const InputDecoration(labelText: 'Priorité'),
+                      items: const [
+                        DropdownMenuItem(value: 'low', child: Text('Basse')),
+                        DropdownMenuItem(value: 'normal', child: Text('Normale')),
+                        DropdownMenuItem(value: 'high', child: Text('Élevée')),
+                        DropdownMenuItem(value: 'urgent', child: Text('Urgente')),
+                      ],
+                      onChanged: (value) => setDialogState(() => priority = value ?? 'normal'),
+                    ),
+                    TextFormField(
+                      controller: start,
+                      decoration: const InputDecoration(labelText: 'Début (AAAA-MM-JJ)'),
+                      validator: (value) => value != null && value.isNotEmpty && DateTime.tryParse(value) == null
+                          ? 'Date invalide.'
+                          : null,
+                    ),
+                    TextFormField(
+                      controller: due,
+                      decoration: const InputDecoration(labelText: 'Échéance (AAAA-MM-JJ)'),
+                      validator: (value) {
+                        if (value != null && value.isNotEmpty && DateTime.tryParse(value) == null) return 'Date invalide.';
+                        final a = DateTime.tryParse(start.text);
+                        final b = DateTime.tryParse(value ?? '');
+                        if (a != null && b != null && a.isAfter(b)) return 'L’échéance doit suivre le début.';
+                        return null;
+                      },
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Annuler')),
+              FilledButton(onPressed: () {
+                if (form.currentState!.validate()) Navigator.pop(dialogContext, true);
+              }, child: const Text('Enregistrer')),
+            ],
+          ),
+        ),
+      );
+      if (saved != true) return;
+      await _repository.updateTaskDetails(
+        taskId: task.id,
+        title: title.text,
+        description: description.text,
+        startsOn: start.text.isEmpty ? null : start.text,
+        dueOn: due.text.isEmpty ? null : due.text,
+        priority: priority,
+      );
+      if (!mounted || _selected == null) return;
+      _select(_selected!);
+      RenovaFeedback.show(context, message: 'La tâche a été mise à jour.', kind: FeedbackKind.success);
+    } catch (_) {
+      if (mounted) RenovaFeedback.show(context, message: 'La tâche n’a pas pu être modifiée. Vérifiez vos droits et les dates.', kind: FeedbackKind.error);
     } finally {
       title.dispose();
       description.dispose();
