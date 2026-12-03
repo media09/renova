@@ -19,11 +19,30 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   SiteAccessSummary? _selected;
   Future<List<SiteTaskSummary>>? _tasks;
   bool _showTimeline = false;
+  bool _canManageTasks = false;
 
-  void _select(SiteAccessSummary site) => setState(() {
-    _selected = site;
-    _tasks = _repository.tasks(site.site.id);
-  });
+  void _select(SiteAccessSummary site) {
+    setState(() {
+      _selected = site;
+      _tasks = _repository.tasks(site.site.id);
+      _canManageTasks = false;
+    });
+    _loadTaskPermission(site);
+  }
+
+  Future<void> _loadTaskPermission(SiteAccessSummary site) async {
+    try {
+      final allowed=await widget.client.rpc('has_site_permission',params:{
+        'p_site_id':site.site.id,
+        'p_permission':'sites.manage',
+      });
+      if(mounted&&_selected?.site.id==site.site.id){
+        setState(()=>_canManageTasks=allowed==true);
+      }
+    } catch (_) {
+      if(mounted&&_selected?.site.id==site.site.id)setState(()=>_canManageTasks=false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<List<SiteAccessSummary>>(
@@ -78,7 +97,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                 ),
                 const SizedBox(width: 12),
                 FilledButton.icon(
-                  onPressed: () => _create(selected),
+                  onPressed: _canManageTasks ? () => _create(selected) : null,
                   icon: const Icon(Icons.add),
                   label: const Text('Nouvelle tâche'),
                 ),
@@ -134,14 +153,9 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                           return Card(
                             child: CheckboxListTile(
                               value: done,
-                              onChanged:
-                                  selected.roleKey == 'owner' ||
-                                      selected.roleKey == 'client'
+                              onChanged: !_canManageTasks
                                   ? null
-                                  : (_) => _setStatus(
-                                      task,
-                                      done ? 'todo' : 'done',
-                                    ),
+                                  : (_) => _setStatus(task, done ? 'todo' : 'done'),
                               title: Text(
                                 task.title,
                                 style: TextStyle(
