@@ -124,3 +124,6 @@
 
 
 - Le test d'atomicité vérifie aussi qu'une modification invalide (champ technique trop long) annule entièrement le changement de lignes, le recalcul et l'instantané intermédiaire : aucune mise à jour partielle n'est conservée.
+
+
+- Le contrôle de catégorie professionnelle du profil Supabase a été étendu pour accepter aussi « technicien », en cohérence avec le nouveau choix proposé à l'inscription. Une mise à jour transactionnelle de profil a été testée puis annulée.
