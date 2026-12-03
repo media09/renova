@@ -67,7 +67,7 @@ async function createShare(req: Request, body: Record<string, unknown>): Promise
 
   const [{ data: organization }, { data: client }, { data: lines, error: linesError }] = await Promise.all([
     userClient.from("organizations").select("name,city").eq("id", quote.organization_id).single(),
-    userClient.from("clients").select("display_name,email,phone,address").eq("id", quote.client_id).single(),
+    userClient.from("clients").select("display_name,address").eq("id", quote.client_id).single(),
     userClient.from("quotation_lines").select("position,description,unit,quantity,unit_price,discount_percent,line_total")
       .eq("quotation_id", quote.id).order("position"),
   ]);
@@ -77,7 +77,7 @@ async function createShare(req: Request, body: Record<string, unknown>): Promise
 
   const snapshot = {
     organization: { name: organization.name, city: organization.city },
-    client: { name: client.display_name, email: client.email, phone: client.phone, address: client.address },
+    client: { name: client.display_name, address: client.address },
     quotation: {
       number: quote.number, issue_date: quote.issue_date, valid_until: quote.valid_until,
       currency_code: quote.currency_code, subtotal: quote.subtotal, tax_total: quote.tax_total,
