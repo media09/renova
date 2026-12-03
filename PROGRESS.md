@@ -152,3 +152,6 @@
 
 
 - Une suite `role_read_policies.test.sql` couvre désormais les lectures croisées : ingénieur sans accès aux finances ni au stock, comptable avec accès financier, technicien sans accès aux documents confidentiels, approvisionneur avec accès inventaire.
+
+
+- La conversion devis → facture conserve maintenant le détail des remises (montant brut, remise, taxes, total net) dans la facture et son PDF. Le RPC reste idempotent; un test transactionnel vérifie les montants et la relance sans doublon.
