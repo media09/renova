@@ -377,6 +377,40 @@ class WorkspaceRepository {
     });
   }
 
+
+  Future<void> updateTaskDetails({
+    required String taskId,
+    required String title,
+    String? description,
+    String? startsOn,
+    String? dueOn,
+    required String priority,
+  }) async {
+    final cleanTitle = title.trim();
+    if (cleanTitle.length < 3) {
+      throw ArgumentError.value(title, 'title', 'Intitulé trop court.');
+    }
+    if (!const {'low', 'normal', 'high', 'urgent'}.contains(priority)) {
+      throw ArgumentError.value(priority, 'priority');
+    }
+    final start = startsOn == null ? null : DateTime.tryParse(startsOn);
+    final due = dueOn == null ? null : DateTime.tryParse(dueOn);
+    if ((startsOn != null && start == null) || (dueOn != null && due == null)) {
+      throw const FormatException('Date invalide.');
+    }
+    if (start != null && due != null && start.isAfter(due)) {
+      throw ArgumentError('L’échéance doit être postérieure au début.');
+    }
+    await _client.from('site_tasks').update({
+      'title': cleanTitle,
+      'description': _nullable(description),
+      'starts_on': startsOn,
+      'due_on': dueOn,
+      'priority': priority,
+    }).eq('id', taskId);
+  }
+
+
   Future<void> updateTaskStatus(
     String taskId,
     String status, {
