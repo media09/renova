@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -36,6 +37,7 @@ class PushNotificationService {
   static StreamSubscription<AuthState>? _authSubscription;
   static StreamSubscription<RemoteMessage>? _messageSubscription;
   static bool _initialized = false;
+  static String? _registeredUserId;
 
   static Future<void> initialize(SupabaseClient? client) async {
     if (_initialized || kIsWeb || !Platform.isAndroid) return;
@@ -129,6 +131,7 @@ class PushNotificationService {
       },
       onConflict: 'user_id,token',
     );
+    _registeredUserId = userId;
   }
 
   static Future<void> _removeCurrentDeviceToken() async {
@@ -136,7 +139,7 @@ class PushNotificationService {
     if (client == null) return;
     try {
       final token = await FirebaseMessaging.instance.getToken();
-      final userId = client.auth.currentUser?.id;
+      final userId = _registeredUserId;
       if (token != null && userId != null) {
         await client
             .from('user_push_tokens')
@@ -144,6 +147,7 @@ class PushNotificationService {
             .eq('user_id', userId)
             .eq('token', token);
       }
+      _registeredUserId = null;
     } catch (error) {
       debugPrint('RENOVA could not unregister push token: $error');
     }
