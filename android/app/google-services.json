@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "681384592360",
+    "project_id": "renova-00",
+    "storage_bucket": "renova-00.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:681384592360:android:dfdd8b137ee1867dd95a5d",
+        "android_client_info": {
+          "package_name": "com.renova.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCgISXp9n_orHzIpqaIHMCI8lX28GRfxW4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
