@@ -10,6 +10,7 @@ declare
   v_new uuid := gen_random_uuid();
   v_share uuid := gen_random_uuid();
   v_result jsonb;
+  v_repeat jsonb;
 begin
   select id into v_user from public.profiles order by created_at limit 1;
   if v_user is null then raise exception 'A test profile is required'; end if;
@@ -30,6 +31,10 @@ begin
   v_result := public.create_quotation_revision(v_quote,v_new);
   if v_result->>'number'<>'DEV-REVISION-R2' or v_result->>'revision_number'<>'2' then
     raise exception 'Unexpected revision number';
+  end if;
+  v_repeat := public.create_quotation_revision(v_quote,v_new);
+  if v_repeat->>'already_created'<>'true' or v_repeat->>'quotation_id'<>v_new::text then
+    raise exception 'Repeated revision request should return the original draft';
   end if;
   if (select status from public.quotations where id=v_quote)<>'revised' then
     raise exception 'Original quotation was not superseded';
