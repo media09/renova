@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -16,6 +18,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   late Future<List<SiteAccessSummary>> _sites = _repository.mySiteAccess();
   SiteAccessSummary? _selected;
   Future<List<SiteTaskSummary>>? _tasks;
+  bool _showTimeline = false;
 
   void _select(SiteAccessSummary site) => setState(() {
     _selected = site;
@@ -82,6 +85,22 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
               ],
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Liste'), icon: Icon(Icons.view_list_rounded)),
+                    ButtonSegment(value: true, label: Text('Chronologie'), icon: Icon(Icons.timeline_rounded)),
+                  ],
+                  selected: {_showTimeline},
+                  onSelectionChanged: (value) => setState(() => _showTimeline = value.first),
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: _tasks == null
                 ? const Center(child: CircularProgressIndicator())
@@ -105,6 +124,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                           ),
                         );
                       }
+                      if (_showTimeline) return _TaskTimeline(tasks: tasks);
                       return ListView.builder(
                         padding: const EdgeInsets.all(18),
                         itemCount: tasks.length,
@@ -160,6 +180,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   Future<void> _create(SiteAccessSummary site) async {
     final title = TextEditingController(),
         description = TextEditingController(),
+        start = TextEditingController(),
         due = TextEditingController();
     try {
       final key = GlobalKey<FormState>();
@@ -189,16 +210,30 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                     ),
                   ),
                   TextFormField(
+                    controller: start,
+                    decoration: const InputDecoration(
+                      labelText: 'Date de début (AAAA-MM-JJ, facultative)',
+                    ),
+                    validator: (v) => v != null && v.isNotEmpty && DateTime.tryParse(v) == null
+                        ? 'Utilisez le format AAAA-MM-JJ.'
+                        : null,
+                  ),
+                  TextFormField(
                     controller: due,
                     decoration: const InputDecoration(
                       labelText: 'Échéance (AAAA-MM-JJ, facultative)',
                     ),
-                    validator: (v) =>
-                        v != null &&
-                            v.isNotEmpty &&
-                            DateTime.tryParse(v) == null
-                        ? 'Utilisez le format AAAA-MM-JJ.'
-                        : null,
+                    validator: (v) {
+                      if (v != null && v.isNotEmpty && DateTime.tryParse(v) == null) {
+                        return 'Utilisez le format AAAA-MM-JJ.';
+                      }
+                      final startDate=DateTime.tryParse(start.text);
+                      final dueDate=DateTime.tryParse(v??'');
+                      if(startDate!=null&&dueDate!=null&&startDate.isAfter(dueDate)){
+                        return 'L’échéance doit être après la date de début.';
+                      }
+                      return null;
+                    },
                   ),
                 ],
               ),
@@ -223,6 +258,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
         access: site,
         title: title.text,
         description: description.text,
+        startsOn: start.text.isEmpty ? null : start.text,
         dueOn: due.text.isEmpty ? null : due.text,
       );
       if (!mounted) return;
@@ -244,6 +280,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
     } finally {
       title.dispose();
       description.dispose();
+      start.dispose();
       due.dispose();
     }
   }
@@ -277,6 +314,70 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
       ],
     ),
   );
+}
+
+class _TaskTimeline extends StatelessWidget {
+  const _TaskTimeline({required this.tasks});
+  final List<SiteTaskSummary> tasks;
+
+  @override
+  Widget build(BuildContext context) {
+    final today=DateTime.now();
+    DateTime startFor(SiteTaskSummary task)=>DateTime.tryParse(task.startsOn??task.dueOn??'')??today;
+    DateTime endFor(SiteTaskSummary task)=>DateTime.tryParse(task.dueOn??task.startsOn??'')??startFor(task);
+    final starts=tasks.map(startFor).toList();
+    final ends=tasks.map(endFor).toList();
+    final earliest=starts.reduce((a,b)=>a.isBefore(b)?a:b);
+    final latest=ends.reduce((a,b)=>a.isAfter(b)?a:b);
+    final rangeDays=math.max(1,latest.difference(earliest).inDays+1);
+    final colors=Theme.of(context).colorScheme;
+    final ordered=[...tasks]..sort((a,b)=>startFor(a).compareTo(startFor(b)));
+    return ListView(
+      padding:const EdgeInsets.fromLTRB(18,8,18,24),
+      children:[
+        Padding(
+          padding:const EdgeInsets.symmetric(horizontal:4,vertical:8),
+          child:Row(children:[
+            Text(_date(earliest.toIso8601String()),style:Theme.of(context).textTheme.labelMedium),
+            const Spacer(),
+            Text(_date(latest.toIso8601String()),style:Theme.of(context).textTheme.labelMedium),
+          ]),
+        ),
+        for(final task in ordered)
+          Card(
+            child:Padding(
+              padding:const EdgeInsets.all(14),
+              child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Row(children:[
+                  Expanded(child:Text(task.title,style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800))),
+                  Text(task.status=='done'?'Terminée':task.status=='in_progress'?'En cours':task.status=='blocked'?'Bloquée':'À faire',
+                    style:TextStyle(color:task.status=='blocked'?colors.error:colors.primary,fontWeight:FontWeight.w700)),
+                ]),
+                const SizedBox(height:5),
+                Text('${_date(startFor(task).toIso8601String())} → ${_date(endFor(task).toIso8601String())}',
+                  style:Theme.of(context).textTheme.bodySmall?.copyWith(color:colors.onSurfaceVariant)),
+                const SizedBox(height:10),
+                LayoutBuilder(builder:(context,constraints){
+                  final offset=math.max(0,startFor(task).difference(earliest).inDays)/rangeDays;
+                  final duration=math.max(1,endFor(task).difference(startFor(task)).inDays+1)/rangeDays;
+                  final left=offset*constraints.maxWidth;
+                  final width=math.max(10.0,math.min(constraints.maxWidth-left,duration*constraints.maxWidth));
+                  final color=task.status=='done'?colors.tertiary:task.status=='blocked'?colors.error:task.status=='in_progress'?colors.primary:colors.secondary;
+                  return SizedBox(height:16,child:Stack(children:[
+                    Positioned.fill(child:DecoratedBox(decoration:BoxDecoration(color:colors.surfaceContainerHighest,borderRadius:BorderRadius.circular(20)))),
+                    Positioned(left:left,top:0,bottom:0,width:width,child:DecoratedBox(decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(20)))),
+                  ]));
+                }),
+                if(task.description!=null&&task.description!.isNotEmpty)...[
+                  const SizedBox(height:6),
+                  Text(task.description!,style:Theme.of(context).textTheme.bodySmall),
+                ],
+              ]),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 String _date(String value) {
