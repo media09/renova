@@ -105,3 +105,6 @@
 
 - Ajout d'un workflow GitHub Actions distinct pour compiler Flutter Web en release et iOS en release non signé (sans certificat Apple).
 - Les artefacts Web et iOS seront publiés séparément après compilation. Cette vérification prouve la compatibilité de compilation; la distribution iOS signée nécessitera ensuite les certificats et profils Apple du propriétaire du compte développeur.
+
+
+- Les trois suites SQL transactionnelles `quotation_sharing.test.sql`, `quotation_details.test.sql` et `site_invited_roles.test.sql` ont été exécutées directement sur le projet Supabase; toutes ont terminé sans erreur et ont annulé leurs données de test.
