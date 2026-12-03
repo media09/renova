@@ -146,3 +146,6 @@
 
 
 - Les chefs de chantier, gestionnaires de projet et entrepreneurs invités avec permission de gestion peuvent également inviter d'autres professionnels sur leur chantier, sans obtenir pour autant l'accès à toute l'organisation. Le test vérifie ce scénario après retrait de l'adhésion organisationnelle.
+
+
+- Les invitations site-only sont protégées contre l'auto-invitation et l'élévation de privilèges : un chef de chantier externe peut inviter d'autres professionnels, mais ne peut ni s'accorder les finances, ni modifier son propre rôle via une invitation, ni remplacer les droits d'un membre déjà actif. Tests de non-escalade exécutés avec rollback.
