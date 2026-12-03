@@ -670,7 +670,7 @@ class _SiteFinanceOverview extends StatelessWidget {
         ));
       }
       final colors=Theme.of(context).colorScheme;
-      final ratio=data.budget<=0?0:(data.expenses/data.budget).clamp(0,1).toDouble();
+      final double ratio=data.budget<=0?0.0:(data.expenses/data.budget).clamp(0,1).toDouble();
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(18),
