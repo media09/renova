@@ -149,10 +149,9 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
       ]);
       if (mounted) setState(() {
         _canManageMilestones = results.any((value) => value == true);
-        _canGrantFinances = results.isNotEmpty && results.first == true;
       });
     } catch (_) {
-      if (mounted) setState(() { _canManageMilestones = false; _canGrantFinances = false; });
+      if (mounted) setState(() { _canManageMilestones = false; });
     }
   }
 
