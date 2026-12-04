@@ -8,6 +8,7 @@ import 'core/feedback/renova_feedback.dart';
 import 'core/routing/invitation_link_handler.dart';
 import 'core/theme/renova_theme.dart';
 import 'features/calculators/calculator_toolkit_page.dart';
+import 'features/architect/architect_workspace_page.dart';
 import 'features/authentication/authentication_gate.dart';
 import 'features/authentication/authentication_page.dart';
 import 'features/projects/presentation/projects_page.dart';
@@ -93,6 +94,7 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
         onOpenManagement: () => setState(() => _selectedIndex = 5),
       ),
       1 => CalculatorToolkitPage(onAddToQuotation: _openCalculationQuotation),
+      6 => const ArchitectWorkspacePage(),
       2 => widget.client == null
           ? const Center(child: Text('Connectez votre compte pour consulter vos projets.'))
           : ProjectsPage(client: widget.client!),
