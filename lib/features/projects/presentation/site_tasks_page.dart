@@ -272,11 +272,12 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                                   Padding(
                                     padding: const EdgeInsets.only(left: 14, right: 10, bottom: 8),
                                     child: Row(children: [
-                                      TextButton.icon(
-                                        onPressed: () => _showTaskAssignments(task),
-                                        icon: const Icon(Icons.fact_check_outlined, size: 17),
-                                        label: const Text('Suivi individuel'),
-                                      ),
+                                      if (_canManageTasks || _myAssignedTaskIds.contains(task.id))
+                                        TextButton.icon(
+                                          onPressed: () => _showTaskAssignments(task),
+                                          icon: const Icon(Icons.fact_check_outlined, size: 17),
+                                          label: const Text('Suivi individuel'),
+                                        ),
                                       const Spacer(),
                                       if (_canManageTasks)
                                         TextButton.icon(
