@@ -6,6 +6,7 @@ import '../../../core/feedback/renova_feedback.dart';
 import '../data/workspace_repository.dart';
 import '../../owner_portal/site_reports_page.dart';
 import 'site_invitations_page.dart';
+import 'site_collaboration_page.dart';
 
 class ProjectsPage extends StatefulWidget {
   const ProjectsPage({super.key, required this.client});
@@ -608,6 +609,19 @@ class _ProjectSitesPageState extends State<ProjectSitesPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(_siteStatus(site.status)),
+                      IconButton(
+                        tooltip: 'Gestion du chantier, équipes et discussions',
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => SiteCollaborationPage(
+                              client: Supabase.instance.client,
+                              repository: widget.repository,
+                              site: site,
+                            ),
+                          ),
+                        ),
+                        icon: const Icon(Icons.tune_rounded),
+                      ),
                       if (widget.organization.canManageProjects)
                         IconButton(
                           tooltip: 'Inviter un membre',
