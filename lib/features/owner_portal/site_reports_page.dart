@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -530,151 +531,144 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
     final progress = TextEditingController();
     final formKey = GlobalKey<FormState>();
     String? selectedMilestoneId;
+    List<PlatformFile> selectedPhotos = [];
     try {
       final availableMilestones = await widget.repository.milestones(widget.access.site.id);
       final values = await showDialog<Map<String, String>?>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Publier un rapport de chantier'),
-          content: Form(
-            key: formKey,
-            child: SizedBox(
-              width: 460,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextFormField(
-                      controller: title,
-                      autofocus: true,
-                      validator: (value) =>
-                          value == null || value.trim().length < 3
-                          ? 'Saisissez un titre plus précis.'
-                          : null,
-                      decoration: const InputDecoration(
-                        labelText: 'Titre du rapport',
-                      ),
-                    ),
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (dialogContext, setDialogState) => AlertDialog(
+            title: const Text('Publier un rapport de chantier'),
+            content: Form(
+              key: formKey,
+              child: SizedBox(width: 460, child: SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  TextFormField(controller: title, autofocus: true,
+                    validator: (v) => v == null || v.trim().length < 3 ? 'Saisissez un titre plus précis.' : null,
+                    decoration: const InputDecoration(labelText: 'Titre du rapport')),
+                  const SizedBox(height: 12),
+                  TextFormField(controller: body, minLines: 4, maxLines: 8,
+                    validator: (v) => v == null || v.trim().isEmpty ? 'Décrivez l’avancement du chantier.' : null,
+                    decoration: const InputDecoration(labelText: 'Compte rendu', alignLabelWithHint: true)),
+                  if (availableMilestones.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    TextFormField(
-                      controller: body,
-                      minLines: 4,
-                      maxLines: 8,
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? 'Décrivez l’avancement du chantier.'
-                          : null,
-                      decoration: const InputDecoration(
-                        labelText: 'Compte rendu',
-                        alignLabelWithHint: true,
-                      ),
-                    ),
-                    if (availableMilestones.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String?>(
-                        value: selectedMilestoneId,
-                        decoration: const InputDecoration(labelText: 'Jalon associé (facultatif)'),
-                        items: [
-                          const DropdownMenuItem<String?>(value: null, child: Text('Rapport général du chantier')),
-                          ...availableMilestones.map((m) => DropdownMenuItem<String?>(value: m.id, child: Text(m.title))),
-                        ],
-                        onChanged: (value) => selectedMilestoneId = value,
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: progress,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) return null;
-                        final parsed = double.tryParse(
-                          value.trim().replaceAll(',', '.'),
-                        );
-                        return parsed == null || parsed < 0 || parsed > 100
-                            ? 'Indiquez un pourcentage entre 0 et 100.'
-                            : null;
-                      },
-                      decoration: const InputDecoration(
-                        labelText: 'Avancement global (facultatif)',
-                        suffixText: '%',
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'La publication crée une version officielle horodatée. Elle ne pourra pas être modifiée; un correctif devra être publié comme nouvelle version.',
-                      style: TextStyle(fontSize: 12),
+                    DropdownButtonFormField<String?>(
+                      value: selectedMilestoneId,
+                      decoration: const InputDecoration(labelText: 'Jalon associé (facultatif)'),
+                      items: [
+                        const DropdownMenuItem<String?>(value: null, child: Text('Rapport général du chantier')),
+                        ...availableMilestones.map((m) => DropdownMenuItem<String?>(value: m.id, child: Text(m.title))),
+                      ],
+                      onChanged: (v) => selectedMilestoneId = v,
                     ),
                   ],
-                ),
-              ),
+                  const SizedBox(height: 12),
+                  TextFormField(controller: progress, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) return null;
+                      final parsed = double.tryParse(v.trim().replaceAll(',', '.'));
+                      return parsed == null || parsed < 0 || parsed > 100 ? 'Indiquez un pourcentage entre 0 et 100.' : null;
+                    },
+                    decoration: const InputDecoration(labelText: 'Avancement global (facultatif)', suffixText: '%')),
+                  const SizedBox(height: 14),
+                  Align(alignment: Alignment.centerLeft,
+                    child: Text('Photos du chantier', style: Theme.of(dialogContext).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800))),
+                  const SizedBox(height: 5),
+                  const Text('Ajoutez des photos réelles des travaux. Elles seront visibles par les membres autorisés après publication. Maximum 8 photos, 10 Mo chacune.', style: TextStyle(fontSize: 12)),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final result = await FilePicker.platform.pickFiles(type: FileType.image, allowMultiple: true, withData: true);
+                      if (result == null) return;
+                      final valid = result.files.where((f) => f.bytes != null && f.bytes!.isNotEmpty &&
+                        f.bytes!.length <= 10 * 1024 * 1024 &&
+                        const ['jpg','jpeg','png','webp'].contains(f.extension?.toLowerCase())).take(8).toList();
+                      setDialogState(() => selectedPhotos = valid);
+                      if (valid.length != result.files.length && dialogContext.mounted) {
+                        RenovaFeedback.show(dialogContext, message: 'Seules 8 photos JPG, PNG ou WebP de 10 Mo maximum chacune sont acceptées.', kind: FeedbackKind.warning);
+                      }
+                    },
+                    icon: const Icon(Icons.add_photo_alternate_outlined),
+                    label: Text(selectedPhotos.isEmpty ? 'Ajouter des photos' : 'Choisir d’autres photos')),
+                  if (selectedPhotos.isNotEmpty)
+                    ...selectedPhotos.map((photo) => ListTile(
+                      dense: true, leading: const Icon(Icons.image_outlined),
+                      title: Text(photo.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text('\${(photo.size / 1024 / 1024).toStringAsFixed(1)} Mo'),
+                      trailing: IconButton(tooltip: 'Retirer cette photo', icon: const Icon(Icons.close),
+                        onPressed: () => setDialogState(() => selectedPhotos = selectedPhotos.where((p) => p.name != photo.name).toList())),
+                    )),
+                  const SizedBox(height: 10),
+                  const Text('La publication crée une version officielle horodatée. Elle ne pourra pas être modifiée; un correctif devra être publié comme nouvelle version.', style: TextStyle(fontSize: 12)),
+                ]),
+              )),
             ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+              FilledButton.icon(onPressed: () {
+                if (formKey.currentState!.validate()) Navigator.pop(dialogContext, {
+                  'title': title.text.trim(), 'body': body.text.trim(), 'progress': progress.text.trim(),
+                  'milestoneId': selectedMilestoneId ?? '',
+                });
+              }, icon: const Icon(Icons.publish_outlined), label: const Text('Publier')),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Annuler'),
-            ),
-            FilledButton.icon(
-              onPressed: () {
-                if (formKey.currentState!.validate()) {
-                  Navigator.pop(dialogContext, {
-                    'title': title.text.trim(),
-                    'body': body.text.trim(),
-                    'progress': progress.text.trim(),
-                    'milestoneId': selectedMilestoneId ?? '',
-                  });
-                }
-              },
-              icon: const Icon(Icons.publish_outlined),
-              label: const Text('Publier'),
-            ),
-          ],
         ),
       );
       if (values == null) return;
       final progressText = values['progress']!;
-      final parsedProgress = progressText.isEmpty
-          ? null
-          : double.parse(progressText.replaceAll(',', '.'));
-      final milestoneId = values['milestoneId']!;
-      if (milestoneId.isNotEmpty) {
-        await widget.repository.publishMilestoneReport(
-          milestoneId: milestoneId,
-          title: values['title']!,
-          body: values['body']!,
-          progressPercent: parsedProgress,
-        );
-      } else {
-        await widget.repository.publishReport(
-          siteId: widget.access.site.id,
-          title: values['title']!,
-          body: values['body']!,
-          progressPercent: parsedProgress,
-        );
+      final parsedProgress = progressText.isEmpty ? null : double.parse(progressText.replaceAll(',', '.'));
+      final created = await widget.client.rpc('create_site_report_draft', params: {
+        'p_site_id': widget.access.site.id, 'p_title': values['title'],
+        'p_body': values['body'], 'p_progress_percent': parsedProgress,
+      });
+      final createdRow = (created as List).first as Map;
+      final versionId = createdRow['report_version_id'] as String;
+      final reportId = createdRow['report_id'] as String;
+      final site = await widget.client.from('construction_sites').select('organization_id')
+          .eq('id', widget.access.site.id).single();
+      final orgId = site['organization_id'] as String;
+      final uploadedPaths = <String>[];
+      try {
+        for (var i = 0; i < selectedPhotos.length; i++) {
+          final photo = selectedPhotos[i];
+          final ext = photo.extension!.toLowerCase();
+          final mime = ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
+          final storagePath = '$orgId/\${widget.access.site.id}/\${versionId}_\${DateTime.now().microsecondsSinceEpoch}_$i.$ext';
+          await widget.client.storage.from('construction-site-reports').uploadBinary(
+            storagePath, photo.bytes!, fileOptions: FileOptions(contentType: mime, upsert: false));
+          uploadedPaths.add(storagePath);
+          await widget.client.from('site_report_media').insert({
+            'report_version_id': versionId, 'storage_path': storagePath, 'media_type': 'photo',
+            'caption': photo.name, 'created_by': widget.client.auth.currentUser!.id,
+          });
+        }
+        final milestoneId = values['milestoneId']!;
+        if (milestoneId.isNotEmpty) {
+          await widget.client.from('site_reports').update({'milestone_id': milestoneId}).eq('id', reportId);
+          await widget.client.rpc('update_site_milestone', params: {
+            'p_milestone_id': milestoneId, 'p_status': 'submitted',
+            'p_progress_percent': parsedProgress, 'p_weight_percent': null, 'p_due_on': null,
+          });
+        }
+        await widget.client.rpc('publish_site_report_version', params: {'p_report_version_id': versionId});
+      } catch (_) {
+        for (final storagePath in uploadedPaths) {
+          try { await widget.client.storage.from('construction-site-reports').remove([storagePath]); } catch (_) {}
+        }
+        rethrow;
       }
       if (!mounted) return;
       _reload();
-      RenovaFeedback.show(
-        context,
-        message: 'Le rapport officiel a été publié.',
-        kind: FeedbackKind.success,
-      );
+      RenovaFeedback.show(context, message: selectedPhotos.isEmpty ? 'Le rapport officiel a été publié.' :
+        'Le rapport et \${selectedPhotos.length} photo(s) ont été publiés.', kind: FeedbackKind.success);
     } catch (error) {
-      if (mounted) {
-        RenovaFeedback.show(
-          context,
-          message: _errorText(error),
-          kind: FeedbackKind.error,
-        );
-      }
+      if (mounted) RenovaFeedback.show(context, message: _errorText(error), kind: FeedbackKind.error);
     } finally {
-      title.dispose();
-      body.dispose();
-      progress.dispose();
+      title.dispose(); body.dispose(); progress.dispose();
     }
   }
+
 }
 
 // Site expense entry is scoped to the active site and requires finance.manage.
