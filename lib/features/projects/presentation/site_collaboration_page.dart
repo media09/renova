@@ -7,10 +7,11 @@ import '../../../core/feedback/renova_feedback.dart';
 import '../data/workspace_repository.dart';
 
 class SiteCollaborationPage extends StatefulWidget {
-  const SiteCollaborationPage({super.key,required this.client,required this.repository,required this.site});
+  const SiteCollaborationPage({super.key,required this.client,required this.repository,required this.site,this.initialConversationId});
   final SupabaseClient client;
   final WorkspaceRepository repository;
   final ConstructionSiteSummary site;
+  final String? initialConversationId;
   @override
   State<SiteCollaborationPage> createState()=>_SiteCollaborationPageState();
 }
@@ -36,7 +37,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   @override void initState(){super.initState();_checkPrimary();_loadStatus();_initializeGeneral();}
   @override void dispose(){_tabs.dispose();_message.dispose();super.dispose();}
 
-  Future<void> _initializeGeneral() async { try { final id=await _general; if(mounted){setState((){_conversationId=id;_messages=widget.repository.siteMessages(id);_attachments=widget.repository.siteMessageAttachments(id);});} } catch (_) {} }
+  Future<void> _initializeGeneral() async { try { final id=widget.initialConversationId??await _general; if(mounted){setState((){_conversationId=id;_messages=widget.repository.siteMessages(id);_attachments=widget.repository.siteMessageAttachments(id);});} } catch (_) {} }
   Future<void> _loadStatus() async { try { final row=await widget.client.from('construction_sites').select('status').eq('id',widget.site.id).single(); if(mounted)setState(()=>_currentStatus=row['status'] as String); } catch (_) {} }
   Future<void> _checkPrimary() async {
     try {
