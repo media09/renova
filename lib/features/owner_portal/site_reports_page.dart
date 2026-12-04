@@ -594,7 +594,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                     ...selectedPhotos.map((photo) => ListTile(
                       dense: true, leading: const Icon(Icons.image_outlined),
                       title: Text(photo.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                      subtitle: Text('\${(photo.size / 1024 / 1024).toStringAsFixed(1)} Mo'),
+                      subtitle: Text('${(photo.size / 1024 / 1024).toStringAsFixed(1)} Mo'),
                       trailing: IconButton(tooltip: 'Retirer cette photo', icon: const Icon(Icons.close),
                         onPressed: () => setDialogState(() => selectedPhotos = selectedPhotos.where((p) => p.name != photo.name).toList())),
                     )),
@@ -634,7 +634,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
           final photo = selectedPhotos[i];
           final ext = photo.extension!.toLowerCase();
           final mime = ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
-          final storagePath = '$orgId/\${widget.access.site.id}/\${versionId}_\${DateTime.now().microsecondsSinceEpoch}_$i.$ext';
+          final storagePath = '$orgId/${widget.access.site.id}/${versionId}_${DateTime.now().microsecondsSinceEpoch}_$i.$ext';
           await widget.client.storage.from('construction-site-reports').uploadBinary(
             storagePath, photo.bytes!, fileOptions: FileOptions(contentType: mime, upsert: false));
           uploadedPaths.add(storagePath);
@@ -664,7 +664,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
       if (!mounted) return;
       _reload();
       RenovaFeedback.show(context, message: selectedPhotos.isEmpty ? 'Le rapport officiel a été publié.' :
-        'Le rapport et \${selectedPhotos.length} photo(s) ont été publiés.', kind: FeedbackKind.success);
+        'Le rapport et ${selectedPhotos.length} photo(s) ont été publiés.', kind: FeedbackKind.success);
     } catch (error) {
       if (mounted) RenovaFeedback.show(context, message: _errorText(error), kind: FeedbackKind.error);
     } finally {
