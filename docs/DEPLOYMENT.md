@@ -34,7 +34,7 @@ Le travail Web dédié est volontairement reporté jusqu'à la validation du mob
 
 - Le client Flutter reçoit uniquement l'URL Supabase et la clé publishable.
 - La clé service-role reste exclusivement côté serveur (fonctions Edge).
-- Les migrations `supabase/migrations` de cette branche, versions `202612040002` à `202612040042` pour la collaboration et les notifications, doivent être appliquées avant livraison.
+- Les migrations `supabase/migrations` de cette branche, versions `202612040002` à `202612040043` pour la collaboration et les notifications, doivent être appliquées avant livraison.
 - Les fonctions Edge `quotation-share`, `create-site-invitation`, `preview-site-invitation` et `send-push-notification` doivent être déployées avec leurs paramètres de vérification JWT respectifs.
 - L'acceptation et le refus d'invitation utilisent les RPC sécurisées du projet.
 - Vérifier les règles RLS, les buckets privés et les permissions des rôles avant toute mise en production.
