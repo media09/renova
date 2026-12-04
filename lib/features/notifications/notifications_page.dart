@@ -133,7 +133,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final category = (item['category'] ?? '').toString();
 
     try {
-      if (invitationId != null || category == 'site_invitation') {
+      if (category == 'site_invitation' || category == 'site_invitation_revoked') {
         await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SiteInvitationsPage(client:widget.client)));
         return;
       }
@@ -157,7 +157,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         if (matches.isNotEmpty) {
           if (conversationId != null || category.startsWith('chat_') ||
               category == 'site_completed' || category == 'site_reopened' ||
-              category == 'site_role_changed' || category == 'site_status_changed' || category == 'site_permissions_changed') {
+              category == 'site_role_changed' || category == 'site_status_changed' || category == 'site_permissions_changed' || category == 'site_invitation_declined') {
             await Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => SiteCollaborationPage(
                 client:widget.client,repository:repository,site:matches.first.site,initialConversationId:conversationId,
