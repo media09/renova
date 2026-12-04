@@ -23,7 +23,7 @@ begin
       jsonb_build_object('site_id',p_site_id,'reason',trim(p_reason)));
   update public.site_task_assignments a set response_status='blocked',
     response_note='Accès au chantier révoqué par le responsable.',
-    blocked_at=coalesce(blocked_at,now()),updated_at=now()
+    blocked_at=coalesce(a.blocked_at,now()),updated_at=now()
     where a.site_id=p_site_id and a.user_id=p_user_id and a.response_status in ('pending','acknowledged','in_progress');
   insert into public.site_task_assignment_events(assignment_id,task_id,site_id,user_id,actor_id,event_type,note)
     select a.id,a.task_id,a.site_id,a.user_id,(select auth.uid()),'member_removed','Accès au chantier révoqué.'
@@ -35,24 +35,6 @@ begin
 end;
 $$;
 
-
-create or replace function public.my_site_invitations()
-returns table(invitation_id uuid,site_id uuid,site_name text,site_address text,site_city text,
-  inviter_name text,role_key text,can_view_finances boolean,can_view_documents boolean,
-  can_post_observations boolean,permission_keys text[],expires_at timestamptz)
-language sql security definer set search_path = ''
-as $function$
-  select i.id,s.id,s.name,s.address,s.city,coalesce(p.full_name,'Responsable du chantier'),
-    i.role_key,i.can_view_finances,i.can_view_documents,i.can_post_observations,
-    i.permission_keys,i.expires_at
-  from public.site_invitations i
-  join public.construction_sites s on s.id=i.site_id
-  left join public.profiles p on p.id=i.invited_by
-  where lower(i.invited_email)=(select lower(email) from auth.users where id=(select auth.uid()))
-    and i.accepted_at is null and i.revoked_at is null and i.expires_at>now()
-    and s.status in ('planned','active')
-  order by i.created_at desc
-$function$;
 
 
 create or replace function public.assign_site_task(p_task_id uuid,p_user_ids uuid[] default '{}',p_team_ids uuid[] default '{}')
@@ -104,7 +86,6 @@ begin
   return v_count;
 end;
 $$;
-
 
 
 revoke all on function public.remove_site_member(uuid,uuid,text) from public,anon;
