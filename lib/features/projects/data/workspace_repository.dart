@@ -752,6 +752,10 @@ class WorkspaceRepository {
   }
 
 
+  Future<bool> canManageSiteMembers(String siteId) async {
+    return await _client.rpc('can_manage_site_members',params:{'p_site_id':siteId}) as bool;
+  }
+
   Future<List<String>> siteMemberPermissions(String siteId,String userId) async {
     final rows=await _client.from('site_member_permissions')
       .select('permission_key').eq('site_id',siteId).eq('user_id',userId);
