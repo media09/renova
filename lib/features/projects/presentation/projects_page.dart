@@ -551,6 +551,7 @@ class ProjectSitesPage extends StatefulWidget {
 }
 
 class _ProjectSitesPageState extends State<ProjectSitesPage> {
+  final Map<String,Future<bool>> _invitePermissions = {};
   late Future<List<ConstructionSiteSummary>> _sites = widget.repository.sites(
     widget.project.id,
   );
@@ -611,23 +612,21 @@ class _ProjectSitesPageState extends State<ProjectSitesPage> {
                       Text(_siteStatus(site.status)),
                       IconButton(
                         tooltip: 'Gestion du chantier, équipes et discussions',
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => SiteCollaborationPage(
-                              client: Supabase.instance.client,
-                              repository: widget.repository,
-                              site: site,
-                            ),
-                          ),
-                        ),
+                        onPressed: () => _openCollaboration(site),
                         icon: const Icon(Icons.tune_rounded),
                       ),
-                      if (widget.organization.canManageProjects)
-                        IconButton(
-                          tooltip: 'Inviter un membre',
-                          onPressed: () => _inviteOwner(site),
-                          icon: const Icon(Icons.person_add_alt_1_outlined),
+                      FutureBuilder<bool>(
+                        future: _invitePermissions.putIfAbsent(
+                          site.id, () => widget.repository.canManageSiteMembers(site.id),
                         ),
+                        builder: (context, permission) => permission.data == true
+                          ? IconButton(
+                              tooltip: 'Inviter un membre',
+                              onPressed: () => _inviteOwner(site),
+                              icon: const Icon(Icons.person_add_alt_1_outlined),
+                            )
+                          : const SizedBox.shrink(),
+                      ),
                     ],
                   ),
                   onTap: () => _openSiteReports(site),
@@ -638,6 +637,19 @@ class _ProjectSitesPageState extends State<ProjectSitesPage> {
       },
     ),
   );
+
+  Future<void> _openCollaboration(ConstructionSiteSummary site) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SiteCollaborationPage(
+          client: Supabase.instance.client,
+          repository: widget.repository,
+          site: site,
+        ),
+      ),
+    );
+    if (mounted) _reload();
+  }
 
   Future<void> _createSite() async {
     final name = TextEditingController();
