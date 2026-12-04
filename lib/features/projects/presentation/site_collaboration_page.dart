@@ -18,6 +18,8 @@ class SiteCollaborationPage extends StatefulWidget {
 class _SiteCollaborationPageState extends State<SiteCollaborationPage> with SingleTickerProviderStateMixin {
   late final TabController _tabs=TabController(length:4,vsync:this);
   bool _isPrimary=false;
+  bool _canManageMembers=false;
+  bool _canManageTeams=false;
   bool _loading=false;
   String? _currentStatus;
   late Future<List<Map<String,dynamic>>> _teams=widget.repository.siteTeams(widget.site.id);
@@ -37,7 +39,14 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   Future<void> _initializeGeneral() async { try { final id=await _general; if(mounted){setState((){_conversationId=id;_messages=widget.repository.siteMessages(id);_attachments=widget.repository.siteMessageAttachments(id);});} } catch (_) {} }
   Future<void> _loadStatus() async { try { final row=await widget.client.from('construction_sites').select('status').eq('id',widget.site.id).single(); if(mounted)setState(()=>_currentStatus=row['status'] as String); } catch (_) {} }
   Future<void> _checkPrimary() async {
-    try { final v=await widget.client.rpc('is_site_primary_admin',params:{'p_site_id':widget.site.id}); if(mounted)setState(()=>_isPrimary=v==true); } catch (_) {}
+    try {
+      final values=await Future.wait<dynamic>([
+        widget.client.rpc('is_site_primary_admin',params:{'p_site_id':widget.site.id}),
+        widget.client.rpc('can_manage_site_members',params:{'p_site_id':widget.site.id}),
+        widget.client.rpc('has_site_permission',params:{'p_site_id':widget.site.id,'p_permission':'teams.manage'}),
+      ]);
+      if(mounted)setState((){_isPrimary=values[0]==true;_canManageMembers=values[1]==true;_canManageTeams=values[2]==true||values[0]==true;});
+    } catch (_) {}
   }
   Future<List<Map<String,dynamic>>> _loadMembers() => widget.repository.siteMemberDirectory(widget.site.id);
   void _reloadTeams()=>setState(()=>_teams=widget.repository.siteTeams(widget.site.id));
@@ -70,7 +79,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Annuler')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Créer'))],
     ));
     if(ok!=true)return;
-    try{await widget.repository.createSiteTeam(siteId:widget.site.id,name:name.text,description:description.text);_reloadTeams();if(mounted)RenovaFeedback.show(context,message:'Équipe créée. Son canal de discussion est prêt.',kind:FeedbackKind.success);}
+    try{await widget.repository.createSiteTeam(siteId:widget.site.id,name:name.text,description:description.text);_reloadTeams();if(mounted)setState(()=>_conversations=widget.repository.siteConversations(widget.site.id));if(mounted)RenovaFeedback.show(context,message:'Équipe créée. Son canal de discussion est prêt.',kind:FeedbackKind.success);}
     catch(e){if(mounted)RenovaFeedback.show(context,message:_error(e),kind:FeedbackKind.error);}
     finally{name.dispose();description.dispose();}
   }
