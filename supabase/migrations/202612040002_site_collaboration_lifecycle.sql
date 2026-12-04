@@ -12,7 +12,7 @@ alter table public.construction_sites
 
 create or replace function public.validate_site_membership()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $function$
 begin
   if not exists(select 1 from public.construction_sites s where s.id=new.site_id and s.organization_id=new.organization_id) then
     raise exception 'Le membre doit être associé au chantier de la même organisation.' using errcode='23503';
@@ -23,7 +23,7 @@ begin
   end if;
   return new;
 end;
-$;
+$function$;
 revoke all on function public.validate_site_membership() from public,anon,authenticated;
 
 create table if not exists public.site_member_permissions (
@@ -389,7 +389,7 @@ $$;
 create or replace function public.accept_site_invitation_by_id(p_invitation_id uuid)
 returns table(site_id uuid,role_key text)
 language plpgsql security definer set search_path = ''
-as $
+as $function$
 declare v_inv public.site_invitations%rowtype; v_site public.construction_sites%rowtype; v_email text;
   v_existing public.site_members%rowtype; v_permission text;
 begin
@@ -423,7 +423,7 @@ begin
       jsonb_build_object('site_id',v_site.id,'role_key',v_inv.role_key));
   return query select v_site.id,v_inv.role_key;
 end;
-$;
+$function$;
 
 create or replace function public.set_site_member_permission(
   p_site_id uuid,p_user_id uuid,p_permission_key text,p_granted boolean
@@ -487,7 +487,7 @@ returns table(invitation_id uuid,site_id uuid,site_name text,site_address text,s
   inviter_name text,role_key text,can_view_finances boolean,can_view_documents boolean,
   can_post_observations boolean,permission_keys text[],expires_at timestamptz)
 language sql security definer set search_path = ''
-as $
+as $function$
   select i.id,s.id,s.name,s.address,s.city,coalesce(p.full_name,'Responsable du chantier'),
     i.role_key,i.can_view_finances,i.can_view_documents,i.can_post_observations,
     i.permission_keys,i.expires_at
@@ -498,7 +498,7 @@ as $
     and i.accepted_at is null and i.revoked_at is null and i.expires_at>now()
     and s.status in ('planned','active')
   order by i.created_at desc
-$;
+$function$;
 
 -- Teams and individual assignment records.
 create table if not exists public.site_teams (
