@@ -629,6 +629,8 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
       final users = memberRows;
       final selectedUsers = <String>{};
       final selectedTeams = <String>{};
+      final selectedRoles = <String>{};
+      const roleLabels = <String,String>{'engineer':'Ingénieurs','architect':'Architectes','project_manager':'Chefs de projet','site_supervisor':'Chefs de chantier','mason':'Maçons','artisan':'Artisans','technician':'Techniciens','contractor':'Entrepreneurs','supplier':'Fournisseurs','laborer':'Manœuvres','member':'Membres','owner':'Propriétaires / clients','client':'Clients'};
       final result = await showDialog<bool>(context:context,builder:(dialogContext)=>StatefulBuilder(
         builder:(context,refresh)=>AlertDialog(
           title:Text('Affecter · ${task.title}'),
@@ -644,6 +646,15 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                   subtitle:Text(member['role_key']?.toString()??'Membre'),
                 ),
               const Divider(),
+              const Text('Par rôle sur le chantier'),
+              for(final entry in roleLabels.entries)
+                CheckboxListTile(
+                  dense:true,contentPadding:EdgeInsets.zero,
+                  value:selectedRoles.contains(entry.key),
+                  onChanged:(v)=>refresh(()=>v==true?selectedRoles.add(entry.key):selectedRoles.remove(entry.key)),
+                  title:Text(entry.value),
+                ),
+              const Divider(),
               const Text('Équipes'),
               for(final team in teams)
                 CheckboxListTile(
@@ -656,12 +667,12 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
           ))),
           actions:[
             TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Annuler')),
-            FilledButton(onPressed:selectedUsers.isEmpty&&selectedTeams.isEmpty?null:()=>Navigator.pop(dialogContext,true),child:const Text('Affecter')),
+            FilledButton(onPressed:selectedUsers.isEmpty&&selectedTeams.isEmpty&&selectedRoles.isEmpty?null:()=>Navigator.pop(dialogContext,true),child:const Text('Affecter')),
           ],
         ),
       ));
       if(result!=true)return;
-      final count=await _repository.assignSiteTask(taskId:task.id,userIds:selectedUsers.toList(),teamIds:selectedTeams.toList());
+      final count=await _repository.assignSiteTask(taskId:task.id,userIds:selectedUsers.toList(),teamIds:selectedTeams.toList(),roleKeys:selectedRoles.toList());
       if(mounted)RenovaFeedback.show(context,message:'Affectation enregistrée pour $count personne(s).',kind:FeedbackKind.success);
       if(mounted)_showTaskAssignments(task);
     }catch(error){
