@@ -30,6 +30,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   bool _showTimeline = false;
   String _taskFilter = 'all';
   bool _canManageTasks = false;
+  final Map<String,String> _siteMemberNames = {};
   bool get _canSelfAssign => _selected != null && const {
     'engineer', 'architect', 'project_manager', 'site_supervisor',
     'mason', 'artisan', 'technician', 'contractor',
@@ -622,12 +623,10 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   Future<void> _manageTaskAssignments(SiteTaskSummary task) async {
     if (_selected == null) return;
     try {
-      final memberRows = await widget.client.from('site_members')
-          .select('user_id,role_key')
-          .eq('site_id', _selected!.site.id).eq('status','active');
+      final memberRows = await _repository.siteMemberDirectory(_selected!.site.id);
       final teams = await _repository.siteTeams(_selected!.site.id);
       if (!mounted) return;
-      final users = memberRows.map((row)=>Map<String,dynamic>.from(row)).toList();
+      final users = memberRows;
       final selectedUsers = <String>{};
       final selectedTeams = <String>{};
       final result = await showDialog<bool>(context:context,builder:(dialogContext)=>StatefulBuilder(
@@ -671,6 +670,14 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   }
 
   Future<void> _showTaskAssignments(SiteTaskSummary task) async {
+    if(_selected!=null){
+      try{
+        final directory=await _repository.siteMemberDirectory(_selected!.site.id);
+        _siteMemberNames
+          ..clear()
+          ..addEntries(directory.map((m)=>MapEntry(m['user_id'] as String,m['full_name']?.toString()??'Membre')));
+      }catch(_){}
+    }
     Future<List<Map<String,dynamic>>> load()=>_repository.taskAssignments(task.id);
     var future=load();
     await showDialog<void>(context:context,builder:(dialogContext)=>StatefulBuilder(builder:(context,refresh)=>AlertDialog(
@@ -808,10 +815,8 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   }
 
   String _assignmentMemberName(Map<String,dynamic> row) {
-    final profile=row['profiles'];
-    if(profile is Map&&(profile['full_name'] as String?)?.isNotEmpty==true)return profile['full_name'] as String;
     final id=row['user_id']?.toString()??'';
-    return id.length>8?'Membre ${id.substring(0,8)}':'Membre';
+    return row['full_name']?.toString()??_siteMemberNames[id]??(id.length>8?'Membre ${id.substring(0,8)}':'Membre');
   }
 
   String _assignmentStatus(String value)=>switch(value){
