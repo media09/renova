@@ -91,29 +91,52 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     final existing=(team['site_team_members'] as List? ?? const [])
       .map((m)=>(m as Map)['user_id'] as String).toSet();
     final selected=<String>{...existing};
-    final result=await showDialog<List<String>?>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
+    var leaderId=team['leader_user_id']?.toString();
+    if(leaderId!=null&&!selected.contains(leaderId))leaderId=null;
+    final result=await showDialog<Map<String,Object?>?>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
       title:Text('Membres · ${team['name']}'),
       content:SizedBox(width:420,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         for(final member in members)
           CheckboxListTile(
             value:selected.contains(member['user_id']),
-            onChanged:(v)=>setDialog(()=>v==true?selected.add(member['user_id'] as String):selected.remove(member['user_id'] as String)),
+            onChanged:(v)=>setDialog((){
+              if(v==true)selected.add(member['user_id'] as String);
+              else {selected.remove(member['user_id']);if(leaderId==member['user_id'])leaderId=null;}
+            }),
             title:Text(_memberName(member)),
             subtitle:Text(_role(member['role_key']?.toString()??'')),
           ),
+        const Divider(),
+        DropdownButtonFormField<String?>(
+          initialValue:leaderId,
+          decoration:const InputDecoration(labelText:'Chef d’équipe (facultatif)'),
+          items:[
+            const DropdownMenuItem<String?>(value:null,child:Text('Aucun chef désigné')),
+            for(final member in members.where((m)=>selected.contains(m['user_id'])))
+              DropdownMenuItem<String?>(value:member['user_id'] as String,child:Text(_memberName(member))),
+          ],
+          onChanged:(value)=>setDialog(()=>leaderId=value),
+        ),
       ]))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Annuler')),FilledButton(onPressed:()=>Navigator.pop(ctx,selected.toList()),child:const Text('Enregistrer'))],
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Annuler')),FilledButton(onPressed:()=>Navigator.pop(ctx,{'members':selected.toList(),'leader':leaderId}),child:const Text('Enregistrer'))],
     )));
     if(result==null)return;
     try{
-      final next=result.toSet();
+      final next=(result['members'] as List).cast<String>().toSet();
       for(final userId in existing.difference(next)){
         await widget.repository.setSiteTeamMember(teamId:team['id'] as String,userId:userId,added:false);
       }
       for(final userId in next.difference(existing)){
         await widget.repository.setSiteTeamMember(teamId:team['id'] as String,userId:userId,added:true);
       }
-      _reloadTeams();if(mounted)RenovaFeedback.show(context,message:'Composition de l’équipe mise à jour.',kind:FeedbackKind.success);
+      final previousLeader=team['leader_user_id']?.toString();
+      final nextLeader=result['leader'] as String?;
+      if(nextLeader!=null){
+        await widget.repository.setSiteTeamMember(teamId:team['id'] as String,userId:nextLeader,added:true,role:'leader');
+      }else if(previousLeader!=null&&next.contains(previousLeader)){
+        await widget.repository.setSiteTeamMember(teamId:team['id'] as String,userId:previousLeader,added:true,role:'member');
+      }
+      _reloadTeams();if(mounted)RenovaFeedback.show(context,message:'Composition et responsable de l’équipe mis à jour.',kind:FeedbackKind.success);
     }catch(e){if(mounted)RenovaFeedback.show(context,message:_error(e),kind:FeedbackKind.error);}
   }
 
