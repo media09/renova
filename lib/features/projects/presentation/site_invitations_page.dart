@@ -54,7 +54,7 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
   Future<String?> _showInvitation(Map<String, dynamic> item) => showDialog<String>(
     context: context,
     builder: (dialogContext) {
-      final permissions = (item['permissions'] as List? ?? const []).cast<String>();
+      final permissions = _effectivePermissions(item);
       return AlertDialog(
         title: const Text('Vérifier l’invitation'),
         content: SingleChildScrollView(
@@ -73,7 +73,7 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
             Text('Observations : ${item['canPostObservations'] == true ? 'Publication autorisée' : 'Non autorisé'}'),
             if (permissions.isNotEmpty) ...[
               const SizedBox(height: 10),
-              const Text('Permissions supplémentaires', style: TextStyle(fontWeight: FontWeight.w700)),
+              const Text('Accès prévus sur ce chantier', style: TextStyle(fontWeight: FontWeight.w700)),
               for (final permission in permissions) Text('• ${_permission(permission)}'),
             ],
             const SizedBox(height: 12),
@@ -204,7 +204,37 @@ String _role(String role) => switch(role) {
   'contractor'=>'Entrepreneur','technician'=>'Technicien','supplier'=>'Fournisseur',
   'owner'=>'Propriétaire','client'=>'Client','laborer'=>'Manœuvre',_=>'Membre',
 };
-String _permission(String value) => value.replaceAll('.', ' · ').replaceAll('_',' ');
+List<String> _effectivePermissions(Map<String,dynamic> item) {
+  final permissions=(item['permissions'] as List? ?? const []).whereType<String>().toSet();
+  final role=(item['role']??item['role_key']??'member').toString();
+  permissions.addAll(['chat.read','chat.post']);
+  if(item['canViewFinances']==true)permissions.add('finance.read');
+  if(item['canViewDocuments']==true)permissions.add('documents.read');
+  if(item['canPostObservations']==true)permissions.add('observations.create');
+  const taskRoles={'engineer','architect','project_manager','site_supervisor','contractor'};
+  if(taskRoles.contains(role))permissions.add('tasks.manage');
+  if(item['canPostObservations']==true&&taskRoles.contains(role))permissions.add('reports.publish');
+  if(item['canPostObservations']==true&&{'project_manager','site_supervisor','contractor'}.contains(role))permissions.add('sites.manage');
+  return permissions.toList()..sort();
+}
+
+String _permission(String value) => const {
+  'chat.read':'Lire les discussions',
+  'chat.post':'Écrire dans les discussions',
+  'tasks.manage':'Créer et gérer les tâches',
+  'teams.manage':'Gérer les équipes',
+  'members.manage':'Administrer les membres',
+  'members.read':'Consulter les membres',
+  'sites.manage':'Gérer le chantier',
+  'reports.publish':'Publier des rapports',
+  'observations.create':'Publier des observations',
+  'documents.read':'Consulter les documents',
+  'documents.manage':'Gérer les documents',
+  'finance.read':'Consulter les finances',
+  'finance.create':'Créer des dépenses',
+  'finance.update':'Modifier les dépenses',
+  'finance.approve':'Approuver les dépenses',
+}[value] ?? value.replaceAll('.', ' · ').replaceAll('_',' ');
 String _date(String? value) {
   final date=DateTime.tryParse(value ?? '');
   if(date==null)return 'Non précisée';
