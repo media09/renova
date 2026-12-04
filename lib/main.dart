@@ -91,6 +91,12 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
     PushNotificationService.setNotificationOpenHandler(_handlePushOpened);
   }
 
+  @override
+  void dispose() {
+    PushNotificationService.clearNotificationOpenHandler();
+    super.dispose();
+  }
+
   Future<void> _handlePushOpened(Map<String,dynamic> data) async {
     final client=widget.client;
     if(client==null||!mounted)return;
