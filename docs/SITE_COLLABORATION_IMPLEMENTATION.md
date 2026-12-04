@@ -18,7 +18,7 @@ This document records the implementation contract for the chantier collaboration
 - New accounts receive a one-time, 256-bit code through the inviter. The code is stored only as a SHA-256 hash.
 - The code is bound to the invited email, site, role and permission set.
 - The app's central **Rejoindre un chantier** screen previews site name/location, inviter, role, permissions, site status and expiry before acceptance.
-- Codes expire after seven days, are revocable and can be accepted only once.
+- Codes expire after seven days, are revocable and can be accepted only once. Invitations created before account registration are marked `requires_code`; inbox acceptance by invitation ID is rejected for these rows, and the Edge Function accepts them only after hashing the submitted code. Invitation token hashes are not exposed through direct table reads.
 - The site status is rechecked at preview and acceptance.
 - Pending invitations for a site that closes are shown as closed in invitation history.
 - Delegated site administrators can invite only basic members, clients or laborers. Elevated roles and additional permissions require the primary site administrator.
