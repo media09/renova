@@ -9,7 +9,7 @@ Le développement mobile reste actif. Les nouvelles fonctionnalités de collabor
 ## État Supabase live vérifié
 
 - 64 tables publiques; RLS activé sur les 64.
-- 121 migrations enregistrées dans le projet.
+- 123 migrations enregistrées dans le projet.
 - 7 buckets Storage privés.
 - 5 Edge Functions actives : `quotation-share`, `create-site-invitation`, `preview-site-invitation`, `accept-site-invitation`, `send-push-notification`.
 - Trigger `dispatch_renova_push_notification` installé sur `public.user_notifications`.
