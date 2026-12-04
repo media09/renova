@@ -14,7 +14,7 @@ class SiteCollaborationPage extends StatefulWidget {
 }
 
 class _SiteCollaborationPageState extends State<SiteCollaborationPage> with SingleTickerProviderStateMixin {
-  late final TabController _tabs=TabController(length:3,vsync:this);
+  late final TabController _tabs=TabController(length:4,vsync:this);
   bool _isPrimary=false;
   bool _loading=false;
   String? _currentStatus;
@@ -128,10 +128,11 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:Text(widget.site.name),bottom:TabBar(controller:_tabs,tabs:const[
       Tab(icon:Icon(Icons.flag_outlined),text:'Statut'),
+      Tab(icon:Icon(Icons.people_alt_outlined),text:'Membres'),
       Tab(icon:Icon(Icons.groups_outlined),text:'Équipes'),
       Tab(icon:Icon(Icons.forum_outlined),text:'Discussions'),
     ])),
-    body:TabBarView(controller:_tabs,children:[_lifecycleTab(),_teamsTab(),_chatTab()]),
+    body:TabBarView(controller:_tabs,children:[_lifecycleTab(),_membersTab(),_teamsTab(),_chatTab()]),
   );
 
   Widget _lifecycleTab()=>ListView(padding:const EdgeInsets.all(20),children:[
@@ -158,6 +159,132 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
       ]else const Padding(padding:EdgeInsets.only(top:12),child:Text('Les commandes de clôture et de réouverture sont réservées au responsable principal.')),
     ]))),
   ]);
+
+
+  Widget _membersTab()=>ListView(padding:const EdgeInsets.all(16),children:[
+    Row(children:[
+      Expanded(child:Text('Membres du chantier',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800))),
+      IconButton(onPressed:_reloadMembers,icon:const Icon(Icons.refresh)),
+    ]),
+    const SizedBox(height:8),
+    if(_isPrimary)const Text('Vous pouvez modifier les rôles, accorder des permissions ciblées et désigner des administrateurs secondaires.'),
+    FutureBuilder<List<Map<String,dynamic>>>(future:_members,builder:(context,snapshot){
+      if(snapshot.hasError)return const Text('Impossible de charger les membres.');
+      if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
+      final rows=snapshot.data!;
+      if(rows.isEmpty)return const Text('Aucun membre actif.');
+      return Column(children:[
+        for(final member in rows)
+          Card(child:ListTile(
+            leading:const CircleAvatar(child:Icon(Icons.person_outline)),
+            title:Text(_memberName(member)),
+            subtitle:Text(_role(member['role_key']?.toString()??'')),
+            trailing:PopupMenuButton<String>(
+              enabled:_isPrimary||widget.client.auth.currentUser?.id==member['user_id'],
+              onSelected:(action){
+                if(action=='permissions')_editMember(member);
+                if(action=='remove')_removeMember(member);
+              },
+              itemBuilder:(context)=>[
+                if(_isPrimary)const PopupMenuItem(value:'permissions',child:Text('Rôle et permissions')),
+                if(_isPrimary&&member['user_id']!=widget.client.auth.currentUser?.id)
+                  const PopupMenuItem(value:'remove',child:Text('Retirer du chantier')),
+              ],
+            ),
+          )),
+      ]);
+    }),
+  ]);
+
+  Future<void> _editMember(Map<String,dynamic> member) async {
+    final userId=member['user_id'] as String;
+    final current=await widget.repository.siteMemberPermissions(widget.site.id,userId);
+    if(!mounted)return;
+    final selected=<String>{...current};
+    var role=member['role_key']?.toString()??'member';
+    const permissionLabels=<String,String>{
+      'members.manage':'Administrer les membres (administrateur secondaire)',
+      'members.read':'Consulter les membres',
+      'sites.manage':'Gérer le chantier',
+      'tasks.manage':'Créer et gérer les tâches',
+      'teams.manage':'Gérer les équipes',
+      'reports.publish':'Publier les rapports',
+      'observations.create':'Publier des observations',
+      'documents.read':'Consulter les documents',
+      'documents.manage':'Gérer les documents',
+      'finance.read':'Consulter les finances',
+      'finance.create':'Créer des opérations financières',
+      'finance.update':'Modifier des opérations financières',
+      'finance.approve':'Approuver des opérations financières',
+      'chat.read':'Consulter les discussions',
+      'chat.post':'Écrire dans les discussions',
+    };
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
+      title:Text('Droits de ${_memberName(member)}'),
+      content:SizedBox(width:460,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        DropdownButtonFormField<String>(
+          initialValue:role,
+          decoration:const InputDecoration(labelText:'Rôle sur ce chantier'),
+          items:const [
+            DropdownMenuItem(value:'engineer',child:Text('Ingénieur')),
+            DropdownMenuItem(value:'architect',child:Text('Architecte')),
+            DropdownMenuItem(value:'project_manager',child:Text('Chef de projet')),
+            DropdownMenuItem(value:'site_supervisor',child:Text('Chef de chantier')),
+            DropdownMenuItem(value:'mason',child:Text('Maçon')),
+            DropdownMenuItem(value:'artisan',child:Text('Artisan')),
+            DropdownMenuItem(value:'technician',child:Text('Technicien')),
+            DropdownMenuItem(value:'contractor',child:Text('Entrepreneur')),
+            DropdownMenuItem(value:'supplier',child:Text('Fournisseur')),
+            DropdownMenuItem(value:'owner',child:Text('Propriétaire')),
+            DropdownMenuItem(value:'client',child:Text('Client')),
+            DropdownMenuItem(value:'laborer',child:Text('Manœuvre')),
+            DropdownMenuItem(value:'member',child:Text('Membre')),
+          ],
+          onChanged:(v)=>refresh(()=>role=v??'member'),
+        ),
+        const Divider(height:24),
+        for(final entry in permissionLabels.entries)
+          CheckboxListTile(
+            dense:true,contentPadding:EdgeInsets.zero,
+            value:selected.contains(entry.key),
+            onChanged:(v)=>refresh(()=>v==true?selected.add(entry.key):selected.remove(entry.key)),
+            title:Text(entry.value),
+            controlAffinity:ListTileControlAffinity.leading,
+          ),
+      ]))),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Annuler')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Enregistrer'))],
+    )));
+    if(ok!=true)return;
+    try{
+      if(role!=member['role_key'])await widget.repository.setSiteMemberRole(siteId:widget.site.id,userId:userId,role:role);
+      for(final permission in permissionLabels.keys){
+        final was=current.contains(permission),now=selected.contains(permission);
+        if(was!=now)await widget.repository.setSiteMemberPermission(siteId:widget.site.id,userId:userId,permission:permission,granted:now);
+      }
+      _reloadMembers();
+      if(mounted)RenovaFeedback.show(context,message:'Rôle et permissions mis à jour.',kind:FeedbackKind.success);
+    }catch(error){if(mounted)RenovaFeedback.show(context,message:_error(error),kind:FeedbackKind.error);}
+  }
+
+  Future<void> _removeMember(Map<String,dynamic> member) async {
+    final reason=TextEditingController();
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Retirer ce membre'),
+      content:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text('L’accès de ${_memberName(member)} sera retiré uniquement de ce chantier. Son compte RENOVA et ses autres chantiers ne seront pas supprimés.'),
+        const SizedBox(height:12),
+        TextField(controller:reason,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Motif du retrait')),
+      ]),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Annuler')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Retirer'))],
+    ));
+    if(ok!=true){reason.dispose();return;}
+    try{
+      await widget.repository.removeSiteMember(siteId:widget.site.id,userId:member['user_id'] as String,reason:reason.text);
+      _reloadMembers();
+      if(mounted)RenovaFeedback.show(context,message:'Accès retiré de ce chantier. Le compte RENOVA est conservé.',kind:FeedbackKind.success);
+    }catch(error){if(mounted)RenovaFeedback.show(context,message:_error(error),kind:FeedbackKind.error);}
+    finally{reason.dispose();}
+  }
 
   Widget _teamsTab()=>ListView(padding:const EdgeInsets.all(16),children:[
     Row(children:[Expanded(child:Text('Équipes du chantier',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800))),IconButton(onPressed:_reloadTeams,icon:const Icon(Icons.refresh)),FilledButton.icon(onPressed:_createTeam,icon:const Icon(Icons.add),label:const Text('Créer'))]),
