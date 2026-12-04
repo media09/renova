@@ -673,7 +673,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
       ));
       if(result!=true)return;
       final count=await _repository.assignSiteTask(taskId:task.id,userIds:selectedUsers.toList(),teamIds:selectedTeams.toList(),roleKeys:selectedRoles.toList());
-      if(mounted)RenovaFeedback.show(context,message:'Affectation enregistrée pour $count personne(s).',kind:FeedbackKind.success);
+      if(mounted)RenovaFeedback.show(context,message:count==0?'Aucune nouvelle affectation : vérifiez les membres des équipes et les rôles sélectionnés.':'Affectation enregistrée pour $count personne(s).',kind:count==0?FeedbackKind.warning:FeedbackKind.success);
       if(mounted)_showTaskAssignments(task);
     }catch(error){
       if(mounted)RenovaFeedback.show(context,message:error is PostgrestException?error.message:'Les affectations n’ont pas pu être enregistrées.',kind:FeedbackKind.error);
