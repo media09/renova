@@ -240,31 +240,39 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
         },
       );
       final data = response.data;
-      if (data is! Map || data['invitationUrl'] is! String) throw const FormatException('Lien d’invitation manquant.');
-      final link = data['invitationUrl'] as String;
+      if (data is! Map || data['invitationId'] is! String) {
+        throw const FormatException('Le serveur n’a pas confirmé l’invitation.');
+      }
+      final existingAccount = data['existingAccount'] == true;
+      final invitationCode = data['invitationCode'] as String?;
       if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: const Text('Invitation prête'),
+          title: Text(existingAccount ? 'Invitation envoyée' : 'Code d’invitation créé'),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Invitation créée pour ' + (values['email'] ?? '') + ' — rôle : ' + (roles[values['role']] ?? 'Membre') + '. Elle expire après 7 jours.'),
             const SizedBox(height: 12),
-            SelectableText(link, style: const TextStyle(fontSize: 12)),
-            const SizedBox(height: 8),
-            const Text('Le destinataire doit se connecter ou créer son compte avec cette adresse e-mail avant d’ouvrir le lien.'),
+            if (existingAccount)
+              const Text('Cette adresse possède déjà un compte RENOVA. La personne recevra l’invitation dans son compte et pourra l’accepter depuis « Rejoindre un chantier ».')
+            else ...[
+              SelectableText(invitationCode ?? ''),
+              const SizedBox(height: 8),
+              const Text('Transmettez ce code à la personne invitée. Elle devra créer son compte avec exactement cette adresse e-mail, puis ouvrir « Rejoindre un chantier » dans RENOVA.'),
+            ],
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fermer')),
-            FilledButton.icon(
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: link));
-                Navigator.pop(dialogContext);
-                if (mounted) RenovaFeedback.show(context, message: 'Lien copié. Envoyez-le par WhatsApp ou e-mail.', kind: FeedbackKind.success);
-              },
-              icon: const Icon(Icons.copy_rounded),
-              label: const Text('Copier le lien'),
-            ),
+            if (invitationCode != null)
+              FilledButton.icon(
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: invitationCode));
+                  Navigator.pop(dialogContext);
+                  if (mounted) RenovaFeedback.show(context, message: 'Code copié. Transmettez-le à la personne invitée.', kind: FeedbackKind.success);
+                },
+                icon: const Icon(Icons.copy_rounded),
+                label: const Text('Copier le code'),
+              ),
           ],
         ),
       );
