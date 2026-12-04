@@ -17,21 +17,23 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   late final TabController _tabs=TabController(length:3,vsync:this);
   bool _isPrimary=false;
   bool _loading=false;
+  String? _currentStatus;
   late Future<List<Map<String,dynamic>>> _teams=widget.repository.siteTeams(widget.site.id);
   late Future<List<Map<String,dynamic>>> _members=_loadMembers();
   late Future<String> _general=widget.repository.generalConversation(widget.site.id);
   String? _conversationId;
   late Future<List<Map<String,dynamic>>>? _messages;
   final _message=TextEditingController();
-  @override void initState(){super.initState();_checkPrimary();}
+  @override void initState(){super.initState();_checkPrimary();_loadStatus();}
   @override void dispose(){_tabs.dispose();_message.dispose();super.dispose();}
 
+  Future<void> _loadStatus() async { try { final row=await widget.client.from('construction_sites').select('status').eq('id',widget.site.id).single(); if(mounted)setState(()=>_currentStatus=row['status'] as String); } catch (_) {} }
   Future<void> _checkPrimary() async {
     try { final v=await widget.client.rpc('is_site_primary_admin',params:{'p_site_id':widget.site.id}); if(mounted)setState(()=>_isPrimary=v==true); } catch (_) {}
   }
   Future<List<Map<String,dynamic>>> _loadMembers() async {
     final rows=await widget.client.from('site_members')
-      .select('user_id,role_key,profiles(full_name)')
+      .select('user_id,role_key,')
       .eq('site_id',widget.site.id).eq('status','active').order('joined_at');
     return rows.map((r)=>Map<String,dynamic>.from(r)).toList();
   }
@@ -50,7 +52,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     try{
       await widget.repository.setSiteLifecycle(siteId:widget.site.id,status:status,reason:result);
       if(mounted)RenovaFeedback.show(context,message:'Le statut du chantier a été mis à jour.',kind:FeedbackKind.success);
-      if(mounted)setState((){});
+      await _loadStatus();
     }catch(error){if(mounted)RenovaFeedback.show(context,message:_error(error),kind:FeedbackKind.error);}
   }
 
@@ -136,7 +138,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Text('État actuel',style:Theme.of(context).textTheme.labelLarge),
       const SizedBox(height:8),
-      Text(_status(widget.site.status),style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w800)),
+      Text(_status((_currentStatus??widget.site.status)),style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w800)),
       const SizedBox(height:8),
       const Text('La clôture conserve les rapports, photos, tâches, documents et historiques. Seul le responsable principal peut modifier le cycle de vie.'),
       if(_isPrimary)...[
