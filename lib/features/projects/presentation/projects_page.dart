@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/feedback/renova_feedback.dart';
 import '../data/workspace_repository.dart';
 import '../../owner_portal/site_reports_page.dart';
+import 'site_invitations_page.dart';
 
 class ProjectsPage extends StatefulWidget {
   const ProjectsPage({super.key, required this.client});
@@ -81,7 +82,20 @@ class _ProjectsPageState extends State<ProjectsPage> {
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SiteInvitationsPage(client: widget.client),
+                      ),
+                    ),
+                    icon: const Icon(Icons.group_add_outlined),
+                    label: const Text('Rejoindre un chantier / Mes invitations'),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
