@@ -10,6 +10,22 @@ alter table public.construction_sites
   add column if not exists reopened_by uuid references auth.users(id) on delete set null,
   add column if not exists lifecycle_updated_at timestamptz;
 
+create or replace function public.validate_site_membership()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+begin
+  if not exists(select 1 from public.construction_sites s where s.id=new.site_id and s.organization_id=new.organization_id) then
+    raise exception 'Le membre doit être associé au chantier de la même organisation.' using errcode='23503';
+  end if;
+  if new.role_key not in ('engineer','architect','project_manager','site_supervisor','mason','artisan',
+    'contractor','technician','supplier','owner','client','member','laborer') then
+    raise exception 'Rôle de chantier invalide.' using errcode='22023';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.validate_site_membership() from public,anon,authenticated;
+
 create table if not exists public.site_member_permissions (
   site_id uuid not null,
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -65,6 +81,7 @@ as $$
         or (p_permission='reports.publish' and sm.role_key in ('engineer','architect','project_manager','site_supervisor','contractor') and sm.can_post_observations)
         or (p_permission='sites.manage' and sm.role_key in ('project_manager','site_supervisor','contractor') and sm.can_post_observations)
         or (p_permission='tasks.manage' and sm.role_key in ('engineer','architect','project_manager','site_supervisor','contractor'))
+        or p_permission in ('chat.read','chat.post')
         or exists (
           select 1 from public.site_member_permissions p
           where p.site_id=p_site_id and p.user_id=sm.user_id and p.permission_key=p_permission
@@ -524,6 +541,8 @@ begin
   if v_org is null then raise exception 'Le chantier est fermé.' using errcode='55000'; end if;
   insert into public.site_teams(site_id,organization_id,name,description,created_by)
     values(p_site_id,v_org,trim(p_name),nullif(trim(p_description),''),(select auth.uid())) returning id into v_id;
+  insert into public.site_conversations(site_id,organization_id,conversation_type,team_id,title,created_by)
+    values(p_site_id,v_org,'team',v_id,trim(p_name),(select auth.uid()));
   insert into public.audit_logs(organization_id,actor_id,action,entity_type,entity_id,metadata)
     values(v_org,(select auth.uid()),'site.team_created','site_team',v_id,jsonb_build_object('site_id',p_site_id));
   return v_id;
@@ -655,7 +674,7 @@ begin
     select a.id,a.task_id,a.site_id,a.user_id,(select auth.uid()),'assigned'
     from public.site_task_assignments a
     where a.task_id=v_task.id and a.assigned_by=(select auth.uid())
-      and a.assigned_at>=now()-interval '2 minutes'
+      and a.assigned_at=now()
       and a.response_status='pending';
   insert into public.user_notifications(user_id,organization_id,category,title,body,payload)
     select a.user_id,v_task.organization_id,'task_assigned','Nouvelle tâche attribuée',
@@ -895,6 +914,30 @@ begin
   return v_id;
 end;
 $$;
+
+
+-- Private attachments bucket. Object path: site_id/conversation_id/user_id/file.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values('site-chat-files','site-chat-files',false,26214400,
+  array['image/jpeg','image/png','image/webp','application/pdf','application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'audio/mpeg','audio/mp4','audio/ogg','audio/webm'])
+on conflict(id) do update set public=false,file_size_limit=26214400,
+  allowed_mime_types=excluded.allowed_mime_types;
+
+drop policy if exists site_chat_files_read on storage.objects;
+create policy site_chat_files_read on storage.objects for select to authenticated
+using (bucket_id='site-chat-files'
+  and public.can_access_site_conversation(((storage.foldername(name))[2])::uuid));
+drop policy if exists site_chat_files_insert on storage.objects;
+create policy site_chat_files_insert on storage.objects for insert to authenticated
+with check (bucket_id='site-chat-files'
+  and (storage.foldername(name))[3]=(select auth.uid())::text
+  and public.can_access_site_conversation(((storage.foldername(name))[2])::uuid)
+  and exists(select 1 from public.site_conversations c
+    where c.id=((storage.foldername(name))[2])::uuid
+      and public.has_site_permission(c.site_id,'chat.post')));
 
 -- Keep SECURITY DEFINER RPCs callable only by authenticated clients.
 revoke all on function public.my_site_invitations() from public,anon;
