@@ -621,7 +621,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
     if (_selected == null) return;
     try {
       final memberRows = await widget.client.from('site_members')
-          .select('user_id,role_key,profiles(full_name)')
+          .select('user_id,role_key')
           .eq('site_id', _selected!.site.id).eq('status','active');
       final teams = await _repository.siteTeams(_selected!.site.id);
       if (!mounted) return;
