@@ -157,7 +157,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
         if (matches.isNotEmpty) {
           if (conversationId != null || category.startsWith('chat_') ||
               category == 'site_completed' || category == 'site_reopened' ||
-              category == 'site_role_changed' || category == 'site_status_changed') {
+              category == 'site_role_changed' || category == 'site_status_changed' || category == 'site_permissions_changed') {
             await Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => SiteCollaborationPage(
                 client:widget.client,repository:repository,site:matches.first.site,initialConversationId:conversationId,
@@ -338,7 +338,7 @@ class _NotificationCard extends StatelessWidget {
       'task' || 'task_assigned' || 'task_status' || 'task_claimed' || 'task_released' || 'task_response' || 'task_reminder' => Icons.task_alt_outlined,
       'site_invitation' || 'site_invitation_declined' => Icons.group_add_outlined,
       'chat_message' || 'chat_mention' => Icons.forum_outlined,
-      'site_completed' || 'site_reopened' || 'site_role_changed' || 'site_access_revoked' || 'site_status_changed' => Icons.construction_outlined,
+      'site_completed' || 'site_reopened' || 'site_role_changed' || 'site_access_revoked' || 'site_status_changed' || 'site_permissions_changed' => Icons.construction_outlined,
       'payment' => Icons.payments_outlined,
       _ => Icons.notifications_none_rounded,
     };
