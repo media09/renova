@@ -845,6 +845,23 @@ class WorkspaceRepository {
     return result as int;
   }
 
+
+  Future<String> uploadTaskEvidence({
+    required String siteId,required String taskId,
+    required String fileName,required String mimeType,required Uint8List bytes,
+  }) async {
+    if(bytes.isEmpty||bytes.length>25*1024*1024)throw ArgumentError('La preuve doit peser au maximum 25 Mo.');
+    final userId=_client.auth.currentUser?.id;
+    if(userId==null)throw const AuthException('Session expirée.');
+    const allowed={'image/jpeg','image/png','image/webp','application/pdf'};
+    if(!allowed.contains(mimeType))throw ArgumentError('Format de preuve non autorisé.');
+    final safe=fileName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'),'_');
+    final path='$siteId/$taskId/$userId/${DateTime.now().microsecondsSinceEpoch}_$safe';
+    await _client.storage.from('site-task-evidence').uploadBinary(path,bytes,
+      fileOptions:FileOptions(contentType:mimeType,upsert:false));
+    return path;
+  }
+
   Future<void> respondToAssignedTask({
     required String assignmentId,
     required String status,
