@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/feedback/renova_feedback.dart';
@@ -710,7 +711,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
               title:Text(_assignmentMemberName(row)),
               subtitle:Text(_assignmentStatus(row['response_status']?.toString()??'pending')+
                 ((row['response_note'] as String?)?.isNotEmpty==true?' · ${row['response_note']}':'')),
-              trailing:row['user_id']==widget.client.auth.currentUser?.id
+              trailing:row['user_id']==widget.client.auth.currentUser?.id && !const {'completed','refused'}.contains(row['response_status'])
                 ?IconButton(tooltip:'Répondre à la tâche',icon:const Icon(Icons.reply_rounded),onPressed:()async{
                   final updated=await _respondToAssignment(row);
                   if(updated==true)refresh(()=>future=load());
@@ -724,39 +725,73 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   }
 
   Future<bool> _respondToAssignment(Map<String,dynamic> assignment) async {
-    var status='acknowledged';
+    final current=assignment['response_status']?.toString()??'pending';
+    var status=switch(current){
+      'pending'=>'acknowledged','acknowledged'=>'in_progress',
+      'clarification_requested'=>'acknowledged','in_progress'=>'completed',
+      'blocked'=>'in_progress',_=>'acknowledged',
+    };
     final note=TextEditingController();
+    PlatformFile? evidenceFile;
+    final options=switch(current){
+      'pending'=>const ['acknowledged','refused','clarification_requested'],
+      'acknowledged'=>const ['in_progress','blocked','refused','clarification_requested'],
+      'clarification_requested'=>const ['acknowledged','refused'],
+      'in_progress'=>const ['blocked','completed'],
+      'blocked'=>const ['in_progress','refused'],
+      _=>const ['acknowledged'],
+    };
+    final labels=<String,String>{
+      'acknowledged':'J’ai reçu et compris','refused':'Refuser la tâche',
+      'clarification_requested':'Demander des précisions','in_progress':'Commencer / reprendre',
+      'blocked':'Signaler un blocage','completed':'Travail terminé',
+    };
     final result=await showDialog<bool>(context:context,builder:(dialogContext)=>StatefulBuilder(builder:(context,refresh)=>AlertDialog(
       title:const Text('Votre réponse à la tâche'),
       content:Column(mainAxisSize:MainAxisSize.min,children:[
         DropdownButtonFormField<String>(
           initialValue:status,
           decoration:const InputDecoration(labelText:'Votre réponse'),
-          items:const [
-            DropdownMenuItem(value:'acknowledged',child:Text('J’ai reçu et compris')),
-            DropdownMenuItem(value:'refused',child:Text('Refuser la tâche')),
-            DropdownMenuItem(value:'clarification_requested',child:Text('Demander des précisions')),
-            DropdownMenuItem(value:'in_progress',child:Text('Commencer le travail')),
-            DropdownMenuItem(value:'blocked',child:Text('Signaler un blocage')),
-            DropdownMenuItem(value:'completed',child:Text('Travail terminé')),
-          ],
-          onChanged:(v)=>refresh(()=>status=v??'acknowledged'),
+          items:[for(final value in options)DropdownMenuItem(value:value,child:Text(labels[value]!))],
+          onChanged:(v)=>refresh(()=>status=v??status),
         ),
         const SizedBox(height:10),
         TextField(controller:note,minLines:2,maxLines:4,decoration:InputDecoration(
           labelText:const {'refused','clarification_requested','blocked'}.contains(status)?'Motif obligatoire':'Commentaire (facultatif)')),
+        const SizedBox(height:8),
+        OutlinedButton.icon(
+          onPressed:()async{
+            final picked=await FilePicker.platform.pickFiles(
+              type:FileType.custom,allowedExtensions:['jpg','jpeg','png','webp','pdf'],withData:true);
+            if(picked!=null&&picked.files.isNotEmpty)refresh(()=>evidenceFile=picked.files.single);
+          },
+          icon:const Icon(Icons.attach_file),label:Text(evidenceFile?.name??'Joindre une preuve (facultatif)'),
+        ),
       ]),
       actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Annuler')),FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:const Text('Envoyer'))],
     )));
     if(result!=true){note.dispose();return false;}
     try{
+      String? evidencePath;
+      if(evidenceFile!=null){
+        final bytes=evidenceFile!.bytes;
+        if(bytes==null)throw const FormatException('La preuve sélectionnée ne peut pas être lue.');
+        final ext=(evidenceFile!.extension??'').toLowerCase();
+        const types={'jpg':'image/jpeg','jpeg':'image/jpeg','png':'image/png','webp':'image/webp','pdf':'application/pdf'};
+        evidencePath=await _repository.uploadTaskEvidence(
+          siteId:assignment['site_id'] as String,
+          taskId:assignment['task_id'] as String,
+          fileName:evidenceFile!.name,mimeType:types[ext]??'',
+          bytes:bytes,
+        );
+      }
       await _repository.respondToAssignedTask(
         assignmentId:assignment['id'] as String,status:status,
-        note:note.text.trim().isEmpty?null:note.text.trim());
+        note:note.text.trim().isEmpty?null:note.text.trim(),evidencePath:evidencePath);
       if(mounted)RenovaFeedback.show(context,message:'Votre réponse a été enregistrée.',kind:FeedbackKind.success);
       note.dispose();return true;
     }catch(error){
-      if(mounted)RenovaFeedback.show(context,message:error is PostgrestException?error.message:'Votre réponse n’a pas pu être enregistrée.',kind:FeedbackKind.error);
+      if(mounted)RenovaFeedback.show(context,message:error is PostgrestException?error.message:error.toString(),kind:FeedbackKind.error);
       note.dispose();return false;
     }
   }
