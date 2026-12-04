@@ -38,7 +38,7 @@ begin
   return query select v_site.id,v_inv.role_key;
 end;
 $function$
-
+;
 CREATE OR REPLACE FUNCTION public.accept_site_invitation(p_token_hash text)
  RETURNS TABLE(site_id uuid, role_key text)
  LANGUAGE plpgsql
@@ -93,7 +93,7 @@ begin
   return query select v_site.id,v_invitation.role_key;
 end;
 $function$
-
+;
 revoke all on function public.accept_site_invitation_by_id(uuid) from public,anon;
 grant execute on function public.accept_site_invitation_by_id(uuid) to authenticated;
 revoke all on function public.accept_site_invitation(text) from public,anon;
