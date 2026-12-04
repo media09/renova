@@ -207,6 +207,7 @@ String _role(String role) => switch(role) {
 List<String> _effectivePermissions(Map<String,dynamic> item) {
   final permissions=(item['permissions'] as List? ?? const []).whereType<String>().toSet();
   final role=(item['role']??item['role_key']??'member').toString();
+  permissions.removeAll(['finance.read','documents.read','observations.create']);
   permissions.addAll(['chat.read','chat.post']);
   const taskRoles={'engineer','architect','project_manager','site_supervisor','contractor'};
   if(taskRoles.contains(role))permissions.add('tasks.manage');
