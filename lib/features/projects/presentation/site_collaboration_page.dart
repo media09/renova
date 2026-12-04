@@ -69,6 +69,247 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     }catch(error){if(mounted)RenovaFeedback.show(context,message:_error(error),kind:FeedbackKind.error);}
   }
 
+
+  Widget _lifecycleTab() {
+    final status = _currentStatus ?? widget.site.status;
+    return ListView(padding: const EdgeInsets.all(20), children: [
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('État actuel', style: Theme.of(context).textTheme.labelLarge),
+          const SizedBox(height: 8),
+          Text(_status(status), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          const Text('La clôture conserve les rapports, photos, tâches, documents, messages et historiques. Seul le responsable principal peut clôturer ou rouvrir le chantier.'),
+          if (_isPrimary) ...[
+            const Divider(height: 28),
+            if (status == 'planned' || status == 'active')
+              FilledButton.icon(onPressed: () => _changeLifecycle('completed'), icon: const Icon(Icons.check_circle_outline), label: const Text('Déclarer le chantier terminé')),
+            if (status == 'active')
+              OutlinedButton.icon(onPressed: () => _changeLifecycle('paused'), icon: const Icon(Icons.pause_circle_outline), label: const Text('Mettre en pause')),
+            if (status == 'paused')
+              FilledButton.icon(onPressed: () => _changeLifecycle('active'), icon: const Icon(Icons.play_circle_outline), label: const Text('Reprendre le chantier')),
+            if (status == 'completed')
+              FilledButton.icon(onPressed: () => _changeLifecycle('active'), icon: const Icon(Icons.restart_alt), label: const Text('Réouvrir le chantier')),
+            if (status == 'planned')
+              OutlinedButton.icon(onPressed: () => _changeLifecycle('active'), icon: const Icon(Icons.play_arrow), label: const Text('Démarrer les travaux')),
+            if (status != 'archived' && status != 'completed')
+              TextButton.icon(onPressed: () => _changeLifecycle('archived'), icon: const Icon(Icons.archive_outlined), label: const Text('Archiver')),
+          ] else
+            const Padding(padding: EdgeInsets.only(top: 12), child: Text('Les commandes de clôture et de réouverture sont réservées au responsable principal.')),
+        ],
+      ))),
+    ]);
+  }
+
+  Widget _membersTab() => ListView(padding: const EdgeInsets.all(16), children: [
+    Row(children: [
+      Expanded(child: Text('Membres du chantier', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+      IconButton(onPressed: _reloadMembers, icon: const Icon(Icons.refresh)),
+    ]),
+    if (_isPrimary) const Text('Vous pouvez modifier les rôles, accorder des permissions ciblées et désigner des administrateurs secondaires.'),
+    if (_canManageMembers && !_isPrimary) const Text('Vous pouvez gérer les adhésions dans le périmètre de vos droits délégués.'),
+    const SizedBox(height: 8),
+    FutureBuilder<List<Map<String,dynamic>>>(future: _members, builder: (context,snapshot) {
+      if (snapshot.hasError) return const Text('Impossible de charger les membres.');
+      if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+      final rows = snapshot.data!;
+      if (rows.isEmpty) return const Text('Aucun membre actif.');
+      return Column(children: [
+        for (final member in rows)
+          Card(child: ListTile(
+            leading: const CircleAvatar(child: Icon(Icons.person_outline)),
+            title: Text(_memberName(member)),
+            subtitle: Text(_role(member['role_key']?.toString() ?? '')),
+            trailing: PopupMenuButton<String>(
+              enabled: _isPrimary || _canManageMembers || member['user_id'] == widget.client.auth.currentUser?.id,
+              onSelected: (action) {
+                if (action == 'permissions') _editMember(member);
+                if (action == 'remove') _removeMember(member);
+                if (action == 'history') _showMemberHistory(member);
+              },
+              itemBuilder: (context) => [
+                if (_isPrimary && member['user_id'] != widget.client.auth.currentUser?.id)
+                  const PopupMenuItem(value: 'permissions', child: Text('Rôle et permissions')),
+                if (_canManageMembers && member['user_id'] != widget.client.auth.currentUser?.id)
+                  const PopupMenuItem(value: 'remove', child: Text('Retirer du chantier')),
+                if (_isPrimary || _canManageMembers || member['user_id'] == widget.client.auth.currentUser?.id)
+                  const PopupMenuItem(value: 'history', child: Text('Historique du travail')),
+              ],
+            ),
+          )),
+      ]);
+    }),
+  ]);
+
+  Widget _teamsTab() => ListView(padding: const EdgeInsets.all(16), children: [
+    Row(children: [
+      Expanded(child: Text('Équipes du chantier', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+      IconButton(onPressed: _reloadTeams, icon: const Icon(Icons.refresh)),
+      if (_canManageTeams) FilledButton.icon(onPressed: _createTeam, icon: const Icon(Icons.add), label: const Text('Créer')),
+    ]),
+    const SizedBox(height: 10),
+    FutureBuilder<List<Map<String,dynamic>>>(future: _teams, builder: (context,snapshot) {
+      if (snapshot.hasError) return const Text('Impossible de charger les équipes.');
+      if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+      if (snapshot.data!.isEmpty) return const Card(child: Padding(padding: EdgeInsets.all(18), child: Text('Aucune équipe. Créez une équipe pour organiser les manœuvres et les autres intervenants.')));
+      return Column(children: [
+        for (final team in snapshot.data!)
+          Card(child: ListTile(
+            leading: const CircleAvatar(child: Icon(Icons.groups_rounded)),
+            title: Text(team['name']?.toString() ?? 'Équipe'),
+            subtitle: Text((team['description']?.toString() ?? 'Canal de discussion dédié') + ' · ' + ((team['site_team_members'] as List? ?? const []).length).toString() + ' membre(s)'),
+            trailing: _canManageTeams ? IconButton(tooltip: 'Gérer les membres et le chef', onPressed: () => _manageTeam(team), icon: const Icon(Icons.manage_accounts_outlined)) : null,
+          )),
+      ]);
+    }),
+    const SizedBox(height: 12),
+    const Text('Les manœuvres peuvent être organisés en équipes de soutien et recevoir des tâches individuelles. Chaque équipe possède un canal de discussion privé à ses membres.'),
+  ]);
+
+  Future<void> _showMemberHistory(Map<String,dynamic> member) async {
+    final future = widget.repository.siteMemberWorkHistory(widget.site.id, member['user_id'] as String);
+    await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: Text('Historique · ' + _memberName(member)),
+      content: SizedBox(width: 460, child: FutureBuilder<List<Map<String,dynamic>>>(future: future, builder: (context,snapshot) {
+        if (snapshot.hasError) return const Text('L’historique de travail n’a pas pu être chargé.');
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        final rows = snapshot.data!;
+        final completed = rows.where((r) => r['response_status'] == 'completed').length;
+        final blocked = rows.where((r) => r['response_status'] == 'blocked').length;
+        final refused = rows.where((r) => r['response_status'] == 'refused').length;
+        if (rows.isEmpty) return const Text('Aucune tâche enregistrée pour ce membre.');
+        return SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            Chip(label: Text(rows.length.toString() + ' tâche(s)')),
+            Chip(label: Text(completed.toString() + ' terminée(s)')),
+            if (blocked > 0) Chip(label: Text(blocked.toString() + ' bloquée(s)')),
+            if (refused > 0) Chip(label: Text(refused.toString() + ' refusée(s)')),
+          ]),
+          for (final row in rows)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(row['task_title']?.toString() ?? 'Tâche'),
+              subtitle: Text(_taskResponseLabel(row['response_status']?.toString() ?? 'pending') + ' · Affectée le ' + _dateLabel(row['assigned_at']?.toString())),
+              trailing: row['evidence_path'] is String ? IconButton(
+                tooltip: 'Consulter la preuve',
+                icon: const Icon(Icons.attach_file),
+                onPressed: () async {
+                  try {
+                    final url = await widget.repository.signedTaskEvidence(row['evidence_path'] as String);
+                    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+                  } catch (_) {
+                    if (mounted) RenovaFeedback.show(context, message: 'La preuve ne peut pas être ouverte.', kind: FeedbackKind.error);
+                  }
+                },
+              ) : null,
+            ),
+        ]));
+      })),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fermer'))],
+    ));
+  }
+
+  Future<void> _editMember(Map<String,dynamic> member) async {
+    final userId = member['user_id'] as String;
+    final current = await widget.repository.siteMemberPermissions(widget.site.id,userId);
+    if (!mounted) return;
+    final selected = <String>{...current};
+    var role = member['role_key']?.toString() ?? 'member';
+    const permissionLabels = <String,String>{
+      'members.manage':'Administrer les membres (administrateur secondaire)',
+      'members.read':'Consulter les membres',
+      'sites.manage':'Gérer le chantier',
+      'tasks.manage':'Créer et gérer les tâches',
+      'teams.manage':'Gérer les équipes',
+      'reports.publish':'Publier les rapports',
+      'observations.create':'Publier des observations',
+      'documents.read':'Consulter les documents',
+      'documents.manage':'Gérer les documents',
+      'finance.read':'Consulter les finances',
+      'finance.create':'Créer des opérations financières',
+      'finance.update':'Modifier des opérations financières',
+      'finance.approve':'Approuver des opérations financières',
+      'chat.read':'Consulter les discussions',
+      'chat.post':'Écrire dans les discussions',
+    };
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx,refresh) => AlertDialog(
+      title: Text('Droits de ' + _memberName(member)),
+      content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        DropdownButtonFormField<String>(
+          initialValue: role,
+          decoration: const InputDecoration(labelText: 'Rôle sur ce chantier'),
+          items: const [
+            DropdownMenuItem(value:'engineer',child:Text('Ingénieur')),
+            DropdownMenuItem(value:'architect',child:Text('Architecte')),
+            DropdownMenuItem(value:'project_manager',child:Text('Chef de projet')),
+            DropdownMenuItem(value:'site_supervisor',child:Text('Chef de chantier')),
+            DropdownMenuItem(value:'mason',child:Text('Maçon')),
+            DropdownMenuItem(value:'artisan',child:Text('Artisan')),
+            DropdownMenuItem(value:'technician',child:Text('Technicien')),
+            DropdownMenuItem(value:'contractor',child:Text('Entrepreneur')),
+            DropdownMenuItem(value:'supplier',child:Text('Fournisseur')),
+            DropdownMenuItem(value:'owner',child:Text('Propriétaire')),
+            DropdownMenuItem(value:'client',child:Text('Client')),
+            DropdownMenuItem(value:'laborer',child:Text('Manœuvre')),
+            DropdownMenuItem(value:'member',child:Text('Membre')),
+          ],
+          onChanged: (value) => refresh(() => role = value ?? 'member'),
+        ),
+        const Divider(height: 24),
+        for (final entry in permissionLabels.entries)
+          CheckboxListTile(
+            dense: true, contentPadding: EdgeInsets.zero,
+            value: selected.contains(entry.key),
+            onChanged: (value) => refresh(() { if (value == true) { selected.add(entry.key); } else { selected.remove(entry.key); } }),
+            title: Text(entry.value),
+            controlAffinity: ListTileControlAffinity.leading,
+          ),
+      ]))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+        FilledButton(onPressed: () => Navigator.pop(ctx,true), child: const Text('Enregistrer')),
+      ],
+    )));
+    if (ok != true) return;
+    try {
+      if (role != member['role_key']) await widget.repository.setSiteMemberRole(siteId:widget.site.id,userId:userId,role:role);
+      for (final permission in permissionLabels.keys) {
+        final was = current.contains(permission);
+        final now = selected.contains(permission);
+        if (was != now) await widget.repository.setSiteMemberPermission(siteId:widget.site.id,userId:userId,permission:permission,granted:now);
+      }
+      _reloadMembers();
+      if (mounted) RenovaFeedback.show(context,message:'Rôle et permissions mis à jour.',kind:FeedbackKind.success);
+    } catch (error) {
+      if (mounted) RenovaFeedback.show(context,message:_error(error),kind:FeedbackKind.error);
+    }
+  }
+
+  Future<void> _removeMember(Map<String,dynamic> member) async {
+    final reason = TextEditingController();
+    final ok = await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Retirer ce membre'),
+      content:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text('L’accès de ' + _memberName(member) + ' sera retiré uniquement de ce chantier. Son compte RENOVA et ses autres chantiers ne seront pas supprimés.'),
+        const SizedBox(height:12),
+        TextField(controller:reason,minLines:2,maxLines:4,decoration:const InputDecoration(labelText:'Motif du retrait')),
+      ]),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Annuler')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Retirer')),
+      ],
+    ));
+    if (ok != true) { reason.dispose(); return; }
+    try {
+      await widget.repository.removeSiteMember(siteId:widget.site.id,userId:member['user_id'] as String,reason:reason.text);
+      _reloadMembers();_reloadTeams();
+      if (mounted) RenovaFeedback.show(context,message:'Accès retiré de ce chantier. Le compte RENOVA est conservé.',kind:FeedbackKind.success);
+    } catch (error) {
+      if (mounted) RenovaFeedback.show(context,message:_error(error),kind:FeedbackKind.error);
+    } finally { reason.dispose(); }
+  }
+
   Future<void> _createTeam() async {
     final name=TextEditingController(),description=TextEditingController();
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
@@ -310,6 +551,41 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
       const SizedBox(width:6),IconButton.filled(onPressed:_send,icon:const Icon(Icons.send_rounded)),
     ]))),
   ]);
+
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Text(widget.site.name),
+      bottom: TabBar(controller: _tabs, tabs: const [
+        Tab(icon: Icon(Icons.flag_outlined), text: 'Statut'),
+        Tab(icon: Icon(Icons.people_alt_outlined), text: 'Membres'),
+        Tab(icon: Icon(Icons.groups_outlined), text: 'Équipes'),
+        Tab(icon: Icon(Icons.forum_outlined), text: 'Discussions'),
+      ]),
+    ),
+    body: TabBarView(controller: _tabs, children: [
+      _lifecycleTab(), _membersTab(), _teamsTab(), _chatTab(),
+    ]),
+  );
+
+  String _taskResponseLabel(String value) => switch (value) {
+    'pending' => 'En attente',
+    'acknowledged' => 'Réception confirmée',
+    'refused' => 'Refusée',
+    'clarification_requested' => 'Précisions demandées',
+    'in_progress' => 'En cours',
+    'blocked' => 'Bloquée',
+    'completed' => 'Terminée',
+    _ => value,
+  };
+
+  String _dateLabel(String? value) {
+    final date = DateTime.tryParse(value ?? '')?.toLocal();
+    if (date == null) return '—';
+    return date.day.toString().padLeft(2,'0') + '/' +
+      date.month.toString().padLeft(2,'0') + '/' + date.year.toString();
+  }
 
   String _memberName(Map<String,dynamic> row){final name=row['full_name']?.toString();if(name!=null&&name.isNotEmpty)return name;final id=row['user_id']?.toString()??'';return id.length>8?'Membre ${id.substring(0,8)}':'Membre';}
 }
