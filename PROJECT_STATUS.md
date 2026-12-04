@@ -36,7 +36,7 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 - Marché BTP : annonces publiées, recherche, demandes acheteur/vendeur et notifications.
 - Bibliothèque technique : guides, catégories, mots-clés, sources et favoris.
 - Notifications in-app et accusé de lecture.
-- Workflow GitHub Actions Android sur `main`; aucun run ni APK artefact n'a encore été récupéré.
+- CI GitHub Actions : le run Android #384 sur le commit c655e224 a réussi (analyse Dart, tests Flutter, build APK release et publication d'artefact). L'artefact APK correspondant est 15825180834. Un nouveau contrôle Android/iOS est en cours sur le commit de correction de navigation 54a1f1d.
 
 ## Tests backend exécutés dans des transactions annulées
 
@@ -56,8 +56,8 @@ Développement actif. RENOVA n'est pas terminé ni prêt pour la production. Le 
 - Supabase Advisor ne signale plus de fonction SECURITY DEFINER accessible à anon. Les RPC SECURITY DEFINER accessibles aux utilisateurs authentifiés restent intentionnelles et doivent rester soumises à leurs contrôles d'autorisation.
 - Les politiques SELECT permissives multiples ont été consolidées.
 - La suite pgTAP complète n'a pas encore été exécutée (l'extension pgTAP n'est pas installée dans le projet).
-- Flutter/Dart n'étant pas disponibles dans l'environnement courant, `flutter analyze`, `flutter test` et la compilation n'ont pas été exécutés après les derniers changements.
-- Aucun APK release n'est encore disponible. Le workflow existe, mais aucun run n'est visible depuis la connexion GitHub utilisée; l'exécution GitHub Actions doit être activée/déclenchée depuis le dépôt.
+- Vérification CI : flutter analyze, flutter test et le build APK release ont réussi sur c655e224; le commit plus récent 54a1f1d attend encore son propre résultat CI.
+- Un APK release est disponible comme artefact GitHub Actions pour le commit c655e224 (run #384). Il ne doit pas être présenté comme l'APK du commit 54a1f1d tant que le nouveau run n'a pas réussi.
 
 ## Travail restant avant une première version fiable
 
@@ -103,3 +103,13 @@ La série de vérifications Android a produit un APK avec succès au run #198 (c
 - Tableau de bord et navigation des modules filtrés par rôle/permissions; visibilité financière vérifiée par `finance.read`.
 - Devis détaillé et informations techniques transférés à la création du projet; chantier initial en statut planifié.
 - Compilation Flutter Web réussie et artefact Web publié. Compilation iOS non signée en cours; APK Android de la dernière série en cours de construction.
+
+
+## Mise à jour — 4 décembre 2026 (contrôle mobile)
+
+- Contrôle de navigation : ARCHITECT et LAB étaient associés aux index 6 et 7, alors que la barre de navigation Android ne proposait que les index 0 à 5. Les deux modules étaient donc inaccessibles depuis le menu principal sur téléphone.
+- Correction committée : ajout d'un espace « Outils » (index 6), accessible dans la barre de navigation mobile et le menu latéral. ARCHITECT et LAB s'ouvrent depuis cet espace sans surcharger la navigation principale.
+- Le run Android #384 et le run iOS associés au commit c655e224 ont réussi. L'APK artefact de ce commit est disponible sous l'ID 15825180834.
+- Nouveau contrôle CI déclenché sur le commit 54a1f1d pour vérifier la correction de navigation. Résultat en attente au moment de cette mise à jour.
+- Limite fonctionnelle confirmée : ARCHITECT reste un générateur de rectangles schématiques, pas l'éditeur architectural complet demandé. LAB ne couvre actuellement qu'un cas de poutre simplement appuyée. Les phases PLAN INTELLIGENCE, MATERIALS LAB, SIMULATOR et ACADEMY ne sont pas encore livrées comme parcours complets. SITE INTELLIGENCE, KNOWLEDGE, CHALLENGE et CAREER nécessitent encore un audit d'écart détaillé.
+- La réussite de CI ne constitue pas une recette utilisateur sur appareil réel ni une validation professionnelle des calculs et plans.
