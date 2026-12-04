@@ -584,6 +584,22 @@ class WorkspaceRepository {
     );
   }
 
+  Future<List<Map<String, dynamic>>> reportMedia(String reportVersionId) async {
+    final rows = await _client.from('site_report_media')
+        .select('id,storage_path,media_type,caption,created_at')
+        .eq('report_version_id', reportVersionId)
+        .eq('media_type', 'photo')
+        .order('created_at');
+    final media = <Map<String, dynamic>>[];
+    for (final row in rows) {
+      final path = row['storage_path'] as String;
+      final url = await _client.storage.from('construction-site-reports')
+          .createSignedUrl(path, 1800);
+      media.add({...Map<String, dynamic>.from(row), 'signed_url': url});
+    }
+    return media;
+  }
+
   Future<List<SiteObservationSummary>> observations(
     String reportVersionId,
   ) async {
