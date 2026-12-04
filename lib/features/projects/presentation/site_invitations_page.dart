@@ -1,0 +1,187 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/feedback/renova_feedback.dart';
+import '../data/workspace_repository.dart';
+
+class SiteInvitationsPage extends StatefulWidget {
+  const SiteInvitationsPage({super.key, required this.client});
+  final SupabaseClient client;
+
+  @override
+  State<SiteInvitationsPage> createState() => _SiteInvitationsPageState();
+}
+
+class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
+  late final WorkspaceRepository _repository = WorkspaceRepository(widget.client);
+  final _code = TextEditingController();
+  late Future<List<Map<String, dynamic>>> _pending = _repository.mySiteInvitations();
+  bool _checking = false;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  void _reload() => setState(() => _pending = _repository.mySiteInvitations());
+
+  Future<void> _checkCode() async {
+    if (_checking) return;
+    setState(() => _checking = true);
+    try {
+      final invitation = await _repository.previewSiteInvitation(_code.text);
+      if (!mounted) return;
+      final accepted = await _showInvitation(invitation);
+      if (accepted == true) {
+        await _repository.acceptSiteInvitation(code: _code.text);
+        _code.clear();
+        _reload();
+        if (mounted) RenovaFeedback.show(context,
+          message: 'Vous avez rejoint le chantier avec succès.',
+          kind: FeedbackKind.success);
+      }
+    } catch (error) {
+      if (mounted) RenovaFeedback.show(context,
+        message: _message(error), kind: FeedbackKind.error);
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  Future<bool?> _showInvitation(Map<String, dynamic> item) => showDialog<bool>(
+    context: context,
+    builder: (dialogContext) {
+      final permissions = (item['permissions'] as List? ?? const []).cast<String>();
+      return AlertDialog(
+        title: const Text('Vérifier l’invitation'),
+        content: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(item['siteName']?.toString() ?? 'Chantier RENOVA',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            Text('Invité par : ${item['inviterName'] ?? 'Responsable du chantier'}'),
+            if ((item['siteCity'] ?? '').toString().isNotEmpty) Text('Ville : ${item['siteCity']}'),
+            if ((item['siteAddress'] ?? '').toString().isNotEmpty) Text('Adresse : ${item['siteAddress']}'),
+            const Divider(height: 24),
+            Text('Rôle : ${_role(item['role']?.toString() ?? '')}'),
+            Text('Finances : ${item['canViewFinances'] == true ? 'Consultation autorisée' : 'Non autorisé'}'),
+            Text('Documents : ${item['canViewDocuments'] == true ? 'Consultation autorisée' : 'Non autorisé'}'),
+            Text('Observations : ${item['canPostObservations'] == true ? 'Publication autorisée' : 'Non autorisé'}'),
+            if (permissions.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              const Text('Permissions supplémentaires', style: TextStyle(fontWeight: FontWeight.w700)),
+              for (final permission in permissions) Text('• ${_permission(permission)}'),
+            ],
+            const SizedBox(height: 12),
+            Text('Expiration : ${_date(item['expiresAt']?.toString())}',
+              style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            const Text('Votre accès ne sera activé qu’après acceptation. Le chantier doit être encore ouvert.'),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Refuser / fermer')),
+          FilledButton.icon(onPressed: () => Navigator.pop(dialogContext, true),
+            icon: const Icon(Icons.check_circle_outline), label: const Text('Accepter')),
+        ],
+      );
+    },
+  );
+
+  Future<void> _acceptInbox(Map<String, dynamic> item) async {
+    final detail = <String, dynamic>{
+      'siteName': item['site_name'], 'siteCity': item['site_city'],
+      'siteAddress': item['site_address'], 'inviterName': item['inviter_name'],
+      'role': item['role_key'], 'canViewFinances': item['can_view_finances'],
+      'canViewDocuments': item['can_view_documents'],
+      'canPostObservations': item['can_post_observations'],
+      'permissions': item['permission_keys'], 'expiresAt': item['expires_at'],
+    };
+    final ok = await _showInvitation(detail);
+    if (ok != true) return;
+    try {
+      await _repository.acceptSiteInvitation(invitationId: item['invitation_id'] as String);
+      _reload();
+      if (mounted) RenovaFeedback.show(context,
+        message: 'Vous avez rejoint le chantier avec succès.',
+        kind: FeedbackKind.success);
+    } catch (error) {
+      if (mounted) RenovaFeedback.show(context,
+        message: _message(error), kind: FeedbackKind.error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Rejoindre un chantier')),
+    body: ListView(padding: const EdgeInsets.all(20), children: [
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.qr_code_2_rounded, size: 34),
+            const SizedBox(height: 10),
+            Text('Entrer un code d’invitation', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            const Text('Utilisez l’adresse e-mail de votre compte RENOVA. Un code ne peut être utilisé qu’une seule fois et expire après 7 jours.'),
+            const SizedBox(height: 14),
+            TextField(controller: _code, textCapitalization: TextCapitalization.none,
+              autocorrect: false, decoration: const InputDecoration(
+                labelText: 'Code d’invitation', prefixIcon: Icon(Icons.key_rounded),
+                border: OutlineInputBorder())),
+            const SizedBox(height: 12),
+            SizedBox(width: double.infinity, child: FilledButton.icon(
+              onPressed: _checking || _code.text.trim().isEmpty ? null : _checkCode,
+              icon: _checking ? const SizedBox.square(dimension:18,child:CircularProgressIndicator(strokeWidth:2)) : const Icon(Icons.search),
+              label: Text(_checking ? 'Vérification…' : 'Vérifier le code'))),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Invitations reçues', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800))),
+        IconButton(onPressed: _reload, tooltip: 'Actualiser', icon: const Icon(Icons.refresh)),
+      ]),
+      FutureBuilder<List<Map<String,dynamic>>>(
+        future: _pending,
+        builder: (context,snapshot) {
+          if(snapshot.hasError) return const Padding(padding:EdgeInsets.all(16),child:Text('Les invitations n’ont pas pu être chargées. Réessayez.'));
+          if(!snapshot.hasData) return const Padding(padding:EdgeInsets.all(20),child:Center(child:CircularProgressIndicator()));
+          final rows=snapshot.data!;
+          if(rows.isEmpty) return const Card(child:Padding(padding:EdgeInsets.all(18),child:Text('Aucune invitation en attente. Les nouvelles invitations apparaîtront ici.')));
+          return Column(children: [
+            for(final item in rows) Card(child:ListTile(
+              leading: const CircleAvatar(child:Icon(Icons.construction_rounded)),
+              title: Text(item['site_name']?.toString() ?? 'Chantier'),
+              subtitle: Text('Invité par ${item['inviter_name'] ?? 'Responsable'} · ${_role(item['role_key']?.toString() ?? '')}'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: ()=>_acceptInbox(item),
+            )),
+          ]);
+        },
+      ),
+    ]),
+  );
+}
+
+String _role(String role) => switch(role) {
+  'engineer'=>'Ingénieur','architect'=>'Architecte','project_manager'=>'Chef de projet',
+  'site_supervisor'=>'Chef de chantier','mason'=>'Maçon','artisan'=>'Artisan',
+  'contractor'=>'Entrepreneur','technician'=>'Technicien','supplier'=>'Fournisseur',
+  'owner'=>'Propriétaire','client'=>'Client','laborer'=>'Manœuvre',_=>'Membre',
+};
+String _permission(String value) => value.replaceAll('.', ' · ').replaceAll('_',' ');
+String _date(String? value) {
+  final date=DateTime.tryParse(value ?? '');
+  if(date==null)return 'Non précisée';
+  return '${date.day.toString().padLeft(2,'0')}/${date.month.toString().padLeft(2,'0')}/${date.year}';
+}
+String _message(Object error) {
+  if(error is FunctionException && error.details is Map) {
+    final value=(error.details as Map)['error'];
+    if(value is String)return value;
+  }
+  if(error is PostgrestException)return error.message;
+  return 'Une erreur est survenue. Vérifiez votre connexion et réessayez.';
+}
