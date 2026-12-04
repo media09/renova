@@ -58,7 +58,7 @@ This document records the implementation contract for the chantier collaboration
 - Each site has a general discussion.
 - Each team has a team channel.
 - Members can create private direct or group conversations.
-- Messages support replies, mentions, search and file attachments (images, PDFs, Office documents and audio files).
+- Messages support replies, mentions, search, file attachments (images, PDFs and Office documents) and in-app voice-note recording (AAC-LC/M4A, maximum five minutes) with private audio upload.
 - Chat read and post permissions are checked by RLS and RPCs. A read-only member cannot post or edit messages.
 - Conversation membership, site membership and team membership are all checked before messages and attachments can be read.
 
