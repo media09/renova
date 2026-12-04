@@ -134,7 +134,7 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
             const Text('Utilisez l’adresse e-mail de votre compte RENOVA. Un code ne peut être utilisé qu’une seule fois et expire après 7 jours.'),
             const SizedBox(height: 14),
             TextField(controller: _code, textCapitalization: TextCapitalization.none,
-              autocorrect: false, decoration: const InputDecoration(
+              onChanged: (_) => setState(() {}), autocorrect: false, decoration: const InputDecoration(
                 labelText: 'Code d’invitation', prefixIcon: Icon(Icons.key_rounded),
                 border: OutlineInputBorder())),
             const SizedBox(height: 12),
