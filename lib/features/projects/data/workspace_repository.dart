@@ -848,11 +848,13 @@ class WorkspaceRepository {
     required String taskId,
     List<String> userIds = const [],
     List<String> teamIds = const [],
+    List<String> roleKeys = const [],
   }) async {
     final result = await _client.rpc('assign_site_task', params: {
       'p_task_id': taskId,
       'p_user_ids': userIds,
       'p_team_ids': teamIds,
+      'p_role_keys': roleKeys,
     });
     return result as int;
   }
