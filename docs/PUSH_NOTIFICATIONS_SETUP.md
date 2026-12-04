@@ -2,58 +2,64 @@
 
 ## État de l'intégration
 
-- Android : configuration Firebase native, FCM Flutter, demande de permission après connexion, affichage local des notifications reçues lorsque l'application est ouverte et enregistrement/renouvellement du jeton par compte.
-- Supabase : table privée `user_push_tokens` avec politiques RLS par utilisateur.
-- Envoi serveur : Edge Function `send-push-notification` déployée. Elle transmet les notifications de `user_notifications` à FCM et supprime les jetons explicitement invalidés par FCM.
-- iOS : non activé à ce stade. L'application iOS doit être enregistrée dans Firebase et recevoir son fichier `GoogleService-Info.plist` et une clé APNs avant l'activation.
+- Flutter : FCM, notifications locales en premier plan, jeton par compte, renouvellement et suppression à la déconnexion.
+- Android : `google-services.json` est présent dans `android/app/`.
+- Supabase : table privée `user_push_tokens` et politiques RLS par utilisateur.
+- Dispatch : le trigger `dispatch_renova_push_notification` est installé sur `public.user_notifications`.
+- Vault : le secret `renova_push_webhook_secret` est présent dans Supabase Vault.
+- Edge Function : `send-push-notification` est déployée sans JWT, mais protégée par le secret partagé.
+- iOS : le code Flutter et le mode d'arrière-plan sont prêts. Le fichier `ios/Runner/GoogleService-Info.plist`, la capacité Push Notifications et la clé APNs restent à configurer.
 
-## 1. Secrets Firebase à enregistrer dans Supabase
+Aucun webhook manuel supplémentaire dans l'écran Database → Webhooks n'est nécessaire : le trigger PostgreSQL appelle directement l'Edge Function via `pg_net`.
 
-Dans le projet Supabase RENOVA, ouvrir **Project Settings → Edge Functions → Secrets** et ajouter :
+## 1. Secrets Firebase côté Edge Functions
+
+Dans Supabase → Project Settings → Edge Functions → Secrets, vérifier la présence de :
 
 | Nom | Valeur |
 | --- | --- |
 | `FIREBASE_PROJECT_ID` | `renova-00` |
 | `FIREBASE_CLIENT_EMAIL` | Champ `client_email` du compte de service Firebase |
 | `FIREBASE_PRIVATE_KEY` | Champ `private_key` du compte de service Firebase |
-| `RENOVA_PUSH_WEBHOOK_SECRET` | Une valeur aléatoire longue, conservée confidentiellement |
+| `RENOVA_PUSH_WEBHOOK_SECRET` | Même valeur que le secret stocké dans Vault |
 
 Pour obtenir le compte de service : Firebase Console → Project settings → Service accounts → Generate new private key. Activez l'API Firebase Cloud Messaging si elle ne l'est pas déjà.
 
-**Ne jamais committer le fichier de compte de service, ne pas mettre la clé privée dans Flutter ou dans GitHub, et ne pas la transmettre dans une conversation.** Copier uniquement les valeurs nécessaires directement dans les secrets Supabase. La clé privée peut être enregistrée avec ses retours à la ligne réels ou avec les séquences `\n`.
+**Ne jamais committer le fichier de compte de service, ne pas mettre la clé privée dans Flutter ou dans GitHub, et ne pas transmettre cette clé dans une conversation.** Copier les valeurs directement dans les secrets Supabase.
 
-## 2. Webhook de base de données
+## 2. Secret du webhook dans Supabase Vault
 
-Dans Supabase → Database → Webhooks, créer un webhook :
+Le trigger lit le secret portant exactement le nom :
 
-- Table : `public.user_notifications`
-- Événement : `INSERT`
-- Type : HTTP Request / POST vers :
+`renova_push_webhook_secret`
+
+Ce nom est en minuscules. Sa valeur doit être identique à `RENOVA_PUSH_WEBHOOK_SECRET` dans les secrets Edge Functions. Le nom du secret Vault a été vérifié dans le projet RENOVA.
+
+Le trigger envoie un POST vers :
 
 `https://qfbrvvoblxcsryrdiinz.supabase.co/functions/v1/send-push-notification`
 
-En-têtes :
-
-- `Content-Type: application/json`
-- `x-renova-push-secret: même valeur que RENOVA_PUSH_WEBHOOK_SECRET`
-
-La fonction est volontairement déployée sans vérification JWT afin de recevoir le webhook, mais refuse toute requête sans le secret partagé. Ne pas exposer ce secret dans le client mobile.
+avec l'en-tête `x-renova-push-secret`. Ne jamais exposer cette valeur dans l'application mobile.
 
 ## 3. Configuration iOS à effectuer avant l'activation iPhone
 
 1. Firebase Console → ajouter une application iOS au projet `renova-00`.
-2. Identifiant du bundle relevé dans le projet Xcode : `com.renova.app`.
+2. Utiliser l'identifiant de bundle configuré dans la cible Runner.
 3. Télécharger `GoogleService-Info.plist` et l'ajouter à `ios/Runner` dans le projet Xcode.
 4. Dans Firebase → Cloud Messaging, téléverser la clé d'authentification APNs issue du compte Apple Developer.
-5. Compléter l'initialisation Firebase iOS et les capacités Push Notifications / Background Modes avant de déclarer iOS prêt.
+5. Activer la capacité Push Notifications et vérifier Background Modes → Remote notifications.
+6. Compiler, installer sur iPhone et autoriser les notifications.
 
-## 4. Vérification après configuration
+Ne jamais committer de clé privée APNs.
 
-- Installer un APK Android construit depuis la branche mobile.
+## 4. Vérification sur appareil Android
+
+- Installer un APK construit depuis la branche mobile.
 - Se connecter avec un compte RENOVA et accepter les notifications.
 - Vérifier qu'un enregistrement apparaît dans `user_push_tokens` pour le compte connecté.
-- Insérer une notification de test dans `user_notifications` avec le même `user_id`.
+- Créer une notification de test dans `user_notifications` pour ce même `user_id`.
 - Vérifier la réception en premier plan, en arrière-plan et après fermeture de l'application.
+- Vérifier que l'ouverture de la notification mène à la bonne invitation, tâche ou conversation.
 - Vérifier qu'un utilisateur ne reçoit jamais les notifications d'un autre compte.
 
-Les tests réels sur appareils restent nécessaires. Un déploiement actif de l'Edge Function ne signifie pas que FCM envoie déjà : les secrets et le webhook ci-dessus doivent être configurés.
+La présence du trigger, du secret Vault et de l'Edge Function ne remplace pas le test sur un appareil réel. Les secrets Firebase doivent être vérifiés et un jeton FCM réel doit être enregistré avant de déclarer l'envoi Android validé.
