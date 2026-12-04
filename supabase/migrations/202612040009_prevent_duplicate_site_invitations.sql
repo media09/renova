@@ -55,7 +55,7 @@ begin
     select 1 from public.site_invitations i
     where i.site_id=p_site_id and lower(i.invited_email)=lower(trim(p_invited_email))
       and i.accepted_at is null and i.revoked_at is null and i.expires_at>now()
-  ) then raise exception 'Une invitation est déjà en attente pour cette adresse.' using errcode='23505'; end if
+  ) then raise exception 'Une invitation est déjà en attente pour cette adresse.' using errcode='23505'; end if;
   insert into public.site_invitations(site_id,organization_id,invited_email,role_key,
     can_view_finances,can_view_documents,can_post_observations,token_hash,invited_by,expires_at,permission_keys)
   values(p_site_id,v_site.organization_id,lower(trim(p_invited_email)),p_role_key,
