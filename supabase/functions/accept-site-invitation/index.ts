@@ -28,25 +28,40 @@ Deno.serve(async (request: Request): Promise<Response> => {
   }
 
   try {
-    const { token } = await request.json();
-    if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{32,64}$/.test(token)) {
-      return json(400, { error: 'Le lien d’invitation est invalide.' });
-    }
+    const payload = await request.json();
     const headers = { apikey: publishableKey, Authorization: authorization };
     const userResponse = await fetch(`${url}/auth/v1/user`, { headers });
     if (!userResponse.ok) return json(401, { error: 'Connectez-vous avec le compte invité puis réessayez.' });
 
-    const response = await fetch(`${url}/rest/v1/rpc/accept_site_invitation`, {
+    let rpc: string;
+    let body: Record<string, unknown>;
+    // A newly registered account must prove possession of the one-time code.
+    // Existing-account inbox invitations are accepted by invitation id.
+    if (typeof payload.code === 'string' && /^[A-Za-z0-9_-]{32,64}$/.test(payload.code)) {
+      rpc = 'accept_site_invitation';
+      body = { p_token_hash: await sha256Hex(payload.code) };
+    } else if (typeof payload.invitationId === 'string' && /^[0-9a-f-]{36}$/i.test(payload.invitationId)) {
+      rpc = 'accept_site_invitation_by_id';
+      body = { p_invitation_id: payload.invitationId };
+    } else {
+      return json(400, { error: 'Indiquez le code reçu ou sélectionnez une invitation de votre compte.' });
+    }
+
+    const response = await fetch(`${url}/rest/v1/rpc/${rpc}`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_token_hash: await sha256Hex(token) }),
+      body: JSON.stringify(body),
     });
     if (!response.ok) {
       const failure = await response.json().catch(() => ({}));
       const message = typeof failure.message === 'string' ? failure.message : '';
-      if (response.status === 403 || failure.code === '42501') return json(403, { error: 'Cette invitation est destinée à une autre adresse e-mail.' });
-      if (response.status === 409 || failure.code === '23505') return json(409, { error: 'Votre compte a déjà accès à ce chantier.' });
-      return json(400, { error: message.includes('expirée') ? 'Cette invitation est expirée ou a été annulée.' : 'Cette invitation ne peut pas être acceptée.' });
+      if (response.status === 403 || failure.code === '42501') {
+        return json(403, { error: message || 'Cette invitation est destinée à une autre adresse ou nécessite son code.' });
+      }
+      if (response.status === 409 || failure.code === '23505') {
+        return json(409, { error: 'Votre compte a déjà accès à ce chantier.' });
+      }
+      return json(400, { error: message || 'Cette invitation est invalide, expirée ou le chantier est fermé.' });
     }
     return json(200, { membership: await response.json() });
   } catch {
