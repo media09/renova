@@ -645,13 +645,16 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
         }
         final milestoneId = values['milestoneId']!;
         if (milestoneId.isNotEmpty) {
-          await widget.client.from('site_reports').update({'milestone_id': milestoneId}).eq('id', reportId);
-          await widget.client.rpc('update_site_milestone', params: {
-            'p_milestone_id': milestoneId, 'p_status': 'submitted',
-            'p_progress_percent': parsedProgress, 'p_weight_percent': null, 'p_due_on': null,
+          await widget.client.rpc('publish_site_milestone_report_version', params: {
+            'p_report_version_id': versionId,
+            'p_milestone_id': milestoneId,
+            'p_progress_percent': parsedProgress,
+          });
+        } else {
+          await widget.client.rpc('publish_site_report_version', params: {
+            'p_report_version_id': versionId,
           });
         }
-        await widget.client.rpc('publish_site_report_version', params: {'p_report_version_id': versionId});
       } catch (_) {
         for (final storagePath in uploadedPaths) {
           try { await widget.client.storage.from('construction-site-reports').remove([storagePath]); } catch (_) {}
