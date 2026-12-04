@@ -83,7 +83,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
           const Text('La clôture conserve les rapports, photos, tâches, documents, messages et historiques. Seul le responsable principal peut clôturer ou rouvrir le chantier.'),
           if (_isPrimary) ...[
             const Divider(height: 28),
-            if (status == 'planned' || status == 'active')
+            if (status == 'planned' || status == 'active' || status == 'paused')
               FilledButton.icon(onPressed: () => _changeLifecycle('completed'), icon: const Icon(Icons.check_circle_outline), label: const Text('Déclarer le chantier terminé')),
             if (status == 'active')
               OutlinedButton.icon(onPressed: () => _changeLifecycle('paused'), icon: const Icon(Icons.pause_circle_outline), label: const Text('Mettre en pause')),
