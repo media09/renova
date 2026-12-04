@@ -16,6 +16,8 @@ import 'features/authentication/authentication_page.dart';
 import 'features/projects/presentation/projects_page.dart';
 import 'features/owner_portal/owner_portal_page.dart';
 import 'features/projects/presentation/site_tasks_page.dart';
+import 'features/projects/presentation/site_collaboration_page.dart';
+import 'features/projects/presentation/site_invitations_page.dart';
 import 'features/business/business_workspace_page.dart';
 import 'features/sales/sales_workspace_page.dart';
 import 'features/notifications/notifications_page.dart';
@@ -81,6 +83,68 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder:(_)=>SalesWorkspacePage(client:client,initialLines:lines),
     ));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    PushNotificationService.setNotificationOpenHandler(_handlePushOpened);
+  }
+
+  Future<void> _handlePushOpened(Map<String,dynamic> data) async {
+    final client=widget.client;
+    if(client==null||!mounted)return;
+    final repository=WorkspaceRepository(client);
+    final invitationId=data['invitation_id']?.toString();
+    final siteId=data['site_id']?.toString();
+    final taskId=data['task_id']?.toString();
+    final conversationId=data['conversation_id']?.toString();
+    final category=data['category']?.toString()??'';
+    if(invitationId!=null||category=='site_invitation'){
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder:(_)=>SiteInvitationsPage(client:client),
+      ));
+      return;
+    }
+    if(taskId!=null&&siteId!=null){
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder:(_)=>SiteTasksPage(client:client,initialSiteId:siteId,initialTaskId:taskId),
+      ));
+      return;
+    }
+    if(siteId!=null){
+      final access=await repository.mySiteAccess();
+      if(!mounted)return;
+      final match=access.where((item)=>item.site.id==siteId);
+      if(match.isNotEmpty){
+        if(conversationId!=null||category.startsWith('chat_')||
+          category=='site_completed'||category=='site_reopened'||category=='site_role_changed'){
+          await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder:(_)=>SiteCollaborationPage(client:client,repository:repository,site:match.first.site),
+          ));
+        }else{
+          await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder:(_)=>SiteReportsPage(client:client,repository:repository,access:match.first),
+          ));
+        }
+        return;
+      }
+    }
+    final organizations=await repository.organizations();
+    if(!mounted)return;
+    OrganizationSummary? organization;
+    final organizationId=data['organization_id']?.toString();
+    if(organizationId!=null){
+      for(final item in organizations){if(item.id==organizationId){organization=item;break;}}
+    }
+    organization??=organizations.isEmpty?null:organizations.first;
+    if(organization!=null){
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder:(_)=>NotificationsPage(client:client,organization:organization!),
+      ));
+    }else{
+      RenovaFeedback.show(context,message:'Notification reçue. Ouvrez vos notifications pour consulter les détails.',kind:FeedbackKind.information);
+    }
   }
 
   @override
