@@ -193,8 +193,8 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
   );
 }
 
-IconData _historyIcon(String status)=>switch(status){'accepted'=>Icons.check_circle_outline,'declined'=>Icons.cancel_outlined,'revoked'=>Icons.block_outlined,'expired'=>Icons.timer_off_outlined,_=>Icons.info_outline};
-String _historyStatus(String status)=>switch(status){'accepted'=>'Acceptée','declined'=>'Refusée','revoked'=>'Révoquée','expired'=>'Expirée',_=>status};
+IconData _historyIcon(String status)=>switch(status){'accepted'=>Icons.check_circle_outline,'declined'=>Icons.cancel_outlined,'revoked'=>Icons.block_outlined,'expired'=>Icons.timer_off_outlined,'closed'=>Icons.lock_outline,_=>Icons.info_outline};
+String _historyStatus(String status)=>switch(status){'accepted'=>'Acceptée','declined'=>'Refusée','revoked'=>'Révoquée','expired'=>'Expirée','closed'=>'Chantier fermé',_=>status};
 
 String _siteStatus(String status)=>switch(status){'planned'=>'Planifié','active'=>'En cours','paused'=>'En pause','completed'=>'Terminé','archived'=>'Archivé',_=>'Inconnu'};
 
