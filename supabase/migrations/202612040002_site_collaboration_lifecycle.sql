@@ -198,6 +198,11 @@ revoke all on function public.guard_site_lifecycle_update() from public,anon,aut
 alter table public.site_invitations
   add column if not exists permission_keys text[] not null default '{}';
 
+alter table public.site_members drop constraint if exists site_members_role_key_check;
+alter table public.site_members add constraint site_members_role_key_check
+  check (role_key in ('engineer','architect','project_manager','site_supervisor','mason','artisan',
+    'contractor','technician','supplier','owner','client','member','laborer'));
+
 create or replace function public.create_site_invitation_v2(
   p_site_id uuid,p_invited_email text,p_role_key text,p_token_hash text,
   p_invitation_code text,p_expires_at timestamptz,
@@ -363,6 +368,46 @@ begin
 end;
 $$;
 
+
+create or replace function public.accept_site_invitation_by_id(p_invitation_id uuid)
+returns table(site_id uuid,role_key text)
+language plpgsql security definer set search_path = ''
+as $
+declare v_inv public.site_invitations%rowtype; v_site public.construction_sites%rowtype; v_email text;
+  v_existing public.site_members%rowtype; v_permission text;
+begin
+  if (select auth.uid()) is null then raise exception 'Authentification requise.' using errcode='42501'; end if;
+  select lower(email) into v_email from auth.users where id=(select auth.uid());
+  select s.* into v_site from public.construction_sites s
+    join public.site_invitations i on i.site_id=s.id
+    where i.id=p_invitation_id for update of s;
+  if not found then raise exception 'Invitation introuvable.' using errcode='P0002'; end if;
+  select * into v_inv from public.site_invitations where id=p_invitation_id for update;
+  if v_inv.accepted_at is not null or v_inv.revoked_at is not null or v_inv.expires_at<=now()
+     or lower(v_inv.invited_email) is distinct from v_email then
+    raise exception 'Invitation invalide, expirée ou destinée à une autre adresse.' using errcode='42501';
+  end if;
+  if v_site.status not in ('planned','active') then raise exception 'Ce chantier est fermé aux nouvelles adhésions.' using errcode='55000'; end if;
+  select * into v_existing from public.site_members where site_id=v_site.id and user_id=(select auth.uid()) for update;
+  if found and v_existing.status='active' then raise exception 'Vous êtes déjà membre de ce chantier.' using errcode='55000'; end if;
+  insert into public.site_members(site_id,organization_id,user_id,role_key,can_view_finances,can_view_documents,can_post_observations)
+  values(v_site.id,v_site.organization_id,(select auth.uid()),v_inv.role_key,v_inv.can_view_finances,v_inv.can_view_documents,v_inv.can_post_observations)
+  on conflict on constraint site_members_pkey do update set role_key=excluded.role_key,status='active',
+    revoked_at=null,can_view_finances=excluded.can_view_finances,can_view_documents=excluded.can_view_documents,
+    can_post_observations=excluded.can_post_observations,joined_at=now();
+  foreach v_permission in array v_inv.permission_keys loop
+    insert into public.site_member_permissions(site_id,user_id,permission_key,granted_by)
+    values(v_site.id,(select auth.uid()),v_permission,v_inv.invited_by)
+    on conflict(site_id,user_id,permission_key) do update set granted_by=excluded.granted_by,created_at=now();
+  end loop;
+  update public.site_invitations set accepted_at=now() where id=v_inv.id;
+  insert into public.audit_logs(organization_id,actor_id,action,entity_type,entity_id,metadata)
+    values(v_site.organization_id,(select auth.uid()),'site.invitation_accepted','site_invitation',v_inv.id,
+      jsonb_build_object('site_id',v_site.id,'role_key',v_inv.role_key));
+  return query select v_site.id,v_inv.role_key;
+end;
+$;
+
 create or replace function public.set_site_member_permission(
   p_site_id uuid,p_user_id uuid,p_permission_key text,p_granted boolean
 ) returns void language plpgsql security definer set search_path = ''
@@ -423,12 +468,12 @@ $$;
 create or replace function public.my_site_invitations()
 returns table(invitation_id uuid,site_id uuid,site_name text,site_address text,site_city text,
   inviter_name text,role_key text,can_view_finances boolean,can_view_documents boolean,
-  can_post_observations boolean,permission_keys text[],expires_at timestamptz,token_hash text)
+  can_post_observations boolean,permission_keys text[],expires_at timestamptz)
 language sql security definer set search_path = ''
 as $
   select i.id,s.id,s.name,s.address,s.city,coalesce(p.full_name,'Responsable du chantier'),
     i.role_key,i.can_view_finances,i.can_view_documents,i.can_post_observations,
-    i.permission_keys,i.expires_at,i.token_hash
+    i.permission_keys,i.expires_at
   from public.site_invitations i
   join public.construction_sites s on s.id=i.site_id
   left join public.profiles p on p.id=i.invited_by
@@ -856,6 +901,7 @@ revoke all on function public.my_site_invitations() from public,anon;
 grant execute on function public.my_site_invitations() to authenticated;
 revoke all on function public.create_site_invitation_v2(uuid,text,text,text,text,timestamptz,boolean,boolean,boolean,text[]) from public,anon;
 revoke all on function public.preview_site_invitation(text) from public,anon;
+revoke all on function public.accept_site_invitation_by_id(uuid) from public,anon;
 revoke all on function public.accept_site_invitation(text) from public,anon;
 revoke all on function public.revoke_site_invitation(uuid) from public,anon;
 revoke all on function public.set_site_member_permission(uuid,uuid,text,boolean) from public,anon;
@@ -870,6 +916,7 @@ revoke all on function public.create_site_private_conversation(uuid,uuid[],text)
 revoke all on function public.send_site_message(uuid,text,uuid,uuid[]) from public,anon;
 grant execute on function public.create_site_invitation_v2(uuid,text,text,text,text,timestamptz,boolean,boolean,boolean,text[]) to authenticated;
 grant execute on function public.preview_site_invitation(text) to authenticated;
+grant execute on function public.accept_site_invitation_by_id(uuid) to authenticated;
 grant execute on function public.accept_site_invitation(text) to authenticated;
 grant execute on function public.revoke_site_invitation(uuid) to authenticated;
 grant execute on function public.set_site_member_permission(uuid,uuid,text,boolean) to authenticated;
