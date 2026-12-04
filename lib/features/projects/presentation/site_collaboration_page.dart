@@ -448,7 +448,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
         path:path,
       );
       if(!mounted){await _recorder.cancel();return;}
-      setState(()=>{_isRecording=true,_recordingPath=path,_recordingSeconds=0});
+      setState((){_isRecording=true;_recordingPath=path;_recordingSeconds=0;});
       _recordingTimer?.cancel();
       _recordingTimer=Timer.periodic(const Duration(seconds:1),(_){
         if(!mounted||!_isRecording)return;
@@ -464,8 +464,8 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     if(!_isRecording)return;
     _recordingTimer?.cancel();
     final path=_recordingPath;
+    if(mounted)setState((){_isRecording=false;_recordingPath=null;_recordingSeconds=0;});
     try{await _recorder.cancel();}catch(_){}
-    if(mounted)setState(()=>{_isRecording=false,_recordingPath=null,_recordingSeconds=0});
     if(path!=null){
       try{await File(path).delete();}catch(_){}
     }
@@ -474,12 +474,16 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   Future<void> _stopVoiceRecording() async {
     if(!_isRecording||_uploadingVoice)return;
     _recordingTimer?.cancel();
+    final fallback=_recordingPath;
+    if(mounted)setState((){_isRecording=false;_recordingPath=null;_uploadingVoice=true;});
     String? path;
     try{path=await _recorder.stop();}catch(error){
-      if(mounted)RenovaFeedback.show(context,message:'Impossible de terminer l’enregistrement : $error',kind:FeedbackKind.error);
+      if(mounted){
+        setState(()=>_uploadingVoice=false);
+        RenovaFeedback.show(context,message:'Impossible de terminer l’enregistrement : $error',kind:FeedbackKind.error);
+      }
+      return;
     }
-    final fallback=_recordingPath;
-    if(mounted)setState(()=>{_isRecording=false,_recordingPath=null,_uploadingVoice=true});
     final finalPath=path??fallback;
     if(finalPath==null){
       if(mounted)setState(()=>_uploadingVoice=false);
@@ -515,13 +519,13 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
         bytes:bytes,
       );
       if(mounted){
-        setState(()=>{
-          _uploadingVoice=false,
-          _replyTo=null,
-          _replyPreview=null,
-          _mentions.clear(),
-          _messages=widget.repository.siteMessages(conversationId),
-          _attachments=widget.repository.siteMessageAttachments(conversationId),
+        setState((){
+          _uploadingVoice=false;
+          _replyTo=null;
+          _replyPreview=null;
+          _mentions.clear();
+          _messages=widget.repository.siteMessages(conversationId);
+          _attachments=widget.repository.siteMessageAttachments(conversationId);
         });
         RenovaFeedback.show(context,message:'Note vocale envoyée.',kind:FeedbackKind.success);
       }
