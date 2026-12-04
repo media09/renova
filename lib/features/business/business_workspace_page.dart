@@ -5,6 +5,7 @@ import '../accounting/accounting_workspace_page.dart';
 import '../inventory/inventory_workspace_page.dart';
 import '../procurement/purchase_orders_page.dart';
 import '../sales/sales_workspace_page.dart';
+import '../tenders/tender_workspace_page.dart';
 import '../documents/documents_workspace_page.dart';
 import '../workforce/workforce_workspace_page.dart';
 import '../marketplace/marketplace_page.dart';
@@ -34,6 +35,7 @@ const _modules=[
  _BusinessModule('Personnel','Équipe et collaborateurs','employees',Icons.groups_outlined,'members.manage',[
   _FieldSpec('full_name','Nom complet'),_FieldSpec('job_title','Fonction',required:false),_FieldSpec('phone','Téléphone',required:false),_FieldSpec('employee_number','Matricule',required:false)]),
  _BusinessModule('Comptabilité','Plan de comptes et journal','journal_entries',Icons.account_balance_outlined,'finance.read',const []),
+ _BusinessModule('Appels d’offres et soumissions','DQE, offres techniques et financières, suivi des marchés','tenders',Icons.gavel_outlined,'projects.manage',const []),
  _BusinessModule('Devis','Propositions commerciales','quotations',Icons.request_quote_outlined,'finance.read',const []),
  _BusinessModule('Factures','Facturation et règlements','invoices',Icons.receipt_outlined,'finance.read',const []),
  _BusinessModule('Achats','Commandes fournisseurs','purchase_orders',Icons.shopping_cart_outlined,'inventory.manage',const []),
@@ -127,6 +129,10 @@ class _BusinessWorkspacePageState extends State<BusinessWorkspacePage> {
   }
   if(module.table=='documents'){
    await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>DocumentsWorkspacePage(client:widget.client)));
+   return;
+  }
+  if(module.table=='tenders'){
+   await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>TenderWorkspacePage(client:widget.client)));
    return;
   }
   if(module.table=='quotations'||module.table=='invoices'){
