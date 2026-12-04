@@ -1,3 +1,5 @@
+drop function if exists public.my_site_invitations();
+
 create or replace function public.my_site_invitations()
 returns table(invitation_id uuid,site_id uuid,site_name text,site_address text,site_city text,
   inviter_name text,role_key text,can_view_finances boolean,can_view_documents boolean,
