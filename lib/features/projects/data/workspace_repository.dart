@@ -718,6 +718,11 @@ class WorkspaceRepository {
     return (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
   }
 
+  Future<List<Map<String,dynamic>>> mySiteInvitationHistory() async {
+    final rows=await _client.rpc('my_site_invitation_history');
+    return (rows as List).map((r)=>Map<String,dynamic>.from(r as Map)).toList();
+  }
+
   Future<Map<String, dynamic>> previewSiteInvitation(String code) async {
     final response = await _client.functions.invoke(
       'preview-site-invitation',
