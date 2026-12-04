@@ -760,7 +760,6 @@ class _ProjectSitesPageState extends State<ProjectSitesPage> {
       'reports.publish': 'Publier les rapports',
       'chat.post': 'Participer aux discussions',
       'documents.manage': 'Gérer les documents',
-      'finance.read': 'Consulter les finances',
     };
     try {
       final values = await showDialog<Map<String, Object>?>(
