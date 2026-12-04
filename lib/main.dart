@@ -95,8 +95,7 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
         onOpenManagement: () => setState(() => _selectedIndex = 5),
       ),
       1 => CalculatorToolkitPage(onAddToQuotation: _openCalculationQuotation),
-      6 => const ArchitectWorkspacePage(),
-      7 => const BeamLaboratoryPage(),
+      6 => const _ToolsHubPage(),
       2 => widget.client == null
           ? const Center(child: Text('Connectez votre compte pour consulter vos projets.'))
           : ProjectsPage(client: widget.client!),
@@ -157,6 +156,10 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
                 NavigationDestination(
                   icon: Icon(Icons.business_center_outlined),
                   label: 'Gestion',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.construction_outlined),
+                  label: 'Outils',
                 ),
               ],
             ),
@@ -1284,6 +1287,12 @@ class _SideNavigation extends StatelessWidget {
           selected: selectedIndex == 5,
           onTap: () => onSelect(5),
         ),
+        _NavItem(
+          icon: Icons.construction_outlined,
+          label: 'Outils techniques',
+          selected: selectedIndex == 6,
+          onTap: () => onSelect(6),
+        ),
         const Spacer(),
         const Padding(
           padding: EdgeInsets.all(20),
@@ -1324,6 +1333,107 @@ class _NavItem extends StatelessWidget {
         selectedTileColor: colors.primaryContainer.withValues(alpha: 0.65),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         onTap: onTap,
+      ),
+    );
+  }
+}
+
+
+class _ToolsHubPage extends StatelessWidget {
+  const _ToolsHubPage();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Text('ESPACE TECHNIQUE', style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: colors.primary, letterSpacing: 1.4, fontWeight: FontWeight.w800,
+        )),
+        const SizedBox(height: 8),
+        Text('Concevoir et expérimenter', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        Text('Retrouvez ici les outils spécialisés de RENOVA. Les modules s’ouvrent dans leur propre espace afin de garder la navigation mobile simple.',
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
+        const SizedBox(height: 20),
+        _ToolLaunchCard(
+          icon: Icons.architecture_rounded,
+          title: 'RENOVA ARCHITECT',
+          subtitle: 'Études préliminaires et conception de plans',
+          description: 'Préparer une première distribution des pièces à partir des dimensions du terrain.',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const ArchitectWorkspacePage(),
+          )),
+        ),
+        const SizedBox(height: 12),
+        _ToolLaunchCard(
+          icon: Icons.science_outlined,
+          title: 'RENOVA LAB',
+          subtitle: 'Laboratoire de résistance des matériaux',
+          description: 'Explorer le comportement pédagogique d’une poutre sous charge répartie.',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const BeamLaboratoryPage(),
+          )),
+        ),
+      ],
+    );
+  }
+}
+
+class _ToolLaunchCard extends StatelessWidget {
+  const _ToolLaunchCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.description,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String description;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: colors.onPrimaryContainer),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 3),
+                    Text(subtitle, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.primary, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    Text(description, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.arrow_forward_ios_rounded, size: 16),
+            ],
+          ),
+        ),
       ),
     );
   }
