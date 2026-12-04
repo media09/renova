@@ -21,7 +21,9 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   bool _isPrimary=false;
   bool _canManageMembers=false;
   bool _canManageTeams=false;
-  bool _loading=false;
+  bool _canManageTasks=false;
+  bool _canReadChat=false;
+  bool _canPostChat=false;
   String? _currentStatus;
   late Future<List<Map<String,dynamic>>> _teams=widget.repository.siteTeams(widget.site.id);
   late Future<List<Map<String,dynamic>>> _members=_loadMembers();
@@ -45,8 +47,11 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
         widget.client.rpc('is_site_primary_admin',params:{'p_site_id':widget.site.id}),
         widget.client.rpc('can_manage_site_members',params:{'p_site_id':widget.site.id}),
         widget.client.rpc('has_site_permission',params:{'p_site_id':widget.site.id,'p_permission':'teams.manage'}),
+        widget.client.rpc('has_site_permission',params:{'p_site_id':widget.site.id,'p_permission':'tasks.manage'}),
+        widget.client.rpc('has_site_permission',params:{'p_site_id':widget.site.id,'p_permission':'chat.read'}),
+        widget.client.rpc('has_site_permission',params:{'p_site_id':widget.site.id,'p_permission':'chat.post'}),
       ]);
-      if(mounted)setState((){_isPrimary=values[0]==true;_canManageMembers=values[1]==true;_canManageTeams=values[2]==true||values[0]==true;});
+      if(mounted)setState((){_isPrimary=values[0]==true;_canManageMembers=values[1]==true;_canManageTeams=values[2]==true||values[0]==true;_canManageTasks=values[3]==true||values[0]==true;_canReadChat=values[4]==true;_canPostChat=values[5]==true;});
     } catch (_) {}
   }
   Future<List<Map<String,dynamic>>> _loadMembers() => widget.repository.siteMemberDirectory(widget.site.id);
@@ -497,7 +502,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
       Expanded(child:Text(_conversationId==null?'Discussion générale':'Conversation sélectionnée',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700))),
       IconButton(onPressed:_searchMessages,tooltip:'Rechercher',icon:const Icon(Icons.search)),
       IconButton(onPressed:()=>setState((){_messages=_conversationId==null?null:widget.repository.siteMessages(_conversationId!);_attachments=_conversationId==null?null:widget.repository.siteMessageAttachments(_conversationId!);_conversations=widget.repository.siteConversations(widget.site.id);}),icon:const Icon(Icons.refresh)),
-      IconButton(onPressed:_startPrivateConversation,tooltip:'Nouvelle conversation privée',icon:const Icon(Icons.person_add_alt_1)),
+      IconButton(onPressed:_canPostChat?_startPrivateConversation:null,tooltip:'Nouvelle conversation privée',icon:const Icon(Icons.person_add_alt_1)),
     ])),
     FutureBuilder<List<Map<String,dynamic>>>(future:_conversations,builder:(context,snapshot){
       if(!snapshot.hasData)return const SizedBox.shrink();
@@ -549,10 +554,10 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     if(_mentions.isNotEmpty)
       Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:4),child:Text('${_mentions.length} mention(s) ajoutée(s)',style:Theme.of(context).textTheme.labelSmall)),
     SafeArea(top:false,child:Padding(padding:const EdgeInsets.fromLTRB(8,8,8,12),child:Row(children:[
-      IconButton(onPressed:_shareFile,tooltip:'Joindre un fichier ou une note vocale',icon:const Icon(Icons.attach_file)),
-      IconButton(onPressed:_mentionMember,tooltip:'Mentionner un membre',icon:const Icon(Icons.alternate_email)),
-      Expanded(child:TextField(controller:_message,minLines:1,maxLines:4,decoration:const InputDecoration(hintText:'Écrire un message…',border:OutlineInputBorder()))),
-      const SizedBox(width:6),IconButton.filled(onPressed:_send,icon:const Icon(Icons.send_rounded)),
+      IconButton(onPressed:_canPostChat?_shareFile:null,tooltip:'Joindre un fichier ou une note vocale',icon:const Icon(Icons.attach_file)),
+      IconButton(onPressed:_canPostChat?_mentionMember:null,tooltip:'Mentionner un membre',icon:const Icon(Icons.alternate_email)),
+      Expanded(child:TextField(controller:_message,enabled:_canPostChat,minLines:1,maxLines:4,decoration:const InputDecoration(hintText:'Écrire un message…',border:OutlineInputBorder()))),
+      const SizedBox(width:6),IconButton.filled(onPressed:_canPostChat?_send:null,icon:const Icon(Icons.send_rounded)),
     ]))),
   ]);
 
