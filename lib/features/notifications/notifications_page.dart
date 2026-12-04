@@ -160,7 +160,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
               category == 'site_role_changed') {
             await Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => SiteCollaborationPage(
-                client:widget.client,repository:repository,site:matches.first.site,
+                client:widget.client,repository:repository,site:matches.first.site,initialConversationId:conversationId,
               ),
             ));
           } else {
