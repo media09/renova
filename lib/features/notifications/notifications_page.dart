@@ -128,7 +128,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final siteId = payload['site_id']?.toString();
     final taskId = payload['task_id']?.toString();
     final quotationId = payload['quotation_id']?.toString();
-    final invitationId = payload['invitation_id']?.toString();
     final conversationId = payload['conversation_id']?.toString();
     final category = (item['category'] ?? '').toString();
 
