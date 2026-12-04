@@ -40,6 +40,12 @@ jobs:
             ${{ runner.os }}-gradle-
       - name: Installer les dépendances
         run: flutter pub get
+      - name: Archiver le lockfile résolu
+        uses: actions/upload-artifact@v4
+        with:
+          name: renova-pubspec-lock
+          path: pubspec.lock
+          retention-days: 7
       - name: Générer les icônes Android et iOS
         run: dart run flutter_launcher_icons
       - name: Vérifier le code Dart
