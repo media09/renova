@@ -497,7 +497,9 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     setState((){_mentions.addAll(result);_message.text='${_message.text} ${names.map((n)=>'@$n').join(' ')} ';});
   }
 
-  Widget _chatTab()=>Column(children:[
+  Widget _chatTab(){
+    if(!_canReadChat)return const Center(child:Card(child:Padding(padding:EdgeInsets.all(20),child:Text('Vous ne disposez pas de la permission de consulter les discussions de ce chantier.'))));
+    return Column(children:[
     Padding(padding:const EdgeInsets.fromLTRB(12,12,12,4),child:Row(children:[
       Expanded(child:Text(_conversationId==null?'Discussion générale':'Conversation sélectionnée',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700))),
       IconButton(onPressed:_searchMessages,tooltip:'Rechercher',icon:const Icon(Icons.search)),
@@ -560,7 +562,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
       const SizedBox(width:6),IconButton.filled(onPressed:_canPostChat?_send:null,icon:const Icon(Icons.send_rounded)),
     ]))),
   ]);
-
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
