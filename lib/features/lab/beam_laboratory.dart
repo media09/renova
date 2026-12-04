@@ -43,10 +43,10 @@ class BeamLaboratory {
 
     final widthM = widthMm / 1000;
     final heightM = heightMm / 1000;
-    final inertia = widthM * math.pow(heightM, 3) / 12;
+    final inertia = (widthM * math.pow(heightM, 3) / 12).toDouble();
     final elasticModulusKnPerM2 = elasticModulusGpa * 1000000;
     final reaction = uniformLoadKnPerM * spanM / 2;
-    final maxMoment = uniformLoadKnPerM * math.pow(spanM, 2) / 8;
+    final maxMoment = (uniformLoadKnPerM * math.pow(spanM, 2) / 8).toDouble();
     final maxDeflectionM = 5 * uniformLoadKnPerM * math.pow(spanM, 4) /
         (384 * elasticModulusKnPerM2 * inertia);
 
