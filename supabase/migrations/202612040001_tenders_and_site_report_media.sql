@@ -125,3 +125,47 @@ begin
 end $$;
 revoke all on function public.publish_site_milestone_report_version(uuid,uuid,numeric) from public,anon;
 grant execute on function public.publish_site_milestone_report_version(uuid,uuid,numeric) to authenticated;
+
+
+-- Winning an offer creates the execution project and initial construction site.
+alter table public.tenders
+ add column if not exists project_id uuid references public.projects(id) on delete set null;
+alter table public.tenders
+ add column if not exists site_id uuid references public.construction_sites(id) on delete set null;
+
+create or replace function public.update_tender_status(
+ p_tender_id uuid,p_status text,p_decision_notes text default null
+) returns void
+language plpgsql security definer set search_path=''
+as $$
+declare
+ v_org uuid; v_old text; v_title text; v_desc text; v_location text;
+ v_budget numeric; v_project uuid; v_site uuid; v_user uuid;
+begin
+ v_user:=(select auth.uid());
+ if v_user is null then raise exception 'Authentification requise.' using errcode='42501'; end if;
+ if p_status not in ('submitted','won','lost','cancelled') then raise exception 'Statut non valide.' using errcode='22023'; end if;
+ select organization_id,status,title,description,project_location,proposed_total,project_id,site_id
+ into v_org,v_old,v_title,v_desc,v_location,v_budget,v_project,v_site
+ from public.tenders where id=p_tender_id for update;
+ if v_org is null or not public.has_organization_permission(v_org,'projects.manage') then
+  raise exception 'Permission insuffisante.' using errcode='42501';
+ end if;
+ if v_old='draft' and p_status not in ('submitted','cancelled') then
+  raise exception 'Soumettez le dossier avant de saisir la décision du client.' using errcode='55000';
+ end if;
+ if p_status='won' and v_project is null then
+  insert into public.projects(organization_id,name,description,status,currency_code,budget,created_by)
+  values(v_org,v_title,coalesce(v_desc,'Marché remporté - dossier de soumission RENOVA'),'planning','XAF',v_budget,v_user)
+  returning id into v_project;
+  insert into public.construction_sites(organization_id,project_id,name,address,city,status,created_by)
+  values(v_org,v_project,v_title,v_location,v_location,'active',v_user)
+  returning id into v_site;
+ end if;
+ update public.tenders set status=p_status,decision_notes=p_decision_notes,
+  awarded_at=case when p_status='won' then coalesce(awarded_at,now()) else awarded_at end,
+  project_id=coalesce(project_id,v_project),site_id=coalesce(site_id,v_site),updated_at=now()
+ where id=p_tender_id;
+end $$;
+revoke all on function public.update_tender_status(uuid,text,text) from public,anon;
+grant execute on function public.update_tender_status(uuid,text,text) to authenticated;
