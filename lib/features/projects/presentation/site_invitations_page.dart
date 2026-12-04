@@ -16,6 +16,7 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
   late final WorkspaceRepository _repository = WorkspaceRepository(widget.client);
   final _code = TextEditingController();
   late Future<List<Map<String, dynamic>>> _pending = _repository.mySiteInvitations();
+  late Future<List<Map<String,dynamic>>> _history = _repository.mySiteInvitationHistory();
   bool _checking = false;
 
   @override
@@ -24,7 +25,7 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
     super.dispose();
   }
 
-  void _reload() => setState(() => _pending = _repository.mySiteInvitations());
+  void _reload() => setState(() { _pending = _repository.mySiteInvitations(); _history = _repository.mySiteInvitationHistory(); });
 
   Future<void> _checkCode() async {
     if (_checking) return;
@@ -167,11 +168,34 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
           ]);
         },
       ),
+      const SizedBox(height:22),
+      Text('Historique des invitations',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
+      const SizedBox(height:8),
+      FutureBuilder<List<Map<String,dynamic>>>(
+        future:_history,
+        builder:(context,snapshot){
+          if(snapshot.hasError)return const Text('L’historique n’a pas pu être chargé.');
+          if(!snapshot.hasData)return const Padding(padding:EdgeInsets.all(12),child:Center(child:CircularProgressIndicator()));
+          final rows=snapshot.data!.where((r)=>r['invitation_status']!='pending').toList();
+          if(rows.isEmpty)return const Card(child:Padding(padding:EdgeInsets.all(16),child:Text('Aucune invitation passée pour le moment.')));
+          return Column(children:[
+            for(final item in rows)
+              Card(child:ListTile(
+                leading:Icon(_historyIcon(item['invitation_status']?.toString()??'')),
+                title:Text(item['site_name']?.toString()??'Chantier'),
+                subtitle:Text('${_role(item['role_key']?.toString()??'')} · ${_historyStatus(item['invitation_status']?.toString()??'')}'),
+                trailing:Text(_date(item['created_at']?.toString())),
+              )),
+          ]);
+        },
+      ),
     ]),
   );
 }
 
-String _siteStatus(String status)=>switch(status){'planned'=>'Planifié','active'=>'En cours','paused'=>'En pause','completed'=>'Terminé','archived'=>'Archivé',_=>'Inconnu'};
+IconData _historyIcon(String status)=>switch(status){'accepted'=>Icons.check_circle_outline,'declined'=>Icons.cancel_outlined,'revoked'=>Icons.block_outlined,'expired'=>Icons.timer_off_outlined,_=>Icons.info_outline};
+String _historyStatus(String status)=>switch(status){'accepted'=>'Acceptée','declined'=>'Refusée','revoked'=>'Révoquée','expired'=>'Expirée',_=>status};
+\nString _siteStatus(String status)=>switch(status){'planned'=>'Planifié','active'=>'En cours','paused'=>'En pause','completed'=>'Terminé','archived'=>'Archivé',_=>'Inconnu'};
 
 String _role(String role) => switch(role) {
   'engineer'=>'Ingénieur','architect'=>'Architecte','project_manager'=>'Chef de projet',
