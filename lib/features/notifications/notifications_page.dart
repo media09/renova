@@ -6,6 +6,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/feedback/renova_feedback.dart';
 import '../projects/data/workspace_repository.dart';
 import '../projects/presentation/site_tasks_page.dart';
+import '../projects/presentation/site_collaboration_page.dart';
+import '../projects/presentation/site_invitations_page.dart';
 import '../owner_portal/site_reports_page.dart';
 import '../sales/sales_workspace_page.dart';
 
@@ -126,8 +128,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final siteId = payload['site_id']?.toString();
     final taskId = payload['task_id']?.toString();
     final quotationId = payload['quotation_id']?.toString();
+    final invitationId = payload['invitation_id']?.toString();
+    final conversationId = payload['conversation_id']?.toString();
+    final category = (item['category'] ?? '').toString();
 
     try {
+      if (invitationId != null || category == 'site_invitation') {
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SiteInvitationsPage(client:widget.client)));
+        return;
+      }
       if (taskId != null && siteId != null) {
         await Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => SiteTasksPage(client: widget.client, initialSiteId: siteId, initialTaskId: taskId),
@@ -146,13 +155,23 @@ class _NotificationsPageState extends State<NotificationsPage> {
         final matches = accessList.where((access) => access.site.id == siteId);
         if (!mounted) return;
         if (matches.isNotEmpty) {
-          await Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => SiteReportsPage(
-              client: widget.client,
-              repository: repository,
-              access: matches.first,
-            ),
-          ));
+          if (conversationId != null || category.startsWith('chat_') ||
+              category == 'site_completed' || category == 'site_reopened' ||
+              category == 'site_role_changed') {
+            await Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => SiteCollaborationPage(
+                client:widget.client,repository:repository,site:matches.first.site,
+              ),
+            ));
+          } else {
+            await Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => SiteReportsPage(
+                client: widget.client,
+                repository: repository,
+                access: matches.first,
+              ),
+            ));
+          }
           return;
         }
       }
@@ -316,7 +335,10 @@ class _NotificationCard extends StatelessWidget {
       'site_report' || 'site_report_published' => Icons.assignment_turned_in_outlined,
       'site_observation' || 'observation_response' => Icons.comment_outlined,
       'quotation' || 'quotation_response' => Icons.request_quote_outlined,
-      'task' || 'task_assigned' || 'task_status' || 'task_claimed' || 'task_released' => Icons.task_alt_outlined,
+      'task' || 'task_assigned' || 'task_status' || 'task_claimed' || 'task_released' || 'task_response' || 'task_reminder' => Icons.task_alt_outlined,
+      'site_invitation' || 'site_invitation_declined' => Icons.group_add_outlined,
+      'chat_message' || 'chat_mention' => Icons.forum_outlined,
+      'site_completed' || 'site_reopened' || 'site_role_changed' || 'site_access_revoked' => Icons.construction_outlined,
       'payment' => Icons.payments_outlined,
       _ => Icons.notifications_none_rounded,
     };
