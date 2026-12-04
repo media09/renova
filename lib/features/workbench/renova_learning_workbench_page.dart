@@ -157,7 +157,7 @@ class _RenovaLearningWorkbenchPageState extends State<RenovaLearningWorkbenchPag
   Widget _moduleForm() {
     final isAcademy = _module == 0, isMaterials = _module == 1, isSimulator = _module == 2;
     final isPlan = _module == 3, isChallenge = _module == 4;
-    final first = isMaterials ? 'Charge de rupture (kN)' : isSimulator ? 'Budget unitaire (FCFA)' : isPlan ? 'Longueur mesurée (unité)' : 'Score obtenu';
+    final first = isMaterials ? 'Charge de rupture (kN)' : isSimulator ? 'Coût unitaire (FCFA)' : isPlan ? 'Longueur mesurée (unité)' : 'Score obtenu';
     final second = isMaterials ? '—' : isSimulator ? 'Quantité de ressources' : isPlan ? 'Largeur mesurée (unité)' : 'Score maximal';
     final third = isMaterials ? 'Surface chargée (mm²)' : isSimulator ? 'Retard (jours)' : isPlan ? 'Mètres par unité (échelle)' : '';
     if (isAcademy || _module == 5) {
