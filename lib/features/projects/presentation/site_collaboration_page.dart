@@ -75,7 +75,9 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   Future<void> _manageTeam(Map<String,dynamic> team) async {
     final members=await _members;
     if(!mounted)return;
-    final selected=<String>{};
+    final existing=(team['site_team_members'] as List? ?? const [])
+      .map((m)=>(m as Map)['user_id'] as String).toSet();
+    final selected=<String>{...existing};
     final result=await showDialog<List<String>?>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(
       title:Text('Membres · ${team['name']}'),
       content:SizedBox(width:420,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
@@ -87,11 +89,17 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
             subtitle:Text(_role(member['role_key']?.toString()??'')),
           ),
       ]))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Annuler')),FilledButton(onPressed:()=>Navigator.pop(ctx,selected.toList()),child:const Text('Ajouter sélection'))],
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Annuler')),FilledButton(onPressed:()=>Navigator.pop(ctx,selected.toList()),child:const Text('Enregistrer'))],
     )));
     if(result==null)return;
     try{
-      for(final userId in result){await widget.repository.setSiteTeamMember(teamId:team['id'] as String,userId:userId,added:true);}
+      final next=result.toSet();
+      for(final userId in existing.difference(next)){
+        await widget.repository.setSiteTeamMember(teamId:team['id'] as String,userId:userId,added:false);
+      }
+      for(final userId in next.difference(existing)){
+        await widget.repository.setSiteTeamMember(teamId:team['id'] as String,userId:userId,added:true);
+      }
       _reloadTeams();if(mounted)RenovaFeedback.show(context,message:'Composition de l’équipe mise à jour.',kind:FeedbackKind.success);
     }catch(e){if(mounted)RenovaFeedback.show(context,message:_error(e),kind:FeedbackKind.error);}
   }
