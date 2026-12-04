@@ -44,22 +44,19 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
 
   Future<void> _loadFinancePermission() async {
     try {
-      final results = await Future.wait([
-        widget.client.rpc('has_site_permission', params: {
-          'p_site_id': widget.access.site.id,
-          'p_permission': 'finance.read',
-        }),
-        widget.client.from('construction_sites').select('organization_id')
-            .eq('id', widget.access.site.id).single(),
-      ]);
-      final site = Map<String, dynamic>.from(results[1] as Map);
+      final canView = await widget.client.rpc('has_site_permission', params: {
+        'p_site_id': widget.access.site.id,
+        'p_permission': 'finance.read',
+      });
+      final site = await widget.client.from('construction_sites')
+          .select('organization_id').eq('id', widget.access.site.id).single();
       final canManage = await widget.client.rpc('has_organization_permission', params: {
         'p_organization_id': site['organization_id'],
         'p_permission': 'finance.manage',
       });
       if (!mounted) return;
       setState(() {
-        _canViewFinances = results[0] == true;
+        _canViewFinances = canView == true;
         _canGrantFinances = canManage == true;
         _financeSummary = _canViewFinances ? _loadFinanceSummary() : null;
       });
