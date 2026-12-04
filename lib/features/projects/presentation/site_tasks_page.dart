@@ -314,6 +314,23 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                                         ],
                                       ),
                                     ),
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 14, right: 10, bottom: 8),
+                                    child: Row(children: [
+                                      TextButton.icon(
+                                        onPressed: () => _showTaskAssignments(task),
+                                        icon: const Icon(Icons.fact_check_outlined, size: 17),
+                                        label: const Text('Suivi individuel'),
+                                      ),
+                                      const Spacer(),
+                                      if (_canManageTasks)
+                                        TextButton.icon(
+                                          onPressed: () => _manageTaskAssignments(task),
+                                          icon: const Icon(Icons.group_add_outlined, size: 17),
+                                          label: const Text('Affecter'),
+                                        ),
+                                    ]),
+                                  ),
                                 ],
                               ),
                             ),
@@ -598,6 +615,139 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
       }
     }
   }
+
+
+  Future<void> _manageTaskAssignments(SiteTaskSummary task) async {
+    if (_selected == null) return;
+    try {
+      final memberRows = await widget.client.from('site_members')
+          .select('user_id,role_key,profiles(full_name)')
+          .eq('site_id', _selected!.site.id).eq('status','active');
+      final teams = await _repository.siteTeams(_selected!.site.id);
+      if (!mounted) return;
+      final users = memberRows.map((row)=>Map<String,dynamic>.from(row)).toList();
+      final selectedUsers = <String>{};
+      final selectedTeams = <String>{};
+      final result = await showDialog<bool>(context:context,builder:(dialogContext)=>StatefulBuilder(
+        builder:(context,refresh)=>AlertDialog(
+          title:Text('Affecter · ${task.title}'),
+          content:SizedBox(width:460,child:SingleChildScrollView(child:Column(
+            mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+              const Text('Personnes'),
+              for(final member in users)
+                CheckboxListTile(
+                  dense:true,contentPadding:EdgeInsets.zero,
+                  value:selectedUsers.contains(member['user_id']),
+                  onChanged:(v)=>refresh(()=>v==true?selectedUsers.add(member['user_id'] as String):selectedUsers.remove(member['user_id'] as String)),
+                  title:Text(_assignmentMemberName(member)),
+                  subtitle:Text(member['role_key']?.toString()??'Membre'),
+                ),
+              const Divider(),
+              const Text('Équipes'),
+              for(final team in teams)
+                CheckboxListTile(
+                  dense:true,contentPadding:EdgeInsets.zero,
+                  value:selectedTeams.contains(team['id']),
+                  onChanged:(v)=>refresh(()=>v==true?selectedTeams.add(team['id'] as String):selectedTeams.remove(team['id'] as String)),
+                  title:Text(team['name']?.toString()??'Équipe'),
+                ),
+            ],
+          ))),
+          actions:[
+            TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Annuler')),
+            FilledButton(onPressed:selectedUsers.isEmpty&&selectedTeams.isEmpty?null:()=>Navigator.pop(dialogContext,true),child:const Text('Affecter')),
+          ],
+        ),
+      ));
+      if(result!=true)return;
+      final count=await _repository.assignSiteTask(taskId:task.id,userIds:selectedUsers.toList(),teamIds:selectedTeams.toList());
+      if(mounted)RenovaFeedback.show(context,message:'Affectation enregistrée pour $count personne(s).',kind:FeedbackKind.success);
+      if(mounted)_showTaskAssignments(task);
+    }catch(error){
+      if(mounted)RenovaFeedback.show(context,message:error is PostgrestException?error.message:'Les affectations n’ont pas pu être enregistrées.',kind:FeedbackKind.error);
+    }
+  }
+
+  Future<void> _showTaskAssignments(SiteTaskSummary task) async {
+    Future<List<Map<String,dynamic>>> load()=>_repository.taskAssignments(task.id);
+    var future=load();
+    await showDialog<void>(context:context,builder:(dialogContext)=>StatefulBuilder(builder:(context,refresh)=>AlertDialog(
+      title:Text('Suivi individuel · ${task.title}'),
+      content:SizedBox(width:460,child:FutureBuilder<List<Map<String,dynamic>>>(future:future,builder:(context,snapshot){
+        if(snapshot.hasError)return const Text('Impossible de charger le suivi individuel.');
+        if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
+        final rows=snapshot.data!;
+        if(rows.isEmpty)return const Text('Aucune personne n’a encore été affectée à cette tâche.');
+        return SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+          for(final row in rows)
+            ListTile(
+              contentPadding:EdgeInsets.zero,
+              title:Text(_assignmentMemberName(row)),
+              subtitle:Text(_assignmentStatus(row['response_status']?.toString()??'pending')+
+                ((row['response_note'] as String?)?.isNotEmpty==true?' · ${row['response_note']}':'')),
+              trailing:row['user_id']==widget.client.auth.currentUser?.id
+                ?IconButton(tooltip:'Répondre à la tâche',icon:const Icon(Icons.reply_rounded),onPressed:()async{
+                  final updated=await _respondToAssignment(row);
+                  if(updated==true)refresh(()=>future=load());
+                })
+                :null,
+            ),
+        ]));
+      })),
+      actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Fermer'))],
+    )));
+  }
+
+  Future<bool> _respondToAssignment(Map<String,dynamic> assignment) async {
+    var status='acknowledged';
+    final note=TextEditingController();
+    final result=await showDialog<bool>(context:context,builder:(dialogContext)=>StatefulBuilder(builder:(context,refresh)=>AlertDialog(
+      title:const Text('Votre réponse à la tâche'),
+      content:Column(mainAxisSize:MainAxisSize.min,children:[
+        DropdownButtonFormField<String>(
+          initialValue:status,
+          decoration:const InputDecoration(labelText:'Votre réponse'),
+          items:const [
+            DropdownMenuItem(value:'acknowledged',child:Text('J’ai reçu et compris')),
+            DropdownMenuItem(value:'refused',child:Text('Refuser la tâche')),
+            DropdownMenuItem(value:'clarification_requested',child:Text('Demander des précisions')),
+            DropdownMenuItem(value:'in_progress',child:Text('Commencer le travail')),
+            DropdownMenuItem(value:'blocked',child:Text('Signaler un blocage')),
+            DropdownMenuItem(value:'completed',child:Text('Travail terminé')),
+          ],
+          onChanged:(v)=>refresh(()=>status=v??'acknowledged'),
+        ),
+        const SizedBox(height:10),
+        TextField(controller:note,minLines:2,maxLines:4,decoration:InputDecoration(
+          labelText:const {'refused','clarification_requested','blocked'}.contains(status)?'Motif obligatoire':'Commentaire (facultatif)')),
+      ]),
+      actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Annuler')),FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),child:const Text('Envoyer'))],
+    )));
+    if(result!=true){note.dispose();return false;}
+    try{
+      await _repository.respondToAssignedTask(
+        assignmentId:assignment['id'] as String,status:status,
+        note:note.text.trim().isEmpty?null:note.text.trim());
+      if(mounted)RenovaFeedback.show(context,message:'Votre réponse a été enregistrée.',kind:FeedbackKind.success);
+      note.dispose();return true;
+    }catch(error){
+      if(mounted)RenovaFeedback.show(context,message:error is PostgrestException?error.message:'Votre réponse n’a pas pu être enregistrée.',kind:FeedbackKind.error);
+      note.dispose();return false;
+    }
+  }
+
+  String _assignmentMemberName(Map<String,dynamic> row) {
+    final profile=row['profiles'];
+    if(profile is Map&&(profile['full_name'] as String?)?.isNotEmpty==true)return profile['full_name'] as String;
+    final id=row['user_id']?.toString()??'';
+    return id.length>8?'Membre ${id.substring(0,8)}':'Membre';
+  }
+
+  String _assignmentStatus(String value)=>switch(value){
+    'pending'=>'En attente de confirmation','acknowledged'=>'Réception confirmée',
+    'refused'=>'Refusée','clarification_requested'=>'Précisions demandées',
+    'in_progress'=>'En cours','blocked'=>'Bloquée','completed'=>'Terminée',_=>value,
+  };
 
   Widget _state(String message, {required VoidCallback retry}) => Center(
     child: Column(
