@@ -610,7 +610,7 @@ class _ProjectSitesPageState extends State<ProjectSitesPage> {
                       Text(_siteStatus(site.status)),
                       if (widget.organization.canManageProjects)
                         IconButton(
-                          tooltip: 'Inviter un propriétaire',
+                          tooltip: 'Inviter un membre',
                           onPressed: () => _inviteOwner(site),
                           icon: const Icon(Icons.person_add_alt_1_outlined),
                         ),
@@ -719,166 +719,132 @@ class _ProjectSitesPageState extends State<ProjectSitesPage> {
   Future<void> _inviteOwner(ConstructionSiteSummary site) async {
     final email = TextEditingController();
     final formKey = GlobalKey<FormState>();
+    var role = 'owner';
     var canViewFinances = false;
     var canViewDocuments = true;
-    var canPostObservations = true;
+    var canPostObservations = false;
+    final permissions = <String>{};
+    const availablePermissions = <String, String>{
+      'tasks.manage': 'Gérer les tâches',
+      'teams.manage': 'Gérer les équipes',
+      'members.manage': 'Gérer les membres',
+      'reports.publish': 'Publier les rapports',
+      'chat.post': 'Participer aux discussions',
+      'documents.manage': 'Gérer les documents',
+      'finance.read': 'Consulter les finances',
+    };
     try {
       final values = await showDialog<Map<String, Object>?>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (context, refresh) => AlertDialog(
-            title: const Text('Inviter le propriétaire'),
+            title: const Text('Inviter sur le chantier'),
             content: Form(
               key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Chantier : ${site.name}',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 14),
+              child: SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('Chantier : ${site.name}'),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: email,
                     autofocus: true,
                     keyboardType: TextInputType.emailAddress,
-                    validator: (value) =>
-                        value != null &&
-                            RegExp(
-                              r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
-                            ).hasMatch(value.trim())
-                        ? null
-                        : 'Saisissez une adresse e-mail valide.',
-                    decoration: const InputDecoration(
-                      labelText: 'Adresse e-mail du propriétaire',
-                    ),
+                    validator: (value) => value != null && RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim())
+                        ? null : 'Saisissez une adresse e-mail valide.',
+                    decoration: const InputDecoration(labelText: 'Adresse e-mail'),
                   ),
                   const SizedBox(height: 12),
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: canViewFinances,
-                    onChanged: (value) =>
-                        refresh(() => canViewFinances = value ?? false),
-                    title: const Text('Autoriser la consultation des finances'),
-                    controlAffinity: ListTileControlAffinity.leading,
+                  DropdownButtonFormField<String>(
+                    initialValue: role,
+                    decoration: const InputDecoration(labelText: 'Rôle sur le chantier'),
+                    items: const [
+                      DropdownMenuItem(value:'owner',child:Text('Propriétaire / Client')),
+                      DropdownMenuItem(value:'engineer',child:Text('Ingénieur')),
+                      DropdownMenuItem(value:'architect',child:Text('Architecte')),
+                      DropdownMenuItem(value:'project_manager',child:Text('Chef de projet')),
+                      DropdownMenuItem(value:'site_supervisor',child:Text('Chef de chantier')),
+                      DropdownMenuItem(value:'mason',child:Text('Maçon')),
+                      DropdownMenuItem(value:'artisan',child:Text('Artisan')),
+                      DropdownMenuItem(value:'technician',child:Text('Technicien')),
+                      DropdownMenuItem(value:'contractor',child:Text('Entrepreneur')),
+                      DropdownMenuItem(value:'supplier',child:Text('Fournisseur')),
+                      DropdownMenuItem(value:'laborer',child:Text('Manœuvre')),
+                      DropdownMenuItem(value:'member',child:Text('Membre')),
+                    ],
+                    onChanged:(value)=>refresh(()=>role=value??'member'),
                   ),
+                  const SizedBox(height: 8),
                   CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: canViewDocuments,
-                    onChanged: (value) =>
-                        refresh(() => canViewDocuments = value ?? false),
-                    title: const Text(
-                      'Autoriser la consultation des documents',
-                    ),
-                    controlAffinity: ListTileControlAffinity.leading,
-                  ),
+                    contentPadding: EdgeInsets.zero,value:canViewDocuments,
+                    onChanged:(v)=>refresh(()=>canViewDocuments=v??false),
+                    title:const Text('Consulter les documents'),
+                    controlAffinity:ListTileControlAffinity.leading),
                   CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: canPostObservations,
-                    onChanged: (value) =>
-                        refresh(() => canPostObservations = value ?? false),
-                    title: const Text('Autoriser les observations'),
-                    controlAffinity: ListTileControlAffinity.leading,
-                  ),
-                ],
+                    contentPadding: EdgeInsets.zero,value:canPostObservations,
+                    onChanged:(v)=>refresh(()=>canPostObservations=v??false),
+                    title:const Text('Publier des observations'),
+                    controlAffinity:ListTileControlAffinity.leading),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,value:canViewFinances,
+                    onChanged:(v)=>refresh(()=>canViewFinances=v??false),
+                    title:const Text('Consulter les finances'),
+                    controlAffinity:ListTileControlAffinity.leading),
+                  const Divider(),
+                  Align(alignment:Alignment.centerLeft,child:Text('Permissions supplémentaires',
+                    style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w700))),
+                  for(final entry in availablePermissions.entries)
+                    CheckboxListTile(
+                      dense:true,contentPadding:EdgeInsets.zero,
+                      value:permissions.contains(entry.key),
+                      onChanged:(v)=>refresh(()=>v==true?permissions.add(entry.key):permissions.remove(entry.key)),
+                      title:Text(entry.value),controlAffinity:ListTileControlAffinity.leading),
+                ]),
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Annuler'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  if (formKey.currentState!.validate()) {
-                    Navigator.pop(dialogContext, {
-                      'email': email.text.trim(),
-                      'finance': canViewFinances,
-                      'documents': canViewDocuments,
-                      'observations': canPostObservations,
-                    });
-                  }
-                },
-                child: const Text('Créer le lien'),
-              ),
+            actions:[
+              TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Annuler')),
+              FilledButton(onPressed:(){
+                if(formKey.currentState!.validate()) Navigator.pop(dialogContext,{
+                  'email':email.text.trim(),'role':role,'finance':canViewFinances,
+                  'documents':canViewDocuments,'observations':canPostObservations,
+                  'permissions':permissions.toList(),
+                });
+              },child:const Text('Créer l’invitation')),
             ],
           ),
         ),
       );
-      if (values == null) return;
-      final link = await widget.repository.createOwnerInvitation(
-        site: site,
-        email: values['email']! as String,
-        canViewFinances: values['finance']! as bool,
-        canViewDocuments: values['documents']! as bool,
-        canPostObservations: values['observations']! as bool,
+      if(values==null)return;
+      final result=await widget.repository.createSiteInvitation(
+        siteId:site.id,email:values['email']! as String,role:values['role']! as String,
+        canViewFinances:values['finance']! as bool,
+        canViewDocuments:values['documents']! as bool,
+        canPostObservations:values['observations']! as bool,
+        permissionKeys:(values['permissions']! as List).cast<String>(),
       );
-      if (!mounted) return;
-      RenovaFeedback.show(
-        context,
-        message: 'L’invitation est prête pour ${values['email']}.',
-        kind: FeedbackKind.success,
-      );
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Invitation sécurisée créée'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Transmettez ce lien au propriétaire. Il expire dans 7 jours et ne fonctionne qu’avec le compte invité.',
-              ),
-              const SizedBox(height: 12),
-              SelectableText(link),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Fermer'),
-            ),
-            FilledButton.icon(
-              onPressed: () async {
-                try {
-                  await Clipboard.setData(ClipboardData(text: link));
-                  if (mounted && dialogContext.mounted) {
-                    Navigator.pop(dialogContext);
-                    RenovaFeedback.show(
-                      context,
-                      message: 'Lien copié dans le presse-papiers.',
-                      kind: FeedbackKind.success,
-                    );
-                  }
-                } catch (_) {
-                  if (dialogContext.mounted) {
-                    RenovaFeedback.show(
-                      dialogContext,
-                      message:
-                          'Sélectionnez le lien puis copiez-le manuellement.',
-                      kind: FeedbackKind.warning,
-                    );
-                  }
-                }
-              },
-              icon: const Icon(Icons.copy_outlined),
-              label: const Text('Copier le lien'),
-            ),
-          ],
-        ),
-      );
-    } catch (error) {
-      if (mounted) {
-        RenovaFeedback.show(
-          context,
-          message: _errorMessage(error),
-          kind: FeedbackKind.error,
-        );
-      }
-    } finally {
-      email.dispose();
-    }
+      if(!mounted)return;
+      final existing=result['existingAccount']==true;
+      final code=result['invitationCode'] as String?;
+      await showDialog<void>(context:context,builder:(dialogContext)=>AlertDialog(
+        title:Text(existing?'Invitation envoyée':'Code d’invitation créé'),
+        content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(existing
+            ? 'Cette adresse possède déjà un compte RENOVA. Une invitation a été déposée dans son compte. La personne devra accepter avant d’accéder au chantier.'
+            : 'Transmettez ce code à la personne invitée. Elle devra créer son compte avec exactement cette adresse e-mail, puis ouvrir « Rejoindre un chantier ». Le code expire dans 7 jours et ne peut être utilisé qu’une fois.'),
+          if(code!=null)...[const SizedBox(height:14),SelectableText(code,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800,letterSpacing:1.1))],
+        ]),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(dialogContext),child:const Text('Fermer')),
+          if(code!=null)FilledButton.icon(onPressed:()async{
+            await Clipboard.setData(ClipboardData(text:code));
+            if(dialogContext.mounted)Navigator.pop(dialogContext);
+            if(mounted)RenovaFeedback.show(context,message:'Code copié.',kind:FeedbackKind.success);
+          },icon:const Icon(Icons.copy),label:const Text('Copier le code')),
+        ],
+      ));
+    }catch(error){
+      if(mounted)RenovaFeedback.show(context,message:_errorMessage(error),kind:FeedbackKind.error);
+    }finally{email.dispose();}
   }
 
   Future<void> _openSiteReports(ConstructionSiteSummary site) async {
