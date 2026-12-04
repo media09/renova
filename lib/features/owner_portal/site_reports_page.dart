@@ -624,7 +624,6 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
       });
       final createdRow = (created as List).first as Map;
       final versionId = createdRow['report_version_id'] as String;
-      final reportId = createdRow['report_id'] as String;
       final site = await widget.client.from('construction_sites').select('organization_id')
           .eq('id', widget.access.site.id).single();
       final orgId = site['organization_id'] as String;
