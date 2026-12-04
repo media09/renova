@@ -743,9 +743,11 @@ class _ProjectSitesPageState extends State<ProjectSitesPage> {
   }
 
   Future<void> _inviteOwner(ConstructionSiteSummary site) async {
+    final isPrimary = await widget.client.rpc('is_site_primary_admin',params:{'p_site_id':site.id}) == true;
+    if (!mounted) return;
     final email = TextEditingController();
     final formKey = GlobalKey<FormState>();
-    var role = 'owner';
+    var role = isPrimary ? 'owner' : 'member';
     var canViewFinances = false;
     var canViewDocuments = true;
     var canPostObservations = false;
@@ -783,7 +785,7 @@ class _ProjectSitesPageState extends State<ProjectSitesPage> {
                   DropdownButtonFormField<String>(
                     initialValue: role,
                     decoration: const InputDecoration(labelText: 'Rôle sur le chantier'),
-                    items: const [
+                    items: isPrimary ? const [
                       DropdownMenuItem(value:'owner',child:Text('Propriétaire / Client')),
                       DropdownMenuItem(value:'engineer',child:Text('Ingénieur')),
                       DropdownMenuItem(value:'architect',child:Text('Architecte')),
@@ -796,6 +798,10 @@ class _ProjectSitesPageState extends State<ProjectSitesPage> {
                       DropdownMenuItem(value:'supplier',child:Text('Fournisseur')),
                       DropdownMenuItem(value:'laborer',child:Text('Manœuvre')),
                       DropdownMenuItem(value:'member',child:Text('Membre')),
+                    ] : const [
+                      DropdownMenuItem(value:'member',child:Text('Membre')),
+                      DropdownMenuItem(value:'laborer',child:Text('Manœuvre')),
+                      DropdownMenuItem(value:'client',child:Text('Client')),
                     ],
                     onChanged:(value)=>refresh(()=>role=value??'member'),
                   ),
@@ -805,20 +811,20 @@ class _ProjectSitesPageState extends State<ProjectSitesPage> {
                     onChanged:(v)=>refresh(()=>canViewDocuments=v??false),
                     title:const Text('Consulter les documents'),
                     controlAffinity:ListTileControlAffinity.leading),
-                  CheckboxListTile(
+                  if (isPrimary) CheckboxListTile(
                     contentPadding: EdgeInsets.zero,value:canPostObservations,
                     onChanged:(v)=>refresh(()=>canPostObservations=v??false),
                     title:const Text('Publier des observations'),
                     controlAffinity:ListTileControlAffinity.leading),
-                  CheckboxListTile(
+                  if (isPrimary) CheckboxListTile(
                     contentPadding: EdgeInsets.zero,value:canViewFinances,
                     onChanged:(v)=>refresh(()=>canViewFinances=v??false),
                     title:const Text('Consulter les finances'),
                     controlAffinity:ListTileControlAffinity.leading),
-                  const Divider(),
-                  Align(alignment:Alignment.centerLeft,child:Text('Permissions supplémentaires',
+                  if (isPrimary) const Divider(),
+                  if (isPrimary) Align(alignment:Alignment.centerLeft,child:Text('Permissions supplémentaires',
                     style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w700))),
-                  for(final entry in availablePermissions.entries)
+                  if (isPrimary) for(final entry in availablePermissions.entries)
                     CheckboxListTile(
                       dense:true,contentPadding:EdgeInsets.zero,
                       value:permissions.contains(entry.key),
