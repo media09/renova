@@ -32,14 +32,15 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
     try {
       final invitation = await _repository.previewSiteInvitation(_code.text);
       if (!mounted) return;
-      final accepted = await _showInvitation(invitation);
-      if (accepted == true) {
+      final decision = await _showInvitation(invitation);
+      if (decision == 'accept') {
         await _repository.acceptSiteInvitation(code: _code.text);
-        _code.clear();
-        _reload();
-        if (mounted) RenovaFeedback.show(context,
-          message: 'Vous avez rejoint le chantier avec succès.',
-          kind: FeedbackKind.success);
+        _code.clear();_reload();
+        if (mounted) RenovaFeedback.show(context,message:'Vous avez rejoint le chantier avec succès.',kind:FeedbackKind.success);
+      } else if (decision == 'decline') {
+        await _repository.declineSiteInvitation(invitation['invitationId'] as String);
+        _code.clear();_reload();
+        if (mounted) RenovaFeedback.show(context,message:'Invitation refusée.',kind:FeedbackKind.success);
       }
     } catch (error) {
       if (mounted) RenovaFeedback.show(context,
@@ -49,7 +50,7 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
     }
   }
 
-  Future<bool?> _showInvitation(Map<String, dynamic> item) => showDialog<bool>(
+  Future<String?> _showInvitation(Map<String, dynamic> item) => showDialog<String>(
     context: context,
     builder: (dialogContext) {
       final permissions = (item['permissions'] as List? ?? const []).cast<String>();
@@ -81,8 +82,9 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Refuser / fermer')),
-          FilledButton.icon(onPressed: () => Navigator.pop(dialogContext, true),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Plus tard')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext, 'decline'), child: const Text('Refuser')),
+          FilledButton.icon(onPressed: () => Navigator.pop(dialogContext, 'accept'),
             icon: const Icon(Icons.check_circle_outline), label: const Text('Accepter')),
         ],
       );
@@ -98,14 +100,17 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
       'canPostObservations': item['can_post_observations'],
       'permissions': item['permission_keys'], 'expiresAt': item['expires_at'],
     };
-    final ok = await _showInvitation(detail);
-    if (ok != true) return;
+    final decision = await _showInvitation(detail);
+    if (decision == null) return;
     try {
-      await _repository.acceptSiteInvitation(invitationId: item['invitation_id'] as String);
+      if (decision == 'accept') {
+        await _repository.acceptSiteInvitation(invitationId:item['invitation_id'] as String);
+        if (mounted) RenovaFeedback.show(context,message:'Vous avez rejoint le chantier avec succès.',kind:FeedbackKind.success);
+      } else {
+        await _repository.declineSiteInvitation(item['invitation_id'] as String);
+        if (mounted) RenovaFeedback.show(context,message:'Invitation refusée.',kind:FeedbackKind.success);
+      }
       _reload();
-      if (mounted) RenovaFeedback.show(context,
-        message: 'Vous avez rejoint le chantier avec succès.',
-        kind: FeedbackKind.success);
     } catch (error) {
       if (mounted) RenovaFeedback.show(context,
         message: _message(error), kind: FeedbackKind.error);
