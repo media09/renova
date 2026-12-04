@@ -62,9 +62,10 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   Future<List<SiteTaskSummary>> _loadTasks(String siteId) async {
     final tasks = await _repository.tasks(siteId);
     try {
-      _myAssignedTaskIds = await _repository.myAssignedTaskIds(siteId);
+      final assignedIds = await _repository.myAssignedTaskIds(siteId);
+      if (_selected?.site.id == siteId) _myAssignedTaskIds = assignedIds;
     } catch (_) {
-      _myAssignedTaskIds = {};
+      if (_selected?.site.id == siteId) _myAssignedTaskIds = {};
     }
     return tasks;
   }
