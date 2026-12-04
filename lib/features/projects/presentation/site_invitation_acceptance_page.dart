@@ -82,6 +82,8 @@ class _SiteInvitationAcceptancePageState extends State<SiteInvitationAcceptanceP
                 style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
               const SizedBox(height:8),
               Text('Invité par : ${_invitation!['inviterName']??'Responsable du chantier'}'),
+              if((_invitation!['siteCity']??'').toString().isNotEmpty)Text('Ville : ${_invitation!['siteCity']}'),
+              if((_invitation!['siteAddress']??'').toString().isNotEmpty)Text('Adresse : ${_invitation!['siteAddress']}'),
               Text('Statut : ${_siteStatus(_invitation!['siteStatus']?.toString()??'')}'),
               Text('Rôle : ${_role(_invitation!['role']?.toString()??'')}'),
               Text('E-mail du compte : ${widget.client.auth.currentUser?.email??'Non disponible'}'),
@@ -89,6 +91,7 @@ class _SiteInvitationAcceptancePageState extends State<SiteInvitationAcceptanceP
               Text('Finances : ${_invitation!['canViewFinances']==true?'Consultation autorisée':'Non autorisé'}'),
               Text('Documents : ${_invitation!['canViewDocuments']==true?'Consultation autorisée':'Non autorisé'}'),
               Text('Observations : ${_invitation!['canPostObservations']==true?'Publication autorisée':'Non autorisé'}'),
+              Text('Expiration : ${_date(_invitation!['expiresAt']?.toString())}'),
               const SizedBox(height:20),
               SizedBox(width:double.infinity,child:FilledButton.icon(
                 onPressed:_accepting?null:_accept,
@@ -102,5 +105,6 @@ class _SiteInvitationAcceptancePageState extends State<SiteInvitationAcceptanceP
   );
 }
 
+String _date(String? value){final d=DateTime.tryParse(value??'')?.toLocal();if(d==null)return '—';return d.day.toString().padLeft(2,'0')+'/'+d.month.toString().padLeft(2,'0')+'/'+d.year.toString();}
 String _siteStatus(String value)=>switch(value){'planned'=>'Planifié','active'=>'En cours','paused'=>'En pause','completed'=>'Terminé','archived'=>'Archivé',_=>'Inconnu'};
 String _role(String value)=>switch(value){'engineer'=>'Ingénieur','architect'=>'Architecte','project_manager'=>'Chef de projet','site_supervisor'=>'Chef de chantier','mason'=>'Maçon','artisan'=>'Artisan','contractor'=>'Entrepreneur','technician'=>'Technicien','supplier'=>'Fournisseur','owner'=>'Propriétaire','client'=>'Client','laborer'=>'Manœuvre',_=>'Membre'};
