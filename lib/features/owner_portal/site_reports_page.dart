@@ -942,6 +942,8 @@ class _SiteReportDetailPageState extends State<SiteReportDetailPage> {
   final _observation = TextEditingController();
   late Future<List<SiteObservationSummary>> _observations = widget.repository
       .observations(widget.report.id);
+  late Future<List<Map<String, dynamic>>> _media = widget.repository
+      .reportMedia(widget.report.id);
   late Future<bool> _acknowledged = widget.repository.hasAcknowledged(
     widget.report.id,
   );
@@ -999,6 +1001,50 @@ class _SiteReportDetailPageState extends State<SiteReportDetailPage> {
           ),
         ),
         const SizedBox(height: 16),
+        FutureBuilder<List<Map<String, dynamic>>>(
+          future: _media,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Text('Les photos de ce rapport ne sont pas accessibles pour le moment.');
+            }
+            if (!snapshot.hasData) return const LinearProgressIndicator();
+            if (snapshot.data!.isEmpty) return const SizedBox.shrink();
+            return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Photos du chantier', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 10),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: snapshot.data!.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2, crossAxisSpacing: 10, mainAxisSpacing: 10,
+                  childAspectRatio: 1,
+                ),
+                itemBuilder: (context, index) {
+                  final media = snapshot.data![index];
+                  final url = media['signed_url'] as String;
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (dialogContext) => Dialog(
+                          child: InteractiveViewer(
+                            child: Image.network(url, fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.broken_image_outlined, size: 48))),
+                          ),
+                        ),
+                      ),
+                      child: Image.network(url, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.broken_image_outlined))),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+            ]);
+          },
+        ),
         FutureBuilder<bool>(
           future: _acknowledged,
           builder: (context, snapshot) {
