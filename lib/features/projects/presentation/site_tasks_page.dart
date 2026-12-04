@@ -522,16 +522,6 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
     }
   }
 
-  Future<void> _unassignFromMe(SiteTaskSummary task) async {
-    try {
-      await _repository.unassignTaskFromMe(task.id);
-      if (mounted && _selected != null) _select(_selected!);
-      if (mounted) RenovaFeedback.show(context, message: 'La tâche n’est plus affectée à votre compte.', kind: FeedbackKind.success);
-    } catch (_) {
-      if (mounted) RenovaFeedback.show(context, message: 'Votre affectation n’a pas pu être retirée.', kind: FeedbackKind.error);
-    }
-  }
-
   Future<void> _setPriority(SiteTaskSummary task, String priority) async {
     try {
       await _repository.updateTaskPriority(task.id, priority);
