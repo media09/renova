@@ -729,6 +729,10 @@ class WorkspaceRepository {
     return Map<String, dynamic>.from(response.data as Map);
   }
 
+  Future<void> declineSiteInvitation(String invitationId) async {
+    await _client.rpc('decline_site_invitation',params:{'p_invitation_id':invitationId});
+  }
+
   Future<void> acceptSiteInvitation({String? invitationId, String? code}) async {
     if (invitationId == null && code == null) {
       throw ArgumentError('Une invitation ou un code est requis.');
