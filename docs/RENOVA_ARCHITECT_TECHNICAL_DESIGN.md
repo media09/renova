@@ -351,7 +351,7 @@ Aucune bibliothèque ne doit être ajoutée avant examen de sa licence, de son a
 - Flutter floor_plan_editor, licence MIT annoncée : https://pub.dev/packages/floor_plan_editor
 - Floorplan CAD, licence propriétaire publiée : https://pub.dev/packages/floorplan_cad
 - Wang & Zhang, génération de plans depuis des spécifications de haut niveau : https://doi.org/10.1016/j.autcon.2020.103288
-- Laignel et al., optimisation par contraintes et algorithme génétique : https://doi.org/10.1016/j.autcon.2020.103071
+- Laignel et al., optimisation par contraintes et algorithme génétique : https://doi.org/10.1016/j.autcon.2020.103491
 - Recherche sur les relations d'adjacence et la génération de plans cotés : https://doi.org/10.1017/S0890060421000275
 
 ---
