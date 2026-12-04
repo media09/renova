@@ -683,6 +683,185 @@ class WorkspaceRepository {
     );
   }
 
+
+  Future<Map<String, dynamic>> createSiteInvitation({
+    required String siteId,
+    required String email,
+    required String role,
+    bool canViewFinances = false,
+    bool canViewDocuments = true,
+    bool canPostObservations = false,
+    List<String> permissionKeys = const [],
+  }) async {
+    final response = await _client.functions.invoke(
+      'create-site-invitation',
+      body: {
+        'siteId': siteId,
+        'email': email.trim(),
+        'role': role,
+        'canViewFinances': canViewFinances,
+        'canViewDocuments': canViewDocuments,
+        'canPostObservations': canPostObservations,
+        'permissionKeys': permissionKeys,
+      },
+    );
+    if (response.data is! Map) {
+      throw const FormatException('Le serveur n’a pas confirmé l’invitation.');
+    }
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<List<Map<String, dynamic>>> mySiteInvitations() async {
+    final rows = await _client.rpc('my_site_invitations');
+    return (rows as List).map((row) => Map<String, dynamic>.from(row as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> previewSiteInvitation(String code) async {
+    final response = await _client.functions.invoke(
+      'preview-site-invitation',
+      body: {'code': code.trim()},
+    );
+    if (response.data is! Map) {
+      throw const FormatException('Le serveur n’a pas retourné les détails de l’invitation.');
+    }
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<void> acceptSiteInvitation({String? invitationId, String? code}) async {
+    if (invitationId == null && code == null) {
+      throw ArgumentError('Une invitation ou un code est requis.');
+    }
+    await _client.functions.invoke('accept-site-invitation', body: {
+      if (invitationId != null) 'invitationId': invitationId,
+      if (code != null) 'code': code.trim(),
+    });
+  }
+
+  Future<void> setSiteLifecycle({
+    required String siteId,
+    required String status,
+    required String reason,
+  }) async {
+    await _client.rpc('set_site_lifecycle', params: {
+      'p_site_id': siteId,
+      'p_status': status,
+      'p_reason': reason.trim(),
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> siteTeams(String siteId) async {
+    final rows = await _client.from('site_teams')
+        .select('id,site_id,name,description,leader_user_id,created_at,site_team_members(user_id,team_role,profiles(full_name))')
+        .eq('site_id', siteId).order('name');
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<String> createSiteTeam({
+    required String siteId,
+    required String name,
+    String? description,
+  }) async {
+    final result = await _client.rpc('create_site_team', params: {
+      'p_site_id': siteId,
+      'p_name': name.trim(),
+      'p_description': description?.trim(),
+    });
+    return result as String;
+  }
+
+  Future<void> setSiteTeamMember({
+    required String teamId,
+    required String userId,
+    required bool added,
+    String role = 'member',
+  }) async {
+    await _client.rpc('set_site_team_member', params: {
+      'p_team_id': teamId,
+      'p_user_id': userId,
+      'p_added': added,
+      'p_team_role': role,
+    });
+  }
+
+  Future<int> assignSiteTask({
+    required String taskId,
+    List<String> userIds = const [],
+    List<String> teamIds = const [],
+  }) async {
+    final result = await _client.rpc('assign_site_task', params: {
+      'p_task_id': taskId,
+      'p_user_ids': userIds,
+      'p_team_ids': teamIds,
+    });
+    return result as int;
+  }
+
+  Future<void> respondToAssignedTask({
+    required String assignmentId,
+    required String status,
+    String? note,
+    String? evidencePath,
+  }) async {
+    await _client.rpc('respond_site_task', params: {
+      'p_assignment_id': assignmentId,
+      'p_response_status': status,
+      'p_note': note,
+      'p_evidence_path': evidencePath,
+    });
+  }
+
+  Future<List<Map<String, dynamic>>> taskAssignments(String taskId) async {
+    final rows = await _client.from('site_task_assignments')
+        .select('id,task_id,user_id,response_status,response_note,assigned_at,acknowledged_at,started_at,refused_at,blocked_at,completed_at')
+        .eq('task_id', taskId).order('assigned_at');
+    return rows.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
+  Future<String> generalConversation(String siteId) async {
+    return await _client.rpc('get_or_create_site_general_conversation',
+      params: {'p_site_id': siteId}) as String;
+  }
+
+  Future<String> createPrivateConversation({
+    required String siteId,
+    required List<String> userIds,
+    String? title,
+  }) async {
+    return await _client.rpc('create_site_private_conversation', params: {
+      'p_site_id': siteId,
+      'p_user_ids': userIds,
+      'p_title': title,
+    }) as String;
+  }
+
+  Future<List<Map<String, dynamic>>> siteConversations(String siteId) async {
+    final rows = await _client.from('site_conversations')
+      .select('id,site_id,conversation_type,team_id,title,updated_at')
+      .eq('site_id',siteId).order('updated_at',ascending:false);
+    return rows.map((row)=>Map<String,dynamic>.from(row)).toList();
+  }
+
+  Future<List<Map<String, dynamic>>> siteMessages(String conversationId) async {
+    final rows = await _client.from('site_messages')
+      .select('id,conversation_id,sender_id,body,reply_to,mentioned_user_ids,created_at')
+      .eq('conversation_id',conversationId).order('created_at');
+    return rows.map((row)=>Map<String,dynamic>.from(row)).toList();
+  }
+
+  Future<void> sendSiteMessage({
+    required String conversationId,
+    required String body,
+    String? replyTo,
+    List<String> mentions = const [],
+  }) async {
+    await _client.rpc('send_site_message',params:{
+      'p_conversation_id':conversationId,
+      'p_body':body.trim(),
+      'p_reply_to':replyTo,
+      'p_mentions':mentions,
+    });
+  }
+
   static String? _nullable(String? value) {
     final normalized = value?.trim();
     return normalized == null || normalized.isEmpty ? null : normalized;
