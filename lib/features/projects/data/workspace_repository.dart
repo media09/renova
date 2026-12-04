@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class OrganizationSummary {
@@ -887,17 +889,59 @@ class WorkspaceRepository {
     return rows.map((row)=>Map<String,dynamic>.from(row)).toList();
   }
 
-  Future<void> sendSiteMessage({
+  Future<String> sendSiteMessage({
     required String conversationId,
     required String body,
     String? replyTo,
     List<String> mentions = const [],
   }) async {
-    await _client.rpc('send_site_message',params:{
+    final result=await _client.rpc('send_site_message',params:{
       'p_conversation_id':conversationId,
       'p_body':body.trim(),
       'p_reply_to':replyTo,
       'p_mentions':mentions,
+    });
+    return result as String;
+  }
+
+  Future<List<Map<String,dynamic>>> searchSiteMessages(String conversationId,String query) async {
+    final rows=await _client.from('site_messages')
+      .select('id,conversation_id,sender_id,body,reply_to,mentioned_user_ids,created_at')
+      .eq('conversation_id',conversationId).ilike('body','%$query%')
+      .order('created_at',ascending:false).limit(50);
+    return rows.map((r)=>Map<String,dynamic>.from(r)).toList();
+  }
+
+  Future<List<Map<String,dynamic>>> siteMessageAttachments(String conversationId) async {
+    final rows=await _client.from('site_message_attachments')
+      .select('id,message_id,storage_path,file_name,mime_type,file_size_bytes,created_at')
+      .eq('conversation_id',conversationId).order('created_at');
+    final result=<Map<String,dynamic>>[];
+    for(final row in rows){
+      final item=Map<String,dynamic>.from(row);
+      item['signed_url']=await _client.storage.from('site-chat-files')
+        .createSignedUrl(row['storage_path'] as String,1800);
+      result.add(item);
+    }
+    return result;
+  }
+
+  Future<void> uploadSiteMessageAttachment({
+    required String messageId,required String conversationId,
+    required String siteId,required String fileName,required String mimeType,
+    required Uint8List bytes,
+  }) async {
+    if(bytes.isEmpty||bytes.length>25*1024*1024)throw ArgumentError('Le fichier doit peser au maximum 25 Mo.');
+    final userId=_client.auth.currentUser?.id;
+    if(userId==null)throw const AuthException('Session expirée.');
+    final safeName=fileName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'),'_');
+    final path='$siteId/$conversationId/$userId/${DateTime.now().microsecondsSinceEpoch}_$safeName';
+    await _client.storage.from('site-chat-files').uploadBinary(
+      path,bytes,fileOptions:FileOptions(contentType:mimeType,upsert:false));
+    await _client.from('site_message_attachments').insert({
+      'message_id':messageId,'conversation_id':conversationId,'site_id':siteId,
+      'storage_path':path,'file_name':fileName,'mime_type':mimeType,
+      'file_size_bytes':bytes.length,'uploaded_by':userId,
     });
   }
 
