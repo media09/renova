@@ -23,6 +23,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   late Future<List<Map<String,dynamic>>> _teams=widget.repository.siteTeams(widget.site.id);
   late Future<List<Map<String,dynamic>>> _members=_loadMembers();
   late Future<String> _general=widget.repository.generalConversation(widget.site.id);
+  late Future<List<Map<String,dynamic>>> _conversations=widget.repository.siteConversations(widget.site.id);
   String? _conversationId;
   late Future<List<Map<String,dynamic>>>? _messages;
   Future<List<Map<String,dynamic>>>? _attachments;
@@ -30,9 +31,10 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   String? _replyPreview;
   final _mentions=<String>[];
   final _message=TextEditingController();
-  @override void initState(){super.initState();_checkPrimary();_loadStatus();}
+  @override void initState(){super.initState();_checkPrimary();_loadStatus();_initializeGeneral();}
   @override void dispose(){_tabs.dispose();_message.dispose();super.dispose();}
 
+  Future<void> _initializeGeneral() async { try { final id=await _general; if(mounted){setState((){_conversationId=id;_messages=widget.repository.siteMessages(id);_attachments=widget.repository.siteMessageAttachments(id);});} } catch (_) {} }
   Future<void> _loadStatus() async { try { final row=await widget.client.from('construction_sites').select('status').eq('id',widget.site.id).single(); if(mounted)setState(()=>_currentStatus=row['status'] as String); } catch (_) {} }
   Future<void> _checkPrimary() async {
     try { final v=await widget.client.rpc('is_site_primary_admin',params:{'p_site_id':widget.site.id}); if(mounted)setState(()=>_isPrimary=v==true); } catch (_) {}
@@ -139,7 +141,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     _message.clear();
     final reply=_replyTo;
     final mentions=List<String>.from(_mentions);
-    setState(()=>{_replyTo=null,_replyPreview=null,_mentions.clear()});
+    setState((){_replyTo=null;_replyPreview=null;_mentions.clear();});
     try{
       await widget.repository.sendSiteMessage(conversationId:id,body:text,replyTo:reply,mentions:mentions);
       if(mounted)setState(()=>_messages=widget.repository.siteMessages(id));
@@ -170,7 +172,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
       await widget.repository.uploadSiteMessageAttachment(
         messageId:messageId,conversationId:id,siteId:widget.site.id,
         fileName:file.name,mimeType:mime,bytes:bytes);
-      if(mounted)setState(()=>{_messages=widget.repository.siteMessages(id),_attachments=widget.repository.siteMessageAttachments(id),_replyTo=null,_replyPreview=null,_mentions.clear()});
+      if(mounted)setState((){_messages=widget.repository.siteMessages(id);_attachments=widget.repository.siteMessageAttachments(id);_replyTo=null;_replyPreview=null;_mentions.clear();});
     }catch(e){if(mounted)RenovaFeedback.show(context,message:_error(e),kind:FeedbackKind.error);}
   }
 
@@ -214,20 +216,17 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     )));
     if(result==null)return;
     final names=members.where((m)=>result.contains(m['user_id'])).map(_memberName).toList();
-    setState(()=>{_mentions.addAll(result),_message.text='${_message.text} ${names.map((n)=>'@$n').join(' ')} '});
+    setState((){_mentions.addAll(result);_message.text='${_message.text} ${names.map((n)=>'@$n').join(' ')} ';});
   }
 
   Widget _chatTab()=>Column(children:[
     Padding(padding:const EdgeInsets.fromLTRB(12,12,12,4),child:Row(children:[
-      Expanded(child:FutureBuilder<String>(future:_general,builder:(context,snapshot){
-        if(snapshot.hasData&&_conversationId==null){_conversationId=snapshot.data;_messages=widget.repository.siteMessages(snapshot.data!);_attachments=widget.repository.siteMessageAttachments(snapshot.data!);}
-        return Text(_conversationId==null?'Discussion générale':'Conversation sélectionnée',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700));
-      })),
+      Expanded(child:Text(_conversationId==null?'Discussion générale':'Conversation sélectionnée',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700))),
       IconButton(onPressed:_searchMessages,tooltip:'Rechercher',icon:const Icon(Icons.search)),
-      IconButton(onPressed:()=>setState(()=>{_messages=_conversationId==null?null:widget.repository.siteMessages(_conversationId!),_attachments=_conversationId==null?null:widget.repository.siteMessageAttachments(_conversationId!)}),icon:const Icon(Icons.refresh)),
+      IconButton(onPressed:()=>setState((){_messages=_conversationId==null?null:widget.repository.siteMessages(_conversationId!);_attachments=_conversationId==null?null:widget.repository.siteMessageAttachments(_conversationId!);_conversations=widget.repository.siteConversations(widget.site.id);}),icon:const Icon(Icons.refresh)),
       IconButton(onPressed:_startPrivateConversation,tooltip:'Nouvelle conversation privée',icon:const Icon(Icons.person_add_alt_1)),
     ])),
-    FutureBuilder<List<Map<String,dynamic>>>(future:widget.repository.siteConversations(widget.site.id),builder:(context,snapshot){
+    FutureBuilder<List<Map<String,dynamic>>>(future:_conversations,builder:(context,snapshot){
       if(!snapshot.hasData)return const SizedBox.shrink();
       return SizedBox(height:54,child:ListView(scrollDirection:Axis.horizontal,children:[
         for(final item in snapshot.data!)Padding(padding:const EdgeInsets.symmetric(horizontal:4),child:ChoiceChip(
@@ -262,7 +261,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
                 ),
               Align(alignment:Alignment.centerRight,child:Row(mainAxisSize:MainAxisSize.min,children:[
                 Text(_time(item['created_at']?.toString()),style:Theme.of(context).textTheme.labelSmall),
-                IconButton(visualDensity:VisualDensity.compact,tooltip:'Répondre',icon:const Icon(Icons.reply,size:16),onPressed:()=>setState(()=>{_replyTo=item['id'] as String,_replyPreview=item['body'] as String???''})),
+                IconButton(visualDensity:VisualDensity.compact,tooltip:'Répondre',icon:const Icon(Icons.reply,size:16),onPressed:()=>setState((){_replyTo=item['id'] as String;_replyPreview=(item['body'] as String?)??'';})),
               ])),
             ]),
           ));
@@ -272,7 +271,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     if(_replyTo!=null)
       Container(color:Theme.of(context).colorScheme.surfaceContainerHighest,padding:const EdgeInsets.symmetric(horizontal:12,vertical:6),child:Row(children:[
         const Icon(Icons.reply,size:16),const SizedBox(width:8),Expanded(child:Text('Réponse à : ${_replyPreview??''}',maxLines:1,overflow:TextOverflow.ellipsis)),
-        IconButton(onPressed:()=>setState(()=>{_replyTo=null,_replyPreview=null}),icon:const Icon(Icons.close,size:18)),
+        IconButton(onPressed:()=>setState((){_replyTo=null;_replyPreview=null;}),icon:const Icon(Icons.close,size:18)),
       ])),
     if(_mentions.isNotEmpty)
       Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:4),child:Text('${_mentions.length} mention(s) ajoutée(s)',style:Theme.of(context).textTheme.labelSmall)),
