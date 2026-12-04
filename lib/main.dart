@@ -10,6 +10,7 @@ import 'core/theme/renova_theme.dart';
 import 'features/calculators/calculator_toolkit_page.dart';
 import 'features/architect/architect_workspace_page.dart';
 import 'features/lab/beam_laboratory_page.dart';
+import 'features/workbench/renova_learning_workbench_page.dart';
 import 'features/authentication/authentication_gate.dart';
 import 'features/authentication/authentication_page.dart';
 import 'features/projects/presentation/projects_page.dart';
@@ -1357,6 +1358,16 @@ class _ToolsHubPage extends StatelessWidget {
         Text('Retrouvez ici les outils spécialisés de RENOVA. Les modules s’ouvrent dans leur propre espace afin de garder la navigation mobile simple.',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
         const SizedBox(height: 20),
+        _ToolLaunchCard(
+          icon: Icons.school_rounded,
+          title: 'ACADEMY · MATERIALS LAB · SIMULATOR',
+          subtitle: 'Apprentissage et expérimentations',
+          description: 'Accéder aux espaces pédagogiques, essais de matériaux, scénarios, mesures de plans, défis et portfolio professionnel.',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const RenovaLearningWorkbenchPage(),
+          )),
+        ),
+        const SizedBox(height: 12),
         _ToolLaunchCard(
           icon: Icons.architecture_rounded,
           title: 'RENOVA ARCHITECT',
