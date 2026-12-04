@@ -49,8 +49,11 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   @override void initState(){super.initState();_checkPrimary();_loadStatus();_initializeGeneral();}
   @override void dispose(){
     _recordingTimer?.cancel();
-    if(_isRecording)unawaited(_recorder.cancel());
-    unawaited(_recorder.dispose());
+    if(_isRecording){
+      unawaited(_recorder.cancel().whenComplete(()=>_recorder.dispose()));
+    }else{
+      unawaited(_recorder.dispose());
+    }
     _tabs.dispose();_message.dispose();super.dispose();
   }
 
