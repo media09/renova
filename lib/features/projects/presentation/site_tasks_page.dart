@@ -193,7 +193,6 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                         return const Center(child: CircularProgressIndicator());
                       }
                       final tasks = taskSnapshot.data!;
-                      final userId = widget.client.auth.currentUser?.id;
                       final visibleTasks = tasks.where((task) {
                         if (_taskFilter == 'mine') return _myAssignedTaskIds.contains(task.id);
                         return true;
@@ -213,7 +212,6 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                         itemCount: visibleTasks.length,
                         itemBuilder: (context, index) {
                           final task = visibleTasks[index];
-                          final done = task.status == 'done';
                           return Card(
                             color: task.id == widget.initialTaskId
                                 ? Theme.of(context).colorScheme.secondaryContainer
