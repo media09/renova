@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/feedback/renova_feedback.dart';
@@ -711,12 +712,22 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
               title:Text(_assignmentMemberName(row)),
               subtitle:Text(_assignmentStatus(row['response_status']?.toString()??'pending')+
                 ((row['response_note'] as String?)?.isNotEmpty==true?' · ${row['response_note']}':'')),
-              trailing:row['user_id']==widget.client.auth.currentUser?.id && !const {'completed','refused'}.contains(row['response_status'])
-                ?IconButton(tooltip:'Répondre à la tâche',icon:const Icon(Icons.reply_rounded),onPressed:()async{
-                  final updated=await _respondToAssignment(row);
-                  if(updated==true)refresh(()=>future=load());
-                })
-                :null,
+              trailing:Row(mainAxisSize:MainAxisSize.min,children:[
+                if(row['evidence_path'] is String)
+                  IconButton(tooltip:'Consulter la preuve',icon:const Icon(Icons.attach_file),onPressed:()async{
+                    try{
+                      final url=await _repository.signedTaskEvidence(row['evidence_path'] as String);
+                      await launchUrl(Uri.parse(url),mode:LaunchMode.externalApplication);
+                    }catch(error){
+                      if(mounted)RenovaFeedback.show(context,message:'La preuve ne peut pas être ouverte.',kind:FeedbackKind.error);
+                    }
+                  }),
+                if(row['user_id']==widget.client.auth.currentUser?.id && !const {'completed','refused'}.contains(row['response_status']))
+                  IconButton(tooltip:'Répondre à la tâche',icon:const Icon(Icons.reply_rounded),onPressed:()async{
+                    final updated=await _respondToAssignment(row);
+                    if(updated==true)refresh(()=>future=load());
+                  }),
+              ]),
             ),
         ]));
       })),
