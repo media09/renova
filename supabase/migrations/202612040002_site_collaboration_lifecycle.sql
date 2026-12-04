@@ -236,7 +236,7 @@ declare v_site public.construction_sites%rowtype; v_id uuid; v_user_id uuid;
 begin
   if v_actor is null then raise exception 'Authentification requise.' using errcode='42501'; end if;
   if p_role_key not in ('engineer','architect','project_manager','site_supervisor','mason','artisan',
-    'contractor','technician','supplier','owner','client','member','laborer','laborer') then
+    'contractor','technician','supplier','owner','client','member','laborer') then
     raise exception 'Rôle d’invitation invalide.' using errcode='22023';
   end if;
   if p_expires_at<=now() or p_expires_at>now()+interval '7 days' then
@@ -254,7 +254,7 @@ begin
   select * into v_site from public.construction_sites where id=p_site_id for update;
   if not found then raise exception 'Chantier introuvable.' using errcode='P0002'; end if;
   if v_site.status not in ('planned','active') then
-    raise exception 'Ce chantier n’accepte plus de nouveaux membres (statut : '||v_site.status||').'
+    raise exception '%', 'Ce chantier n’accepte plus de nouveaux membres (statut : '||v_site.status||').'
       using errcode='55000';
   end if;
   v_is_primary := v_site.created_by=v_actor;
@@ -283,7 +283,7 @@ begin
     insert into public.user_notifications(user_id,organization_id,category,title,body,payload)
     values(v_user_id,v_site.organization_id,'site_invitation','Invitation à rejoindre un chantier',
       'Vous êtes invité à rejoindre « '||v_site.name||' ».',
-      jsonb_build_object('site_id',p_site_id,'invitation_id',v_id,'invitation_code',p_invitation_code,
+      jsonb_build_object('site_id',p_site_id,'invitation_id',v_id,
         'role_key',p_role_key,'can_view_finances',p_can_view_finances,
         'can_view_documents',p_can_view_documents,'can_post_observations',p_can_post_observations,
         'permission_keys',coalesce(p_permission_keys,'{}'),'expires_at',p_expires_at));
