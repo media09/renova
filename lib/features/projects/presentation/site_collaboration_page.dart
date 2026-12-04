@@ -227,9 +227,9 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
       'documents.read':'Consulter les documents',
       'documents.manage':'Gérer les documents',
       'finance.read':'Consulter les finances',
-      'finance.create':'Créer des opérations financières',
-      'finance.update':'Modifier des opérations financières',
-      'finance.approve':'Approuver des opérations financières',
+      'finance.create':'Créer des dépenses sur ce chantier',
+      'finance.update':'Modifier les dépenses du chantier',
+      'finance.approve':'Approuver, rembourser ou annuler les dépenses',
       'chat.read':'Consulter les discussions',
       'chat.post':'Écrire dans les discussions',
     };
