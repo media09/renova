@@ -743,7 +743,8 @@ class _ProjectSitesPageState extends State<ProjectSitesPage> {
   }
 
   Future<void> _inviteOwner(ConstructionSiteSummary site) async {
-    final isPrimary = await Supabase.instance.client.rpc('is_site_primary_admin',params:{'p_site_id':site.id}) == true;
+    var isPrimary = false;
+    try { isPrimary = await Supabase.instance.client.rpc('is_site_primary_admin',params:{'p_site_id':site.id}) == true; } catch (_) {}
     if (!mounted) return;
     final email = TextEditingController();
     final formKey = GlobalKey<FormState>();
