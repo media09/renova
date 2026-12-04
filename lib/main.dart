@@ -107,7 +107,7 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
     final taskId=data['task_id']?.toString();
     final conversationId=data['conversation_id']?.toString();
     final category=data['category']?.toString()??'';
-    if(invitationId!=null||category=='site_invitation'){
+    if(category=='site_invitation'||category=='site_invitation_revoked'){
       await Navigator.of(context).push(MaterialPageRoute<void>(
         builder:(_)=>SiteInvitationsPage(client:client),
       ));
@@ -125,7 +125,7 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
       final match=access.where((item)=>item.site.id==siteId);
       if(match.isNotEmpty){
         if(conversationId!=null||category.startsWith('chat_')||
-          category=='site_completed'||category=='site_reopened'||category=='site_role_changed'||category=='site_status_changed'||category=='site_permissions_changed'){
+          category=='site_completed'||category=='site_reopened'||category=='site_role_changed'||category=='site_status_changed'||category=='site_permissions_changed'||category=='site_invitation_declined'){
           await Navigator.of(context).push(MaterialPageRoute<void>(
             builder:(_)=>SiteCollaborationPage(client:client,repository:repository,site:match.first.site,initialConversationId:conversationId),
           ));
