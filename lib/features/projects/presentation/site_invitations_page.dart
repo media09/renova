@@ -62,6 +62,7 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
               style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Text('Invité par : ${item['inviterName'] ?? 'Responsable du chantier'}'),
+            Text('Statut du chantier : ${_siteStatus(item['siteStatus']?.toString() ?? '')}'),
             if ((item['siteCity'] ?? '').toString().isNotEmpty) Text('Ville : ${item['siteCity']}'),
             if ((item['siteAddress'] ?? '').toString().isNotEmpty) Text('Adresse : ${item['siteAddress']}'),
             const Divider(height: 24),
@@ -95,7 +96,7 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
     final detail = <String, dynamic>{
       'siteName': item['site_name'], 'siteCity': item['site_city'],
       'siteAddress': item['site_address'], 'inviterName': item['inviter_name'],
-      'role': item['role_key'], 'canViewFinances': item['can_view_finances'],
+      'role': item['role_key'], 'siteStatus':item['site_status'], 'canViewFinances': item['can_view_finances'],
       'canViewDocuments': item['can_view_documents'],
       'canPostObservations': item['can_post_observations'],
       'permissions': item['permission_keys'], 'expiresAt': item['expires_at'],
@@ -169,6 +170,8 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
     ]),
   );
 }
+
+String _siteStatus(String status)=>switch(status){'planned'=>'Planifié','active'=>'En cours','paused'=>'En pause','completed'=>'Terminé','archived'=>'Archivé',_=>'Inconnu'};
 
 String _role(String role) => switch(role) {
   'engineer'=>'Ingénieur','architect'=>'Architecte','project_manager'=>'Chef de projet',
