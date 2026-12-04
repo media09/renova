@@ -749,6 +749,31 @@ class WorkspaceRepository {
     });
   }
 
+
+  Future<List<String>> siteMemberPermissions(String siteId,String userId) async {
+    final rows=await _client.from('site_member_permissions')
+      .select('permission_key').eq('site_id',siteId).eq('user_id',userId);
+    return rows.map((r)=>r['permission_key'] as String).toList();
+  }
+
+  Future<void> setSiteMemberPermission({
+    required String siteId,required String userId,
+    required String permission,required bool granted,
+  }) async {
+    await _client.rpc('set_site_member_permission',params:{
+      'p_site_id':siteId,'p_user_id':userId,
+      'p_permission_key':permission,'p_granted':granted,
+    });
+  }
+
+  Future<void> removeSiteMember({
+    required String siteId,required String userId,required String reason,
+  }) async {
+    await _client.rpc('remove_site_member',params:{
+      'p_site_id':siteId,'p_user_id':userId,'p_reason':reason.trim(),
+    });
+  }
+
   Future<List<Map<String, dynamic>>> siteTeams(String siteId) async {
     final rows = await _client.from('site_teams')
         .select('id,site_id,name,description,leader_user_id,created_at,site_team_members(user_id,team_role)')
