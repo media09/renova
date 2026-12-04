@@ -376,21 +376,14 @@ class WorkspaceRepository {
     String? dueOn,
     String priority = 'normal',
   }) async {
-    final user = _client.auth.currentUser;
-    if (user == null) throw const AuthException('Session expirée.');
-    await _client.from('site_tasks').insert({
-      'site_id': access.site.id,
-      'organization_id': (await _client
-          .from('construction_sites')
-          .select('organization_id')
-          .eq('id', access.site.id)
-          .single())['organization_id'],
-      'title': title.trim(),
-      'description': _nullable(description),
-      'starts_on': startsOn,
-      'due_on': dueOn,
-      'priority': priority,
-      'created_by': user.id,
+    if (_client.auth.currentUser == null) throw const AuthException('Session expirée.');
+    await _client.rpc('create_site_task', params: {
+      'p_site_id': access.site.id,
+      'p_title': title.trim(),
+      'p_description': _nullable(description),
+      'p_starts_on': startsOn,
+      'p_due_on': dueOn,
+      'p_priority': priority,
     });
   }
 
@@ -418,13 +411,14 @@ class WorkspaceRepository {
     if (start != null && due != null && start.isAfter(due)) {
       throw ArgumentError('L’échéance doit être postérieure au début.');
     }
-    await _client.from('site_tasks').update({
-      'title': cleanTitle,
-      'description': _nullable(description),
-      'starts_on': startsOn,
-      'due_on': dueOn,
-      'priority': priority,
-    }).eq('id', taskId);
+    await _client.rpc('update_site_task_details', params: {
+      'p_task_id': taskId,
+      'p_title': cleanTitle,
+      'p_description': _nullable(description),
+      'p_starts_on': startsOn,
+      'p_due_on': dueOn,
+      'p_priority': priority,
+    });
   }
 
 
@@ -432,10 +426,10 @@ class WorkspaceRepository {
     if (!const {'low', 'normal', 'high', 'urgent'}.contains(priority)) {
       throw ArgumentError.value(priority, 'priority');
     }
-    await _client
-        .from('site_tasks')
-        .update({'priority': priority})
-        .eq('id', taskId);
+    await _client.rpc('update_site_task_priority', params: {
+      'p_task_id': taskId,
+      'p_priority': priority,
+    });
   }
 
   Future<SiteAccessSummary?> siteAccess(String siteId) async {
