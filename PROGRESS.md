@@ -3,7 +3,7 @@
 ## Travail réalisé
 
 - Développement poursuivi directement sur `renova/mobile-finalization`; PR #5 reste ouverte.
-- Supabase live : 64 tables publiques avec RLS sur les 64, 116 migrations et 7 buckets privés.
+- Supabase live : 64 tables publiques avec RLS sur les 64, 117 migrations et 7 buckets privés.
 - Cinq Edge Functions actives, dont création/aperçu/acceptation d'invitation et dispatch push.
 - Trigger PostgreSQL de dispatch push installé; secret Vault `renova_push_webhook_secret` présent.
 - Cycle de vie chantier complet avec contrôle primaire, motif, audit, notification et conservation des données.
