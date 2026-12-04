@@ -42,9 +42,9 @@ This document records the implementation contract for the chantier collaboration
 
 ## Teams and tasks
 
-- Teams have members and at most one designated leader.
+- Teams have members and at most one designated leader. Adding/removing a member or changing the leader creates an audit event and a notification to the affected people.
 - Team membership can be changed only while the site is planned or active.
-- Team task assignment resolves only active site members.
+- Tasks can be assigned to individuals, one or more teams, and one or more site roles. Role/team resolution includes only active site members and deduplicates recipients so each person receives one assignment and one notification.
 - Every recipient has an independent response state:
   `pending`, `acknowledged`, `refused`, `clarification_requested`, `in_progress`, `blocked`, `completed`.
 - Transitions are enforced server-side. Refusal, clarification and blocked states require a reason.
