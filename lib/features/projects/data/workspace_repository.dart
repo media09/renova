@@ -751,7 +751,7 @@ class WorkspaceRepository {
 
   Future<List<Map<String, dynamic>>> siteTeams(String siteId) async {
     final rows = await _client.from('site_teams')
-        .select('id,site_id,name,description,leader_user_id,created_at,site_team_members(user_id,team_role,profiles(full_name))')
+        .select('id,site_id,name,description,leader_user_id,created_at,site_team_members(user_id,team_role)')
         .eq('site_id', siteId).order('name');
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
@@ -812,7 +812,7 @@ class WorkspaceRepository {
 
   Future<List<Map<String, dynamic>>> taskAssignments(String taskId) async {
     final rows = await _client.from('site_task_assignments')
-        .select('id,task_id,user_id,response_status,response_note,assigned_at,acknowledged_at,started_at,refused_at,blocked_at,completed_at,profiles(full_name)')
+        .select('id,task_id,user_id,response_status,response_note,assigned_at,acknowledged_at,started_at,refused_at,blocked_at,completed_at')
         .eq('task_id', taskId).order('assigned_at');
     return rows.map((row) => Map<String, dynamic>.from(row)).toList();
   }
