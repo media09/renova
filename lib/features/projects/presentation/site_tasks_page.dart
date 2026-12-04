@@ -678,7 +678,32 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
         if(!snapshot.hasData)return const Center(child:CircularProgressIndicator());
         final rows=snapshot.data!;
         if(rows.isEmpty)return const Text('Aucune personne n’a encore été affectée à cette tâche.');
+        final pending=rows.where((r)=>r['response_status']=='pending').length;
+        final acknowledged=rows.where((r)=>r['response_status']=='acknowledged').length;
+        final blocked=rows.where((r)=>r['response_status']=='blocked').length;
+        final completed=rows.where((r)=>r['response_status']=='completed').length;
         return SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+          Wrap(spacing:6,runSpacing:6,children:[
+            Chip(label:Text('${rows.length} affecté(s)')),
+            Chip(label:Text('$pending en attente')),
+            Chip(label:Text('$acknowledged confirmé(s)')),
+            if(blocked>0)Chip(label:Text('$blocked bloqué(s)')),
+            Chip(label:Text('$completed terminé(s)')),
+          ]),
+          if(_canManageTasks&&pending>0)
+            Align(alignment:Alignment.centerRight,child:TextButton.icon(
+              onPressed:()async{
+                try{
+                  final count=await _repository.remindSiteTaskAssignees(task.id);
+                  if(dialogContext.mounted)RenovaFeedback.show(dialogContext,message:'Rappel envoyé à $count personne(s).',kind:FeedbackKind.success);
+                  refresh(()=>future=load());
+                }catch(error){
+                  if(dialogContext.mounted)RenovaFeedback.show(dialogContext,message:error is PostgrestException?error.message:'Les rappels n’ont pas pu être envoyés.',kind:FeedbackKind.error);
+                }
+              },
+              icon:const Icon(Icons.notifications_active_outlined),
+              label:const Text('Relancer les non-répondants'),
+            )),
           for(final row in rows)
             ListTile(
               contentPadding:EdgeInsets.zero,
