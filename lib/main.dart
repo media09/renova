@@ -102,7 +102,6 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
     final client=widget.client;
     if(client==null||!mounted)return;
     final repository=WorkspaceRepository(client);
-    final invitationId=data['invitation_id']?.toString();
     final siteId=data['site_id']?.toString();
     final taskId=data['task_id']?.toString();
     final conversationId=data['conversation_id']?.toString();
