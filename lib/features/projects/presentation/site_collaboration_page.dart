@@ -39,12 +39,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   Future<void> _checkPrimary() async {
     try { final v=await widget.client.rpc('is_site_primary_admin',params:{'p_site_id':widget.site.id}); if(mounted)setState(()=>_isPrimary=v==true); } catch (_) {}
   }
-  Future<List<Map<String,dynamic>>> _loadMembers() async {
-    final rows=await widget.client.from('site_members')
-      .select('user_id,role_key,')
-      .eq('site_id',widget.site.id).eq('status','active').order('joined_at');
-    return rows.map((r)=>Map<String,dynamic>.from(r)).toList();
-  }
+  Future<List<Map<String,dynamic>>> _loadMembers() => widget.repository.siteMemberDirectory(widget.site.id);
   void _reloadTeams()=>setState(()=>_teams=widget.repository.siteTeams(widget.site.id));
   void _reloadMembers()=>setState(()=>_members=_loadMembers());
 
@@ -283,7 +278,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     ]))),
   ]);
 
-  String _memberName(Map<String,dynamic> row){final profile=row['profiles'];if(profile is Map&&(profile['full_name'] as String?)?.isNotEmpty==true)return profile['full_name'] as String;return 'Membre ${(row['user_id'] as String).substring(0,8)}';}
+  String _memberName(Map<String,dynamic> row){final name=row['full_name']?.toString();if(name!=null&&name.isNotEmpty)return name;final id=row['user_id']?.toString()??'';return id.length>8?'Membre ${id.substring(0,8)}':'Membre';}
 }
 
 String _status(String s)=>switch(s){'planned'=>'Planifié','active'=>'En cours','paused'=>'En pause','completed'=>'Terminé','archived'=>'Archivé',_=>s};
