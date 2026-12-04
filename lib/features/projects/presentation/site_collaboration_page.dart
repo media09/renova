@@ -127,7 +127,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
             title: Text(_memberName(member)),
             subtitle: Text(_role(member['role_key']?.toString() ?? '')),
             trailing: PopupMenuButton<String>(
-              enabled: _isPrimary || _canManageMembers || member['user_id'] == widget.client.auth.currentUser?.id,
+              enabled: _isPrimary || _canManageMembers || _canManageTasks || member['user_id'] == widget.client.auth.currentUser?.id,
               onSelected: (action) {
                 if (action == 'permissions') _editMember(member);
                 if (action == 'remove') _removeMember(member);
@@ -138,7 +138,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
                   const PopupMenuItem(value: 'permissions', child: Text('Rôle et permissions')),
                 if (_canManageMembers && member['user_id'] != widget.client.auth.currentUser?.id)
                   const PopupMenuItem(value: 'remove', child: Text('Retirer du chantier')),
-                if (_isPrimary || _canManageMembers || member['user_id'] == widget.client.auth.currentUser?.id)
+                if (_isPrimary || _canManageMembers || _canManageTasks || member['user_id'] == widget.client.auth.currentUser?.id)
                   const PopupMenuItem(value: 'history', child: Text('Historique du travail')),
               ],
             ),
