@@ -388,6 +388,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     _replyTo=null;_replyPreview=null;_mentions.clear();
   }
   Future<void> _startPrivateConversation() async {
+    if (!_canPostChat) return;
     final members=await _members;
     if(!mounted)return;
     final selected=<String>{};
@@ -405,6 +406,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     catch(e){if(mounted)RenovaFeedback.show(context,message:_error(e),kind:FeedbackKind.error);}
   }
   Future<void> _send() async {
+    if (!_canPostChat) return;
     final text=_message.text.trim(),id=_conversationId;
     if(text.isEmpty||id==null)return;
     _message.clear();
@@ -418,6 +420,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   }
 
   Future<void> _shareFile() async {
+    if (!_canPostChat) return;
     final id=_conversationId;if(id==null)return;
     try{
       final result=await FilePicker.platform.pickFiles(withData:true,type:FileType.any);
@@ -473,6 +476,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   }
 
   Future<void> _mentionMember() async {
+    if (!_canPostChat) return;
     final members=await _members;if(!mounted)return;
     final selected=<String>{};
     final result=await showDialog<List<String>?>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,refresh)=>AlertDialog(
