@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/feedback/renova_feedback.dart';
 import '../projects/data/workspace_repository.dart';
+import 'tender_pdf_service.dart';
 
 class TenderWorkspacePage extends StatefulWidget {
   const TenderWorkspacePage({super.key, required this.client});
@@ -52,6 +55,8 @@ class _TenderWorkspacePageState extends State<TenderWorkspacePage> {
       Text('Statut : '+label),
       Wrap(children:[
         TextButton.icon(onPressed:()=>_items(row),icon:const Icon(Icons.list_alt),label:const Text('Voir DQE')),
+        TextButton.icon(onPressed:()=>_pdf(row),icon:const Icon(Icons.picture_as_pdf_outlined),label:const Text('Dossier PDF')),
+        TextButton.icon(onPressed:()=>_documents(row),icon:const Icon(Icons.attach_file),label:const Text('Pièces jointes')),
         if(status=='draft')TextButton.icon(onPressed:()=>_status(row,'submitted'),icon:const Icon(Icons.send),label:const Text('Soumis')),
         if(status=='submitted')TextButton.icon(onPressed:()=>_status(row,'won'),icon:const Icon(Icons.emoji_events),label:const Text('Gagné')),
         if(status=='submitted')TextButton.icon(onPressed:()=>_status(row,'lost'),icon:const Icon(Icons.cancel),label:const Text('Non retenu')),
@@ -87,6 +92,82 @@ class _TenderWorkspacePageState extends State<TenderWorkspacePage> {
       if(mounted)RenovaFeedback.show(context,message:'Enregistrement impossible : '+e.toString(),kind:FeedbackKind.error);
     } finally {if(mounted)setState(()=>_busy=false);}
   }
+  Future<void> _pdf(Map<String,dynamic> tender) async {
+    try {
+      final organization = await widget.client.from('organizations').select('name,city,address').eq('id',_org!.id).single();
+      final rows = await widget.client.from('tender_items').select().eq('tender_id',tender['id']).order('position');
+      if (!mounted) return;
+      await TenderPdfService.printTender(
+        organization: Map<String,dynamic>.from(organization),
+        tender: tender,
+        items: rows.map((r)=>Map<String,dynamic>.from(r)).toList(),
+      );
+    } catch(e) {
+      if(mounted)RenovaFeedback.show(context,message:'Le dossier PDF n’a pas pu être généré : $e',kind:FeedbackKind.error);
+    }
+  }
+
+  Future<void> _documents(Map<String,dynamic> tender) async {
+    try {
+      final rows=await widget.client.from('tender_documents').select().eq('tender_id',tender['id']).order('created_at',ascending:false);
+      if(!mounted)return;
+      await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+        title:const Text('Pièces du dossier'),
+        content:SizedBox(width:460,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+          TextButton.icon(onPressed:()async{Navigator.pop(ctx);await _uploadDocument(tender);},icon:const Icon(Icons.upload_file),label:const Text('Ajouter un plan ou document')),
+          if(rows.isEmpty)const Text('Aucune pièce jointe.'),
+          ...rows.map((row)=>ListTile(
+            leading:const Icon(Icons.description_outlined),title:Text(row['title'].toString()),
+            subtitle:Text(row['category'].toString()),trailing:const Icon(Icons.open_in_new),
+            onTap:()async{
+              final url=await widget.client.storage.from('renova-tender-documents').createSignedUrl(row['storage_path'] as String,900);
+              await launchUrl(Uri.parse(url),mode:LaunchMode.externalApplication);
+            },
+          )),
+        ]))),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Fermer'))],
+      ));
+    } catch(e) {
+      if(mounted)RenovaFeedback.show(context,message:'Les pièces jointes ne sont pas accessibles : $e',kind:FeedbackKind.error);
+    }
+  }
+
+  Future<void> _uploadDocument(Map<String,dynamic> tender) async {
+    final picked=await FilePicker.platform.pickFiles(
+      type:FileType.custom,allowedExtensions:const ['pdf','png','jpg','jpeg','webp','doc','docx','xls','xlsx'],withData:true,
+    );
+    if(picked==null||picked.files.isEmpty)return;
+    final file=picked.files.single;
+    if(file.bytes==null||file.bytes!.isEmpty||file.bytes!.length>50*1024*1024){
+      if(mounted)RenovaFeedback.show(context,message:'Fichier illisible ou supérieur à 50 Mo.',kind:FeedbackKind.warning);
+      return;
+    }
+    final ext=file.extension?.toLowerCase()??'bin';
+    final mime=switch(ext){
+      'pdf'=>'application/pdf','png'=>'image/png','jpg'||'jpeg'=>'image/jpeg','webp'=>'image/webp',
+      'doc'=>'application/msword','docx'=>'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'xls'=>'application/vnd.ms-excel','xlsx'=>'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',_=>'application/octet-stream',
+    };
+    final safe=file.name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'),'_');
+    final storagePath=_org!.id+'/'+tender['id'].toString()+'/'+DateTime.now().microsecondsSinceEpoch.toString()+'_'+safe;
+    try{
+      await widget.client.storage.from('renova-tender-documents').uploadBinary(storagePath,file.bytes!,fileOptions:FileOptions(contentType:mime,upsert:false));
+      try{
+        await widget.client.from('tender_documents').insert({
+          'tender_id':tender['id'],'storage_path':storagePath,'title':file.name,
+          'category':['jpg','jpeg','png','webp'].contains(ext)?'photo':ext=='pdf'?'plan':'technical',
+          'mime_type':mime,'file_size':file.bytes!.length,'uploaded_by':widget.client.auth.currentUser!.id,
+        });
+      }catch(_){
+        await widget.client.storage.from('renova-tender-documents').remove([storagePath]);
+        rethrow;
+      }
+      if(mounted)RenovaFeedback.show(context,message:'La pièce a été ajoutée au dossier.',kind:FeedbackKind.success);
+    }catch(e){
+      if(mounted)RenovaFeedback.show(context,message:'La pièce n’a pas pu être ajoutée : $e',kind:FeedbackKind.error);
+    }
+  }
+
   Future<void> _items(Map<String,dynamic> row) async {
     try {
       final data = await widget.client.from('tender_items').select()
