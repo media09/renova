@@ -1,7 +1,11 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:record/record.dart';
 
 import '../../../core/feedback/renova_feedback.dart';
 import '../data/workspace_repository.dart';
@@ -36,8 +40,19 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   String? _replyPreview;
   final _mentions=<String>[];
   final _message=TextEditingController();
+  final _recorder=AudioRecorder();
+  Timer? _recordingTimer;
+  bool _isRecording=false;
+  bool _uploadingVoice=false;
+  String? _recordingPath;
+  int _recordingSeconds=0;
   @override void initState(){super.initState();_checkPrimary();_loadStatus();_initializeGeneral();}
-  @override void dispose(){_tabs.dispose();_message.dispose();super.dispose();}
+  @override void dispose(){
+    _recordingTimer?.cancel();
+    if(_isRecording)unawaited(_recorder.cancel());
+    unawaited(_recorder.dispose());
+    _tabs.dispose();_message.dispose();super.dispose();
+  }
 
   Future<void> _initializeGeneral() async { try { final id=widget.initialConversationId??await _general; if(mounted){setState((){_conversationId=id;_messages=widget.repository.siteMessages(id);_attachments=widget.repository.siteMessageAttachments(id);});} } catch (_) {} }
   Future<void> _loadStatus() async { try { final row=await widget.client.from('construction_sites').select('status').eq('id',widget.site.id).single(); if(mounted)setState(()=>_currentStatus=row['status'] as String); } catch (_) {} }
@@ -410,6 +425,116 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     try{final id=await widget.repository.createPrivateConversation(siteId:widget.site.id,userIds:result);await _selectConversation(id);if(mounted)setState((){});}
     catch(e){if(mounted)RenovaFeedback.show(context,message:_error(e),kind:FeedbackKind.error);}
   }
+  String _recordingTimeLabel() {
+    final minutes=(_recordingSeconds~/60).toString().padLeft(2,'0');
+    final seconds=(_recordingSeconds%60).toString().padLeft(2,'0');
+    return '$minutes:$seconds';
+  }
+
+  Future<void> _startVoiceRecording() async {
+    if(!_canPostChat||_conversationId==null){
+      RenovaFeedback.show(context,message:'Sélectionnez une discussion autorisée avant d’enregistrer.',kind:FeedbackKind.warning);
+      return;
+    }
+    try{
+      final allowed=await _recorder.hasPermission();
+      if(!allowed){
+        if(mounted)RenovaFeedback.show(context,message:'L’accès au microphone est nécessaire pour envoyer une note vocale.',kind:FeedbackKind.warning);
+        return;
+      }
+      final path='${Directory.systemTemp.path}/renova-voice-${DateTime.now().millisecondsSinceEpoch}.m4a';
+      await _recorder.start(
+        const RecordConfig(encoder:AudioEncoder.aacLc,bitRate:64000,sampleRate:22050,numChannels:1,echoCancel:true,noiseSuppress:true),
+        path:path,
+      );
+      if(!mounted){await _recorder.cancel();return;}
+      setState(()=>{_isRecording=true,_recordingPath=path,_recordingSeconds=0});
+      _recordingTimer?.cancel();
+      _recordingTimer=Timer.periodic(const Duration(seconds:1),(_){
+        if(!mounted||!_isRecording)return;
+        setState(()=>_recordingSeconds++);
+        if(_recordingSeconds>=300)_stopVoiceRecording();
+      });
+    }catch(error){
+      if(mounted)RenovaFeedback.show(context,message:'Impossible de démarrer l’enregistrement : $error',kind:FeedbackKind.error);
+    }
+  }
+
+  Future<void> _cancelVoiceRecording() async {
+    if(!_isRecording)return;
+    _recordingTimer?.cancel();
+    final path=_recordingPath;
+    try{await _recorder.cancel();}catch(_){}
+    if(mounted)setState(()=>{_isRecording=false,_recordingPath=null,_recordingSeconds=0});
+    if(path!=null){
+      try{await File(path).delete();}catch(_){}
+    }
+  }
+
+  Future<void> _stopVoiceRecording() async {
+    if(!_isRecording||_uploadingVoice)return;
+    _recordingTimer?.cancel();
+    String? path;
+    try{path=await _recorder.stop();}catch(error){
+      if(mounted)RenovaFeedback.show(context,message:'Impossible de terminer l’enregistrement : $error',kind:FeedbackKind.error);
+    }
+    final fallback=_recordingPath;
+    if(mounted)setState(()=>{_isRecording=false,_recordingPath=null,_uploadingVoice=true});
+    final finalPath=path??fallback;
+    if(finalPath==null){
+      if(mounted)setState(()=>_uploadingVoice=false);
+      return;
+    }
+    await _uploadVoiceNote(finalPath);
+  }
+
+  Future<void> _uploadVoiceNote(String path) async {
+    final conversationId=_conversationId;
+    final file=File(path);
+    try{
+      if(conversationId==null||!await file.exists()){
+        throw StateError('La note vocale est introuvable.');
+      }
+      final bytes=await file.readAsBytes();
+      if(bytes.isEmpty||bytes.length>25*1024*1024){
+        throw StateError('La note vocale doit peser au maximum 25 Mo.');
+      }
+      final fileName='note-vocale-${DateTime.now().millisecondsSinceEpoch}.m4a';
+      final messageId=await widget.repository.sendSiteMessage(
+        conversationId:conversationId,
+        body:'Note vocale',
+        replyTo:_replyTo,
+        mentions:_mentions.toList(),
+      );
+      await widget.repository.uploadSiteMessageAttachment(
+        messageId:messageId,
+        conversationId:conversationId,
+        siteId:widget.site.id,
+        fileName:fileName,
+        mimeType:'audio/mp4',
+        bytes:bytes,
+      );
+      if(mounted){
+        setState(()=>{
+          _uploadingVoice=false,
+          _replyTo=null,
+          _replyPreview=null,
+          _mentions.clear(),
+          _messages=widget.repository.siteMessages(conversationId),
+          _attachments=widget.repository.siteMessageAttachments(conversationId),
+        });
+        RenovaFeedback.show(context,message:'Note vocale envoyée.',kind:FeedbackKind.success);
+      }
+    }catch(error){
+      if(mounted){
+        setState(()=>_uploadingVoice=false);
+        RenovaFeedback.show(context,message:'Échec de l’envoi de la note vocale : $error',kind:FeedbackKind.error);
+      }
+    }finally{
+      try{if(await file.exists())await file.delete();}catch(_){}
+    }
+  }
+
   Future<void> _send() async {
     if (!_canPostChat) return;
     final text=_message.text.trim(),id=_conversationId;
@@ -536,8 +661,8 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
               for(final file in files)
                 TextButton.icon(
                   onPressed:()=>launchUrl(Uri.parse(file['signed_url'] as String),mode:LaunchMode.externalApplication),
-                  icon:const Icon(Icons.attach_file,size:16),
-                  label:Text(file['file_name']?.toString()??'Pièce jointe'),
+                  icon:Icon((file['mime_type']?.toString()??'').startsWith('audio/')?Icons.play_circle_outline:Icons.attach_file,size:16),
+                  label:Text((file['mime_type']?.toString()??'').startsWith('audio/')?'Écouter ${file['file_name']?.toString()??'la note vocale'}':file['file_name']?.toString()??'Pièce jointe'),
                 ),
               Align(alignment:Alignment.centerRight,child:Row(mainAxisSize:MainAxisSize.min,children:[
                 Text(_time(item['created_at']?.toString()),style:Theme.of(context).textTheme.labelSmall),
@@ -555,11 +680,20 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
       ])),
     if(_mentions.isNotEmpty)
       Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:4),child:Text('${_mentions.length} mention(s) ajoutée(s)',style:Theme.of(context).textTheme.labelSmall)),
+    if(_isRecording||_uploadingVoice)
+      Container(color:Theme.of(context).colorScheme.surfaceContainerHighest,padding:const EdgeInsets.symmetric(horizontal:12,vertical:8),child:Row(children:[
+        if(_isRecording)const Icon(Icons.fiber_manual_record,color:Colors.red,size:14) else const SizedBox(width:14,height:14,child:CircularProgressIndicator(strokeWidth:2)),
+        const SizedBox(width:8),
+        Expanded(child:Text(_isRecording?'Enregistrement en cours · ${_recordingTimeLabel()}':'Envoi de la note vocale…')),
+        if(_isRecording)TextButton(onPressed:_cancelVoiceRecording,child:const Text('Annuler')),
+        if(_isRecording)FilledButton(onPressed:_stopVoiceRecording,child:const Text('Envoyer')),
+      ])),
     SafeArea(top:false,child:Padding(padding:const EdgeInsets.fromLTRB(8,8,8,12),child:Row(children:[
-      IconButton(onPressed:_canPostChat?_shareFile:null,tooltip:'Joindre un fichier ou une note vocale',icon:const Icon(Icons.attach_file)),
-      IconButton(onPressed:_canPostChat?_mentionMember:null,tooltip:'Mentionner un membre',icon:const Icon(Icons.alternate_email)),
-      Expanded(child:TextField(controller:_message,enabled:_canPostChat,minLines:1,maxLines:4,decoration:const InputDecoration(hintText:'Écrire un message…',border:OutlineInputBorder()))),
-      const SizedBox(width:6),IconButton.filled(onPressed:_canPostChat?_send:null,icon:const Icon(Icons.send_rounded)),
+      IconButton(onPressed:_canPostChat&&!_isRecording&&!_uploadingVoice?_shareFile:null,tooltip:'Joindre un fichier',icon:const Icon(Icons.attach_file)),
+      IconButton(onPressed:_canPostChat&&!_uploadingVoice?(_isRecording?_stopVoiceRecording:_startVoiceRecording):null,tooltip:_isRecording?'Arrêter et envoyer la note vocale':'Enregistrer une note vocale',color:_isRecording?Theme.of(context).colorScheme.error:null,icon:Icon(_isRecording?Icons.stop_circle_outlined:Icons.mic_none_rounded)),
+      IconButton(onPressed:_canPostChat&&!_isRecording&&!_uploadingVoice?_mentionMember:null,tooltip:'Mentionner un membre',icon:const Icon(Icons.alternate_email)),
+      Expanded(child:TextField(controller:_message,enabled:_canPostChat&&!_isRecording&&!_uploadingVoice,minLines:1,maxLines:4,decoration:const InputDecoration(hintText:'Écrire un message…',border:OutlineInputBorder()))),
+      const SizedBox(width:6),IconButton.filled(onPressed:_canPostChat&&!_isRecording&&!_uploadingVoice?_send:null,icon:const Icon(Icons.send_rounded)),
     ]))),
   ]);
   }
