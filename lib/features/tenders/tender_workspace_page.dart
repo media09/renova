@@ -89,11 +89,37 @@ class _TenderWorkspacePageState extends State<TenderWorkspacePage> {
   }
   Future<void> _items(Map<String,dynamic> row) async {
     try {
-      final data=await widget.client.from('tender_items').select().eq('tender_id',row['id']).order('position');
-      if(!mounted)return;
-      await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(title:Text('DQE · '+row['reference'].toString()),content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:data.map((x)=>ListTile(title:Text(x['lot_name'].toString()+' · '+x['description'].toString()),subtitle:Text(x['quantity'].toString()+' '+x['unit'].toString()+' × '+x['unit_price'].toString()+' FCFA')).toList()))),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Fermer'))]));
-    }catch(e){if(mounted)RenovaFeedback.show(context,message:'DQE indisponible : '+e.toString(),kind:FeedbackKind.error);}
+      final data = await widget.client.from('tender_items').select()
+          .eq('tender_id', row['id']).order('position');
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('DQE · ' + row['reference'].toString()),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: data.map<Widget>((item) {
+                  return ListTile(
+                    title: Text(item['lot_name'].toString() + ' · ' + item['description'].toString()),
+                    subtitle: Text(item['quantity'].toString() + ' ' + item['unit'].toString() + ' × ' + item['unit_price'].toString() + ' FCFA'),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Fermer')),
+          ],
+        ),
+      );
+    } catch (e) {
+      if (mounted) RenovaFeedback.show(context, message: 'DQE indisponible : ' + e.toString(), kind: FeedbackKind.error);
+    }
   }
+
   Future<void> _status(Map<String,dynamic> row,String status) async {
     setState(()=>_busy=true);
     try {
@@ -116,17 +142,51 @@ class _TenderDialogState extends State<_TenderDialog>{
  num _num(int i)=>num.tryParse(_c[i].text.replaceAll(' ','').replaceAll(',','.'))??0;
  Widget _field(int i,String label,{bool required=true,bool numeric=false,int lines=1})=>Padding(padding:const EdgeInsets.only(bottom:9),child:TextFormField(controller:_c[i],maxLines:lines,keyboardType:numeric?const TextInputType.numberWithOptions(decimal:true):TextInputType.text,decoration:InputDecoration(labelText:label),validator:(v){if(required&&(v==null||v.trim().isEmpty))return 'Champ obligatoire';if(numeric&&v!=null&&v.trim().isNotEmpty&&num.tryParse(v.replaceAll(',','.'))==null)return 'Nombre invalide';return null;}));
  Future<void> _add() async {
-  final a=TextEditingController(text:'Travaux'),b=TextEditingController(),u=TextEditingController(text:'m²'),q=TextEditingController(text:'1'),p=TextEditingController();String type='materials';
-  final result=await showDialog<_Item>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setD)=>AlertDialog(title:const Text('Poste du DQE'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-   TextField(controller:a,decoration:const InputDecoration(labelText:'Lot / phase')),
-   TextField(controller:b,decoration:const InputDecoration(labelText:'Désignation')),
-   TextField(controller:u,decoration:const InputDecoration(labelText:'Unité')),
-   TextField(controller:q,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Quantité')),
-   TextField(controller:p,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Prix unitaire FCFA')),
-   DropdownButtonFormField<String>(value:type,items:const [DropdownMenuItem(value:'materials',child:Text('Matériaux')),DropdownMenuItem(value:'labor',child:Text('Main-d’œuvre')),DropdownMenuItem(value:'equipment',child:Text('Équipement')),DropdownMenuItem(value:'transport',child:Text('Transport')),DropdownMenuItem(value:'other',child:Text('Autre'))],onChanged:(v)=>setD(()=>type=v??'materials')),
-  ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Annuler')),FilledButton(onPressed:(){final qty=num.tryParse(q.text.replaceAll(',','.')),price=num.tryParse(p.text.replaceAll(',','.'));if(b.text.trim().isEmpty||qty==null||qty<=0||price==null||price<0||a.text.trim().isEmpty||u.text.trim().isEmpty)return;Navigator.pop(ctx,_Item(a.text.trim(),b.text.trim(),u.text.trim(),qty,price,type));},child:const Text('Ajouter'))]));
-  a.dispose();b.dispose();u.dispose();q.dispose();p.dispose();if(result!=null)setState(()=>_items.add(result));
+  final a=TextEditingController(text:'Travaux');
+  final b=TextEditingController();
+  final u=TextEditingController(text:'m²');
+  final q=TextEditingController(text:'1');
+  final p=TextEditingController();
+  String type='materials';
+  final result=await showDialog<_Item>(context:context,builder:(ctx)=>StatefulBuilder(
+    builder:(ctx,setD)=>AlertDialog(
+      title:const Text('Poste du DQE'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:a,decoration:const InputDecoration(labelText:'Lot / phase')),
+        TextField(controller:b,decoration:const InputDecoration(labelText:'Désignation')),
+        TextField(controller:u,decoration:const InputDecoration(labelText:'Unité')),
+        TextField(controller:q,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Quantité')),
+        TextField(controller:p,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Prix unitaire FCFA')),
+        DropdownButtonFormField<String>(
+          value:type,
+          items:const [
+            DropdownMenuItem(value:'materials',child:Text('Matériaux')),
+            DropdownMenuItem(value:'labor',child:Text('Main-d’œuvre')),
+            DropdownMenuItem(value:'equipment',child:Text('Équipement')),
+            DropdownMenuItem(value:'transport',child:Text('Transport')),
+            DropdownMenuItem(value:'other',child:Text('Autre')),
+          ],
+          onChanged:(v)=>setD(()=>type=v??'materials'),
+        ),
+      ])),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Annuler')),
+        FilledButton(
+          onPressed:(){
+            final qty=num.tryParse(q.text.replaceAll(',','.'));
+            final price=num.tryParse(p.text.replaceAll(',','.'));
+            if(b.text.trim().isEmpty||qty==null||qty<=0||price==null||price<0||a.text.trim().isEmpty||u.text.trim().isEmpty)return;
+            Navigator.pop(ctx,_Item(a.text.trim(),b.text.trim(),u.text.trim(),qty,price,type));
+          },
+          child:const Text('Ajouter'),
+        ),
+      ],
+    ),
+  ));
+  a.dispose(); b.dispose(); u.dispose(); q.dispose(); p.dispose();
+  if(result!=null)setState(()=>_items.add(result));
  }
+
  @override Widget build(BuildContext context)=>AlertDialog(title:const Text('Nouveau dossier de soumission'),content:SizedBox(width:500,child:SingleChildScrollView(child:Form(key:_form,child:Column(mainAxisSize:MainAxisSize.min,children:[
   _field(0,'Intitulé du marché'),_field(1,'Client / maître d’ouvrage'),_field(2,'Lieu',required:false),_field(3,'Description des travaux',required:false,lines:3),_field(4,'Méthodologie technique',required:false,lines:3),_field(5,'Conditions de paiement',required:false,lines:2),_field(6,'Durée estimée en jours',required:false,numeric:true),
   ListTile(title:const Text('Date limite'),subtitle:Text(_deadline??'Non définie'),trailing:IconButton(icon:const Icon(Icons.calendar_month),onPressed:()async{final d=await showDatePicker(context:context,initialDate:DateTime.now(),firstDate:DateTime.now(),lastDate:DateTime.now().add(const Duration(days:3650)));if(d!=null)setState(()=>_deadline=d.toIso8601String().substring(0,10));})),
