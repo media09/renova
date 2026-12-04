@@ -59,7 +59,6 @@ class _RenovaLearningWorkbenchPageState extends State<RenovaLearningWorkbenchPag
       return;
     }
     String output;
-    String unit;
     switch (_module) {
       case 1: // compressive strength = load / loaded area
         if (c == null || c <= 0) {
