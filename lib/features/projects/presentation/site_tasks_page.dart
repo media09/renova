@@ -213,6 +213,19 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                         itemCount: visibleTasks.length,
                         itemBuilder: (context, index) {
                           final task = visibleTasks[index];
+                          final statusLabel = switch (task.status) {
+                            'done' => 'Terminée',
+                            'in_progress' => 'En cours',
+                            'blocked' => 'Bloquée',
+                            _ => 'À faire',
+                          };
+                          final subtitleParts = <String>[
+                            statusLabel,
+                            'Priorité : ${_priorityLabel(task.priority)}',
+                            if (task.startsOn != null) 'Début ${_date(task.startsOn!)}',
+                            if (task.dueOn != null) 'Échéance ${_date(task.dueOn!)}',
+                            if (task.description?.isNotEmpty == true) task.description!,
+                          ];
                           return Card(
                             color: task.id == widget.initialTaskId
                                 ? Theme.of(context).colorScheme.secondaryContainer
@@ -236,12 +249,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
                                           : Theme.of(context).colorScheme.primary,
                                     ),
                                     title: Text(task.title,style:const TextStyle(fontWeight:FontWeight.w700)),
-                                    subtitle: Text(
-                                      '${task.status == 'done' ? 'Terminée' : task.status == 'in_progress' ? 'En cours' : task.status == 'blocked' ? 'Bloquée' : 'À faire'} · Priorité : ${_priorityLabel(task.priority)}'
-                                      '${task.startsOn == null ? '' : ' · Début ${_date(task.startsOn!)}'}'
-                                      '${task.dueOn == null ? '' : ' · Échéance ${_date(task.dueOn!)}'}'
-                                      '${task.description == null ? '' : '\n${task.description}'}',
-                                    ),
+                                    subtitle: Text(subtitleParts.join(' · ')),
                                   ),
                                   if (_canManageTasks)
                                     Padding(
