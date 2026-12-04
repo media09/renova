@@ -1,6 +1,6 @@
 # État du projet RENOVA
 
-Mise à jour : 2 décembre 2026 — branche `renova/build-release`, PR brouillon #2.
+Mise à jour : 4 décembre 2026 — branche `renova/mobile-finalization`, PR #5.
 
 ## État général
 
