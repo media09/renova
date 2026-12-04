@@ -766,6 +766,15 @@ class WorkspaceRepository {
     });
   }
 
+
+  Future<void> setSiteMemberRole({
+    required String siteId,required String userId,required String role,
+  }) async {
+    await _client.rpc('set_site_member_role',params:{
+      'p_site_id':siteId,'p_user_id':userId,'p_role_key':role,
+    });
+  }
+
   Future<void> removeSiteMember({
     required String siteId,required String userId,required String reason,
   }) async {
