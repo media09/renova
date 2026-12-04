@@ -357,6 +357,17 @@ class WorkspaceRepository {
     return rows.map(SiteTaskSummary.fromJson).toList();
   }
 
+  Future<Set<String>> myAssignedTaskIds(String siteId) async {
+    final userId = _client.auth.currentUser?.id;
+    if (userId == null) throw const AuthException('Session expirée.');
+    final rows = await _client
+        .from('site_task_assignments')
+        .select('task_id')
+        .eq('site_id', siteId)
+        .eq('user_id', userId);
+    return rows.map((row) => row['task_id'].toString()).toSet();
+  }
+
   Future<void> createTask({
     required SiteAccessSummary access,
     required String title,
@@ -364,7 +375,6 @@ class WorkspaceRepository {
     String? startsOn,
     String? dueOn,
     String priority = 'normal',
-    bool assignToMe = false,
   }) async {
     final user = _client.auth.currentUser;
     if (user == null) throw const AuthException('Session expirée.');
@@ -380,7 +390,6 @@ class WorkspaceRepository {
       'starts_on': startsOn,
       'due_on': dueOn,
       'priority': priority,
-      'assigned_to': assignToMe ? user.id : null,
       'created_by': user.id,
     });
   }
@@ -419,21 +428,6 @@ class WorkspaceRepository {
   }
 
 
-  Future<void> updateTaskStatus(
-    String taskId,
-    String status, {
-    bool asAssignee = false,
-  }) async {
-    if (asAssignee) {
-      await _client.rpc('set_my_site_task_status', params: {
-        'p_task_id': taskId,
-        'p_status': status,
-      });
-      return;
-    }
-    await _client.from('site_tasks').update({'status': status}).eq('id', taskId);
-  }
-
   Future<void> updateTaskPriority(String taskId, String priority) async {
     if (!const {'low', 'normal', 'high', 'urgent'}.contains(priority)) {
       throw ArgumentError.value(priority, 'priority');
@@ -442,16 +436,6 @@ class WorkspaceRepository {
         .from('site_tasks')
         .update({'priority': priority})
         .eq('id', taskId);
-  }
-
-  Future<void> assignTaskToMe(String taskId) async {
-    if (_client.auth.currentUser == null) throw const AuthException('Session expirée.');
-    await _client.rpc('claim_site_task', params: {'p_task_id': taskId});
-  }
-
-  Future<void> unassignTaskFromMe(String taskId) async {
-    if (_client.auth.currentUser == null) throw const AuthException('Session expirée.');
-    await _client.rpc('release_site_task', params: {'p_task_id': taskId});
   }
 
   Future<SiteAccessSummary?> siteAccess(String siteId) async {
