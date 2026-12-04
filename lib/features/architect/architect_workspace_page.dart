@@ -35,7 +35,7 @@ class _ArchitectWorkspacePageState extends State<ArchitectWorkspacePage> {
     try {
       final plan = _generator.generate(
         siteWidth: width, siteLength: length, roomNames: rooms,
-        columns: _columns.clamp(1, rooms.length).toInt(),
+        columns: rooms.isEmpty ? 1 : _columns.clamp(1, rooms.length).toInt(),
       );
       final errors = plan.validate();
       setState(() {
