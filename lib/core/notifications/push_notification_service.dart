@@ -34,6 +34,7 @@ class PushNotificationService {
   static StreamSubscription<RemoteMessage>? _openedSubscription;
   static bool _initialized = false;
   static String? _registeredUserId;
+  static String? _registeredToken;
   static Map<String,dynamic>? _pendingOpenData;
   static Future<void> Function(Map<String,dynamic>)? _openHandler;
 
@@ -162,6 +163,7 @@ class PushNotificationService {
       'updated_at':DateTime.now().toUtc().toIso8601String(),
     },onConflict:'user_id,token');
     _registeredUserId=userId;
+    _registeredToken=token;
   }
 
   static Future<void> unregisterCurrentDevice()=>_removeCurrentDeviceToken();
@@ -170,12 +172,13 @@ class PushNotificationService {
     final client=_client;
     if(client==null)return;
     try{
-      final token=await FirebaseMessaging.instance.getToken();
+      final token=_registeredToken??await FirebaseMessaging.instance.getToken();
       final userId=_registeredUserId;
       if(token!=null&&userId!=null){
         await client.from('user_push_tokens').delete().eq('user_id',userId).eq('token',token);
       }
       _registeredUserId=null;
+      _registeredToken=null;
     }catch(error){debugPrint('RENOVA could not unregister push token: $error');}
   }
 
