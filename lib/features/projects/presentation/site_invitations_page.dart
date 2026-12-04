@@ -73,7 +73,7 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
             Text('Observations : ${item['canPostObservations'] == true ? 'Publication autorisée' : 'Non autorisé'}'),
             if (permissions.isNotEmpty) ...[
               const SizedBox(height: 10),
-              const Text('Accès prévus sur ce chantier', style: TextStyle(fontWeight: FontWeight.w700)),
+              const Text('Autres accès prévus', style: TextStyle(fontWeight: FontWeight.w700)),
               for (final permission in permissions) Text('• ${_permission(permission)}'),
             ],
             const SizedBox(height: 12),
@@ -208,9 +208,6 @@ List<String> _effectivePermissions(Map<String,dynamic> item) {
   final permissions=(item['permissions'] as List? ?? const []).whereType<String>().toSet();
   final role=(item['role']??item['role_key']??'member').toString();
   permissions.addAll(['chat.read','chat.post']);
-  if(item['canViewFinances']==true)permissions.add('finance.read');
-  if(item['canViewDocuments']==true)permissions.add('documents.read');
-  if(item['canPostObservations']==true)permissions.add('observations.create');
   const taskRoles={'engineer','architect','project_manager','site_supervisor','contractor'};
   if(taskRoles.contains(role))permissions.add('tasks.manage');
   if(item['canPostObservations']==true&&taskRoles.contains(role))permissions.add('reports.publish');
