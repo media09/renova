@@ -214,7 +214,7 @@ declare v_site public.construction_sites%rowtype; v_id uuid; v_user_id uuid;
 begin
   if v_actor is null then raise exception 'Authentification requise.' using errcode='42501'; end if;
   if p_role_key not in ('engineer','architect','project_manager','site_supervisor','mason','artisan',
-    'contractor','technician','supplier','owner','client','member','laborer') then
+    'contractor','technician','supplier','owner','client','member','laborer','laborer') then
     raise exception 'Rôle d’invitation invalide.' using errcode='22023';
   end if;
   if p_expires_at<=now() or p_expires_at>now()+interval '7 days' then
@@ -419,6 +419,25 @@ begin
 end;
 $$;
 
+
+create or replace function public.my_site_invitations()
+returns table(invitation_id uuid,site_id uuid,site_name text,site_address text,site_city text,
+  inviter_name text,role_key text,can_view_finances boolean,can_view_documents boolean,
+  can_post_observations boolean,permission_keys text[],expires_at timestamptz,token_hash text)
+language sql security definer set search_path = ''
+as $
+  select i.id,s.id,s.name,s.address,s.city,coalesce(p.full_name,'Responsable du chantier'),
+    i.role_key,i.can_view_finances,i.can_view_documents,i.can_post_observations,
+    i.permission_keys,i.expires_at,i.token_hash
+  from public.site_invitations i
+  join public.construction_sites s on s.id=i.site_id
+  left join public.profiles p on p.id=i.invited_by
+  where lower(i.invited_email)=(select lower(email) from auth.users where id=(select auth.uid()))
+    and i.accepted_at is null and i.revoked_at is null and i.expires_at>now()
+    and s.status in ('planned','active')
+  order by i.created_at desc
+$;
+
 -- Teams and individual assignment records.
 create table if not exists public.site_teams (
   id uuid primary key default gen_random_uuid(),
@@ -529,7 +548,7 @@ create table if not exists public.site_task_assignments (
   updated_at timestamptz not null default now(),
   unique(task_id,user_id),
   foreign key(site_id,organization_id) references public.construction_sites(id,organization_id) on delete cascade,
-  foreign key(team_id,site_id) references public.site_teams(id,site_id) on delete set null
+  foreign key(team_id,site_id) references public.site_teams(id,site_id) on delete cascade
 );
 create index if not exists site_task_assignments_user_status_idx on public.site_task_assignments(user_id,response_status,assigned_at desc);
 create index if not exists site_task_assignments_site_task_idx on public.site_task_assignments(site_id,task_id);
@@ -833,6 +852,8 @@ end;
 $$;
 
 -- Keep SECURITY DEFINER RPCs callable only by authenticated clients.
+revoke all on function public.my_site_invitations() from public,anon;
+grant execute on function public.my_site_invitations() to authenticated;
 revoke all on function public.create_site_invitation_v2(uuid,text,text,text,text,timestamptz,boolean,boolean,boolean,text[]) from public,anon;
 revoke all on function public.preview_site_invitation(text) from public,anon;
 revoke all on function public.accept_site_invitation(text) from public,anon;
