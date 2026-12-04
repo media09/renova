@@ -187,13 +187,82 @@ class _TenderDialogState extends State<_TenderDialog>{
   if(result!=null)setState(()=>_items.add(result));
  }
 
- @override Widget build(BuildContext context)=>AlertDialog(title:const Text('Nouveau dossier de soumission'),content:SizedBox(width:500,child:SingleChildScrollView(child:Form(key:_form,child:Column(mainAxisSize:MainAxisSize.min,children:[
-  _field(0,'Intitulé du marché'),_field(1,'Client / maître d’ouvrage'),_field(2,'Lieu',required:false),_field(3,'Description des travaux',required:false,lines:3),_field(4,'Méthodologie technique',required:false,lines:3),_field(5,'Conditions de paiement',required:false,lines:2),_field(6,'Durée estimée en jours',required:false,numeric:true),
-  ListTile(title:const Text('Date limite'),subtitle:Text(_deadline??'Non définie'),trailing:IconButton(icon:const Icon(Icons.calendar_month),onPressed:()async{final d=await showDatePicker(context:context,initialDate:DateTime.now(),firstDate:DateTime.now(),lastDate:DateTime.now().add(const Duration(days:3650)));if(d!=null)setState(()=>_deadline=d.toIso8601String().substring(0,10));})),
-  Row(children:[const Expanded(child:Text('Décomposition du prix (DQE)',style:TextStyle(fontWeight:FontWeight.bold))),IconButton(onPressed:_add,icon:const Icon(Icons.add_circle_outline))]),
-  if(_items.isEmpty)const Text('Ajoutez les postes de travaux.'),
-  ..._items.map((x)=>ListTile(title:Text(x.lot+' · '+x.desc),subtitle:Text(x.qty.toString()+' '+x.unit+' × '+x.price.toString()+' FCFA'),trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>setState(()=>_items.remove(x)))),
-  _field(7,'Frais généraux FCFA',numeric:true,required:false),_field(8,'Imprévus FCFA',numeric:true,required:false),_field(9,'Marge bénéficiaire FCFA',numeric:true,required:false),
-  Text('Total : '+(_items.fold<num>(0,(s,x)=>s+x.qty*x.price)+_num(7)+_num(8)+_num(9)).toStringAsFixed(0)+' FCFA',style:const TextStyle(fontWeight:FontWeight.w900,fontSize:17)),
-])))),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annuler')),FilledButton(onPressed:(){if(!_form.currentState!.validate())return;if(_items.isEmpty){RenovaFeedback.show(context,message:'Ajoutez au moins un poste au DQE.',kind:FeedbackKind.warning);return;}Navigator.pop(context,_Draft(_c[0].text.trim(),_c[1].text.trim(),_c[2].text.trim(),_c[3].text.trim(),_c[4].text.trim(),_c[5].text.trim(),int.tryParse(_c[6].text),_deadline,_num(7),_num(8),_num(9),List.of(_items)));},child:const Text('Enregistrer'))]);
+ @override
+ Widget build(BuildContext context) {
+  final direct = _items.fold<num>(0, (sum, item) => sum + item.qty * item.price);
+  final total = direct + _num(7) + _num(8) + _num(9);
+  return AlertDialog(
+   title: const Text('Nouveau dossier de soumission'),
+   content: SizedBox(
+    width: 500,
+    child: SingleChildScrollView(
+     child: Form(
+      key: _form,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+       _field(0, 'Intitulé du marché'),
+       _field(1, 'Client / maître d’ouvrage'),
+       _field(2, 'Lieu', required: false),
+       _field(3, 'Description des travaux', required: false, lines: 3),
+       _field(4, 'Méthodologie technique', required: false, lines: 3),
+       _field(5, 'Conditions de paiement', required: false, lines: 2),
+       _field(6, 'Durée estimée en jours', required: false, numeric: true),
+       ListTile(
+        title: const Text('Date limite'),
+        subtitle: Text(_deadline ?? 'Non définie'),
+        trailing: IconButton(
+         icon: const Icon(Icons.calendar_month),
+         onPressed: () async {
+          final date = await showDatePicker(
+           context: context,
+           initialDate: DateTime.now(),
+           firstDate: DateTime.now(),
+           lastDate: DateTime.now().add(const Duration(days: 3650)),
+          );
+          if (date != null) setState(() => _deadline = date.toIso8601String().substring(0, 10));
+         },
+        ),
+       ),
+       Row(children: [
+        const Expanded(child: Text('Décomposition du prix (DQE)', style: TextStyle(fontWeight: FontWeight.bold))),
+        IconButton(onPressed: _add, icon: const Icon(Icons.add_circle_outline)),
+       ]),
+       if (_items.isEmpty) const Text('Ajoutez les postes de travaux.'),
+       ..._items.map((item) => ListTile(
+        title: Text(item.lot + ' · ' + item.desc),
+        subtitle: Text(item.qty.toString() + ' ' + item.unit + ' × ' + item.price.toString() + ' FCFA'),
+        trailing: IconButton(
+         icon: const Icon(Icons.delete_outline),
+         onPressed: () => setState(() => _items.remove(item)),
+        ),
+       )),
+       _field(7, 'Frais généraux FCFA', numeric: true, required: false),
+       _field(8, 'Imprévus FCFA', numeric: true, required: false),
+       _field(9, 'Marge bénéficiaire FCFA', numeric: true, required: false),
+       Text('Total : ' + total.toStringAsFixed(0) + ' FCFA',
+        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+      ]),
+     ),
+    ),
+   ),
+   actions: [
+    TextButton(onPressed: () => Navigator.pop(context), child: const Text('Annuler')),
+    FilledButton(
+     onPressed: () {
+      if (!_form.currentState!.validate()) return;
+      if (_items.isEmpty) {
+       RenovaFeedback.show(context, message: 'Ajoutez au moins un poste au DQE.', kind: FeedbackKind.warning);
+       return;
+      }
+      Navigator.pop(context, _Draft(
+       _c[0].text.trim(), _c[1].text.trim(), _c[2].text.trim(),
+       _c[3].text.trim(), _c[4].text.trim(), _c[5].text.trim(),
+       int.tryParse(_c[6].text), _deadline, _num(7), _num(8), _num(9), List.of(_items),
+      ));
+     },
+     child: const Text('Enregistrer'),
+    ),
+   ],
+  );
+ }
+
 }
