@@ -844,6 +844,11 @@ class WorkspaceRepository {
     });
   }
 
+
+  Future<int> remindSiteTaskAssignees(String taskId) async {
+    return await _client.rpc('remind_site_task_assignees',params:{'p_task_id':taskId}) as int;
+  }
+
   Future<List<Map<String, dynamic>>> taskAssignments(String taskId) async {
     final rows = await _client.from('site_task_assignments')
         .select('id,task_id,user_id,response_status,response_note,assigned_at,acknowledged_at,started_at,refused_at,blocked_at,completed_at')
