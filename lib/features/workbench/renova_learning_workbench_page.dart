@@ -18,9 +18,7 @@ class _RenovaLearningWorkbenchPageState extends State<RenovaLearningWorkbenchPag
   final _a = TextEditingController();
   final _b = TextEditingController();
   final _c = TextEditingController();
-  String _category = 'Béton';
   String _result = '';
-  String _unit = '';
   bool _valid = false;
 
   static const _modules = <_ModuleInfo>[
@@ -70,7 +68,7 @@ class _RenovaLearningWorkbenchPageState extends State<RenovaLearningWorkbenchPag
         }
         final strength = a * 1000 / c; // kN / mm² -> MPa
         output = 'Résistance à la compression : ${strength.toStringAsFixed(2)} MPa';
-        unit = 'MPa';
+        break;
       case 2:
         if (c == null || c < 0) {
           setState(() { _result = 'Le retard doit être positif ou nul.'; _valid = false; });
@@ -78,7 +76,7 @@ class _RenovaLearningWorkbenchPageState extends State<RenovaLearningWorkbenchPag
         }
         final cost = a * b;
         output = 'Coût direct estimé : ${cost.toStringAsFixed(0)} FCFA\nDurée ajustée : ${(b + c).toStringAsFixed(1)} jours';
-        unit = 'FCFA · jours';
+        break;
       case 3:
         final scale = c;
         if (scale == null || scale <= 0) {
@@ -86,12 +84,12 @@ class _RenovaLearningWorkbenchPageState extends State<RenovaLearningWorkbenchPag
           return;
         }
         output = 'Longueur réelle : ${(a * scale).toStringAsFixed(3)} m\nSurface réelle : ${(a * b * scale * scale).toStringAsFixed(3)} m²';
-        unit = 'm · m²';
+        break;
       default:
         output = 'Score obtenu : ${a.toStringAsFixed(0)} / ${b.toStringAsFixed(0)}\nProgression : ${(a / b * 100).clamp(0, 100).toStringAsFixed(1)} %';
-        unit = '%';
+        break;
     }
-    setState(() { _result = output; _unit = unit; _valid = true; });
+    setState(() { _result = output; _valid = true; });
   }
 
   void _save() {
