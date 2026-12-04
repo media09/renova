@@ -770,6 +770,13 @@ class WorkspaceRepository {
     return (rows as List).map((r)=>Map<String,dynamic>.from(r as Map)).toList();
   }
 
+  Future<List<Map<String,dynamic>>> siteMemberWorkHistory(String siteId,String userId) async {
+    final rows=await _client.rpc('site_member_work_history',params:{
+      'p_site_id':siteId,'p_user_id':userId,
+    });
+    return (rows as List).map((r)=>Map<String,dynamic>.from(r as Map)).toList();
+  }
+
   Future<List<String>> siteMemberPermissions(String siteId,String userId) async {
     final rows=await _client.from('site_member_permissions')
       .select('permission_key').eq('site_id',siteId).eq('user_id',userId);
