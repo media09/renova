@@ -15,6 +15,7 @@ import 'features/authentication/authentication_gate.dart';
 import 'features/authentication/authentication_page.dart';
 import 'features/projects/presentation/projects_page.dart';
 import 'features/owner_portal/owner_portal_page.dart';
+import 'features/owner_portal/site_reports_page.dart';
 import 'features/projects/presentation/site_tasks_page.dart';
 import 'features/projects/presentation/site_collaboration_page.dart';
 import 'features/projects/presentation/site_invitations_page.dart';
