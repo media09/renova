@@ -877,6 +877,10 @@ class WorkspaceRepository {
   }
 
 
+  Future<String> signedTaskEvidence(String path) async {
+    return await _client.storage.from('site-task-evidence').createSignedUrl(path,1800);
+  }
+
   Future<int> remindSiteTaskAssignees(String taskId) async {
     return await _client.rpc('remind_site_task_assignees',params:{'p_task_id':taskId}) as int;
   }
