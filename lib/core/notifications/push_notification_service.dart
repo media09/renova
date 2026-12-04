@@ -37,6 +37,8 @@ class PushNotificationService {
   static Map<String,dynamic>? _pendingOpenData;
   static Future<void> Function(Map<String,dynamic>)? _openHandler;
 
+  static void clearNotificationOpenHandler(){_openHandler=null;}
+
   static void setNotificationOpenHandler(
     Future<void> Function(Map<String,dynamic>) handler,
   ) {
