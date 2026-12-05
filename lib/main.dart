@@ -1434,7 +1434,7 @@ class _ToolsHubPage extends StatelessWidget {
           subtitle: 'Apprentissage et expérimentations',
           description: 'Accéder aux espaces pédagogiques, essais de matériaux, scénarios, mesures de plans, défis et portfolio professionnel.',
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const RenovaLearningWorkbenchPage(),
+            builder: (_) => RenovaLearningWorkbenchPage(client: widget.client!),
           )),
         ),
         const SizedBox(height: 12),
