@@ -69,12 +69,42 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
         widget.client.rpc('has_site_permission',params:{'p_site_id':widget.site.id,'p_permission':'chat.read'}),
         widget.client.rpc('has_site_permission',params:{'p_site_id':widget.site.id,'p_permission':'chat.post'}),
       ]);
-      if(mounted)setState((){_isPrimary=values[0]==true;_canManageMembers=values[1]==true;_canManageTeams=values[2]==true||values[0]==true;_canManageTasks=values[3]==true||values[0]==true;_canReadChat=values[4]==true;_canPostChat=values[5]==true;});
+      if(mounted){
+        setState((){_isPrimary=values[0]==true;_canManageMembers=values[1]==true;_canManageTeams=values[2]==true||values[0]==true;_canManageTasks=values[3]==true||values[0]==true;_canReadChat=values[4]==true;_canPostChat=values[5]==true;});
+        if(values[1]==true||values[0]==true)_reloadInvitations();
+      }
     } catch (_) {}
   }
   Future<List<Map<String,dynamic>>> _loadMembers() => widget.repository.siteMemberDirectory(widget.site.id);
   void _reloadTeams()=>setState(()=>_teams=widget.repository.siteTeams(widget.site.id));
-  void _reloadMembers()=>setState(()=>_members=_loadMembers());
+  void _reloadMembers(){
+    setState(()=>_members=_loadMembers());
+    _reloadInvitations();
+  }
+  void _reloadInvitations(){
+    if(!_canManageMembers&&!_isPrimary)return;
+    setState(()=>_pendingInvitations=widget.repository.sitePendingInvitations(widget.site.id));
+  }
+
+  Future<void> _revokeInvitation(Map<String,dynamic> invitation) async {
+    final email=invitation['invited_email']?.toString()??'cette adresse';
+    final confirmed=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Révoquer l’invitation ?'),
+      content:Text('Le code ou l’invitation envoyé à $email ne permettra plus de rejoindre ce chantier.'),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Annuler')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Révoquer')),
+      ],
+    ));
+    if(confirmed!=true)return;
+    try{
+      await widget.repository.revokeSiteInvitation(invitation['invitation_id'] as String);
+      _reloadInvitations();
+      if(mounted)RenovaFeedback.show(context,message:'Invitation révoquée.',kind:FeedbackKind.success);
+    }catch(error){
+      if(mounted)RenovaFeedback.show(context,message:_error(error),kind:FeedbackKind.error);
+    }
+  }
 
   Future<void> _changeLifecycle(String status) async {
     final reason=TextEditingController();
@@ -133,6 +163,35 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     if (_isPrimary) const Text('Vous pouvez modifier les rôles, accorder des permissions ciblées et désigner des administrateurs secondaires.'),
     if (_canManageMembers && !_isPrimary) const Text('Vous pouvez gérer les adhésions dans le périmètre de vos droits délégués.'),
     const SizedBox(height: 8),
+    if(_canManageMembers||_isPrimary) ...[
+      Row(children:[
+        Expanded(child:Text('Invitations en attente',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700))),
+        IconButton(tooltip:'Actualiser les invitations',onPressed:_reloadInvitations,icon:const Icon(Icons.refresh)),
+      ]),
+      FutureBuilder<List<Map<String,dynamic>>>(
+        future:_pendingInvitations,
+        builder:(context,invitationSnapshot){
+          if(invitationSnapshot.hasError)return const Text('Impossible de charger les invitations en attente.');
+          if(!invitationSnapshot.hasData)return const Padding(padding:EdgeInsets.all(12),child:Center(child:CircularProgressIndicator()));
+          final invitations=invitationSnapshot.data!;
+          if(invitations.isEmpty)return const Card(child:Padding(padding:EdgeInsets.all(14),child:Text('Aucune invitation en attente.')));
+          return Column(children:[
+            for(final invitation in invitations)
+              Card(child:ListTile(
+                leading:const CircleAvatar(child:Icon(Icons.mail_outline_rounded)),
+                title:Text(invitation['invited_email']?.toString()??'Adresse inconnue'),
+                subtitle:Text('${_role(invitation['role_key']?.toString()??'')} · Expire le ${_dateLabel(invitation['expires_at']?.toString())}'),
+                trailing:IconButton(
+                  tooltip:'Révoquer cette invitation',
+                  onPressed:()=>_revokeInvitation(invitation),
+                  icon:const Icon(Icons.link_off_rounded),
+                ),
+              )),
+          ]);
+        },
+      ),
+      const Divider(height:28),
+    ],
     FutureBuilder<List<Map<String,dynamic>>>(future: _members, builder: (context,snapshot) {
       if (snapshot.hasError) return const Text('Impossible de charger les membres.');
       if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
