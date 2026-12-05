@@ -33,7 +33,10 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
     setState(() => _checking = true);
     try {
       final cleanCode = _code.text.trim().toUpperCase();
-      if (!RegExp(r'^[A-HJ-NP-Z2-9]{10}
+      if (!RegExp(r'^[A-HJ-NP-Z2-9]{10}$').hasMatch(cleanCode)) {
+        throw const FormatException('Le code doit contenir exactement 10 caractères.');
+      }
+      final invitation = await _repository.previewSiteInvitation(cleanCode);
       if (!mounted) return;
       final decision = await _showInvitation(invitation);
       if (decision == 'accept') {
@@ -156,7 +159,7 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
             ),
             const SizedBox(height: 12),
             SizedBox(width: double.infinity, child: FilledButton.icon(
-              onPressed: _checking || !RegExp(r'^[A-HJ-NP-Z2-9]{10},
+              onPressed: _checking || !RegExp(r'^[A-HJ-NP-Z2-9]{10}$').hasMatch(_code.text.trim().toUpperCase()) ? null : _checkCode,
               icon: _checking ? const SizedBox.square(dimension:18,child:CircularProgressIndicator(strokeWidth:2)) : const Icon(Icons.search),
               label: Text(_checking ? 'Vérification…' : 'Vérifier le code'))),
           ]),
