@@ -198,6 +198,12 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
   }
 
   Widget _buildWorkspace(BuildContext context) {
+    if (_selectedIndex == 3 && widget.client != null) {
+      return _OwnerOnlyShell(
+        client: widget.client!,
+        onReturnToProfessional: () => setState(() => _selectedIndex = 0),
+      );
+    }
     final isWide = MediaQuery.sizeOf(context).width >= 850;
     final currentPage = switch (_selectedIndex) {
       0 => _DashboardContent(
@@ -284,8 +290,9 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
 }
 
 class _OwnerOnlyShell extends StatelessWidget {
-  const _OwnerOnlyShell({required this.client});
+  const _OwnerOnlyShell({required this.client, this.onReturnToProfessional});
   final SupabaseClient client;
+  final VoidCallback? onReturnToProfessional;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -299,6 +306,12 @@ class _OwnerOnlyShell extends StatelessWidget {
         ],
       ),
       actions: [
+        if (onReturnToProfessional != null)
+          TextButton.icon(
+            onPressed: onReturnToProfessional,
+            icon: const Icon(Icons.work_outline_rounded),
+            label: const Text('Espace professionnel'),
+          ),
         IconButton(
           tooltip: 'Se déconnecter',
           icon: const Icon(Icons.logout_rounded),
