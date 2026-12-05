@@ -89,12 +89,12 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
     final organizations = await repository.organizations();
     // A professional who also owns a shared site keeps both workspaces.
     if (organizations.isNotEmpty) return false;
-    final sharedSites = await repository.mySiteAccess();
-    if (sharedSites.isEmpty) return false;
     final category = (profile?['professional_category'] as String? ?? 'other')
         .trim()
         .toLowerCase();
-    return category == 'client' ||
+    if (category == 'client') return true;
+    final sharedSites = await repository.mySiteAccess();
+    return sharedSites.isNotEmpty &&
         sharedSites.every((site) => const {'owner', 'client'}.contains(site.roleKey));
   }
 
@@ -323,6 +323,13 @@ class _OwnerOnlyShell extends StatelessWidget {
         ],
       ),
       actions: [
+        IconButton(
+          tooltip: 'Rejoindre un chantier',
+          icon: const Icon(Icons.add_home_work_outlined),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => SiteInvitationsPage(client: client),
+          )),
+        ),
         if (onReturnToProfessional != null)
           TextButton.icon(
             onPressed: onReturnToProfessional,
