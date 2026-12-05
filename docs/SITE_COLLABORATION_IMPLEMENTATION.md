@@ -58,7 +58,7 @@ This document records the implementation contract for the chantier collaboration
 - Each site has a general discussion.
 - Each team has a team channel.
 - Members can create private direct or group conversations.
-- Messages support replies, mentions, search, file attachments (images, PDFs and Office documents) and in-app voice-note recording (AAC-LC/M4A, maximum five minutes) with private audio upload.
+- Site administrators can list pending invitations and revoke them before acceptance. Messages support replies, mentions, search, file attachments (images, PDFs and Office documents) and in-app voice-note recording (AAC-LC/M4A, maximum five minutes) with private audio upload.
 - Chat read and post permissions are checked by RLS and RPCs. A read-only member cannot post or edit messages.
 - Conversation membership, site membership and team membership are all checked before messages and attachments can be read.
 
@@ -75,7 +75,7 @@ The Flutter service now supports iOS messaging and local notification taps, and 
 
 ## Database migrations
 
-The collaboration implementation and hardening migrations are in `supabase/migrations` with versions beginning `202612040002` through `202612040057`. They cover lifecycle rules, invitations, membership permissions, teams, task accountability, private chat, evidence storage, RLS restrictions and permission enforcement.
+The collaboration implementation and hardening migrations are in `supabase/migrations` with versions beginning `202612040002` through `202612040058`. They cover lifecycle rules, invitations, membership permissions, teams, task accountability, private chat, evidence storage, RLS restrictions and permission enforcement.
 
 ## Verification performed
 
