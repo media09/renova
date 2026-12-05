@@ -65,7 +65,11 @@ class _OwnerPortalPageState extends State<OwnerPortalPage> {
                   );
                 }
                 if (!snapshot.hasData) return const _PortalLoading();
-                final sites = snapshot.data!;
+                // The owner-only portal must never expose a professional
+                // membership as though it were an owned/shared construction site.
+                final sites = snapshot.data!
+                    .where((site) => const {'owner', 'client'}.contains(site.roleKey))
+                    .toList();
                 if (sites.isEmpty) {
                   return const _PortalState(
                     icon: Icons.apartment_outlined,
