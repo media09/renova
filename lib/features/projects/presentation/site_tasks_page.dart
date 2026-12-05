@@ -98,7 +98,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
 
   void _refreshDashboard(){
     final siteId=_selected?.site.id;
-    if(!_canManageTasks||siteId==null)return;
+    if(!mounted||!_canManageTasks||siteId==null)return;
     setState(()=>_dashboard=_repository.siteTaskDashboard(siteId));
   }
 
