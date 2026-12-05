@@ -95,7 +95,7 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
     if (category == 'client') return true;
     final sharedSites = await repository.mySiteAccess();
     return sharedSites.isNotEmpty &&
-        sharedSites.every((site) => const {'owner', 'client'}.contains(site.roleKey));
+        sharedSites.any((site) => const {'owner', 'client'}.contains(site.roleKey));
   }
 
   Future<void> _openCalculationQuotation(List<Map<String,dynamic>> lines) async {
