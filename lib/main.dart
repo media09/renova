@@ -150,7 +150,7 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
         if(conversationId!=null||category.startsWith('chat_')||
           category=='site_completed'||category=='site_reopened'||category=='site_role_changed'||category=='site_status_changed'||category=='site_permissions_changed'||category=='site_invitation_declined'||category=='site_team_member_added'||category=='site_team_member_removed'||category=='site_team_role_changed'){
           await Navigator.of(context).push(MaterialPageRoute<void>(
-            builder:(_)=>SiteCollaborationPage(client:client,repository:repository,site:match.first.site,initialConversationId:conversationId),
+            builder:(_)=>SiteCollaborationPage(client:client,repository:repository,site:match.first.site,initialConversationId:conversationId,chatOnly:category.startsWith('chat_')||conversationId!=null),
           ));
         }else{
           await Navigator.of(context).push(MaterialPageRoute<void>(
