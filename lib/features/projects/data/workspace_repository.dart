@@ -357,6 +357,12 @@ class WorkspaceRepository {
     return rows.map(SiteTaskSummary.fromJson).toList();
   }
 
+  Future<Map<String,dynamic>> siteTaskDashboard(String siteId) async {
+    final result=await _client.rpc('site_task_dashboard',params:{'p_site_id':siteId});
+    if(result is! Map)return const <String,dynamic>{};
+    return Map<String,dynamic>.from(result);
+  }
+
   Future<Set<String>> myAssignedTaskIds(String siteId) async {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) throw const AuthException('Session expirée.');
