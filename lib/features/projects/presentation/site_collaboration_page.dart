@@ -35,6 +35,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   late Future<String> _general=widget.repository.generalConversation(widget.site.id);
   late Future<List<Map<String,dynamic>>> _conversations=widget.repository.siteConversations(widget.site.id);
   String? _conversationId;
+  RealtimeChannel? _conversationRealtime;
   Future<List<Map<String,dynamic>>>? _messages;
   Future<List<Map<String,dynamic>>>? _attachments;
   String? _replyTo;
@@ -55,10 +56,47 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     }else{
       unawaited(_recorder.dispose());
     }
+    final channel=_conversationRealtime;
+    if(channel!=null)unawaited(widget.client.removeChannel(channel));
     _tabs.dispose();_message.dispose();super.dispose();
   }
 
-  Future<void> _initializeGeneral() async { try { final id=widget.initialConversationId??await _general; if(mounted){setState((){_conversationId=id;_messages=widget.repository.siteMessages(id);_attachments=widget.repository.siteMessageAttachments(id);});} } catch (_) {} }
+  Future<void> _initializeGeneral() async {
+    try {
+      final id=widget.initialConversationId??await _general;
+      if(!mounted)return;
+      setState((){_conversationId=id;_messages=widget.repository.siteMessages(id);_attachments=widget.repository.siteMessageAttachments(id);});
+      _watchConversation(id);
+    } catch (_) {}
+  }
+
+  void _watchConversation(String conversationId) {
+    final previous=_conversationRealtime;
+    if(previous!=null)unawaited(widget.client.removeChannel(previous));
+    final channel=widget.client.channel('renova-site-chat-$conversationId')
+      ..onPostgresChanges(
+        event:PostgresChangeEvent.all,
+        schema:'public',
+        table:'site_messages',
+        filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'conversation_id',value:conversationId),
+        callback:(_){
+          if(!mounted||_conversationId!=conversationId)return;
+          setState(()=>_messages=widget.repository.siteMessages(conversationId));
+        },
+      )
+      ..onPostgresChanges(
+        event:PostgresChangeEvent.all,
+        schema:'public',
+        table:'site_message_attachments',
+        filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'conversation_id',value:conversationId),
+        callback:(_){
+          if(!mounted||_conversationId!=conversationId)return;
+          setState(()=>_attachments=widget.repository.siteMessageAttachments(conversationId));
+        },
+      );
+    _conversationRealtime=channel;
+    channel.subscribe();
+  }
   Future<void> _loadStatus() async { try { final row=await widget.client.from('construction_sites').select('status').eq('id',widget.site.id).single(); if(mounted)setState(()=>_currentStatus=row['status'] as String); } catch (_) {} }
   Future<void> _checkPrimary() async {
     try {
@@ -469,6 +507,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
     _messages=widget.repository.siteMessages(id);
     _attachments=widget.repository.siteMessageAttachments(id);
     _replyTo=null;_replyPreview=null;_mentions.clear();
+    _watchConversation(id);
   }
   Future<void> _startPrivateConversation() async {
     if (!_canPostChat) return;

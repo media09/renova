@@ -33,6 +33,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   Future<Map<String,dynamic>>? _dashboard;
   final Map<String,String> _siteMemberNames = {};
   Set<String> _myAssignedTaskIds = {};
+  RealtimeChannel? _siteRealtime;
 
   @override
   void initState() {
@@ -51,6 +52,26 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   }
 
   void _select(SiteAccessSummary site) {
+    final previous=_siteRealtime;
+    if(previous!=null)unawaited(widget.client.removeChannel(previous));
+    final siteId=site.site.id;
+    final channel=widget.client.channel('renova-site-tasks-$siteId')
+      ..onPostgresChanges(
+        event:PostgresChangeEvent.all,
+        schema:'public',
+        table:'site_tasks',
+        filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'site_id',value:siteId),
+        callback:(_)=>_refreshTasksFromRealtime(siteId),
+      )
+      ..onPostgresChanges(
+        event:PostgresChangeEvent.all,
+        schema:'public',
+        table:'site_task_assignments',
+        filter:PostgresChangeFilter(type:PostgresChangeFilterType.eq,column:'site_id',value:siteId),
+        callback:(_)=>_refreshTasksFromRealtime(siteId),
+      );
+    _siteRealtime=channel;
+    channel.subscribe();
     setState(() {
       _selected = site;
       _myAssignedTaskIds = {};
@@ -59,6 +80,21 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
       _dashboard = null;
     });
     _loadTaskPermission(site);
+  }
+
+  void _refreshTasksFromRealtime(String siteId) {
+    if(!mounted||_selected?.site.id!=siteId)return;
+    setState((){
+      _tasks=_loadTasks(siteId);
+      if(_canManageTasks)_dashboard=_repository.siteTaskDashboard(siteId);
+    });
+  }
+
+  @override
+  void dispose(){
+    final channel=_siteRealtime;
+    if(channel!=null)unawaited(widget.client.removeChannel(channel));
+    super.dispose();
   }
 
   Future<List<SiteTaskSummary>> _loadTasks(String siteId) async {
