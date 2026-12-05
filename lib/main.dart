@@ -80,7 +80,6 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
     final client = widget.client;
     final userId = client?.auth.currentUser?.id;
     if (client == null || userId == null) return false;
-    final repository = WorkspaceRepository(client);
     final profile = await client
         .from('profiles')
         .select('professional_category')
@@ -92,13 +91,24 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
         .trim()
         .toLowerCase();
 
-    // An explicit owner/client profile always enters the owner-only shell.
-    // Organization memberships must never expose professional tools to them.
+    // An explicit owner/client account always receives the owner-only shell.
     if (const {'owner', 'client'}.contains(category)) return true;
 
-    // Professionals retain the professional workspace, even when invited as
-    // a site owner. Their owner-facing view stays a contextual portal there.
-    return false;
+    // A company member/administrator is a professional workspace user;
+    // organization role "owner" must not be confused with a site owner.
+    final organizations = await WorkspaceRepository(client).organizations();
+    if (organizations.isNotEmpty) return false;
+
+    // For accounts created through an invitation, the active site role is
+    // authoritative when no professional organization is attached.
+    final siteAccess = await WorkspaceRepository(client).mySiteAccess();
+    final ownerAccess = siteAccess.any(
+      (site) => const {'owner', 'client'}.contains(site.roleKey),
+    );
+    final professionalAccess = siteAccess.any(
+      (site) => !const {'owner', 'client'}.contains(site.roleKey),
+    );
+    return ownerAccess && !professionalAccess;
   }
 
   Future<void> _openCalculationQuotation(List<Map<String,dynamic>> lines) async {
@@ -240,6 +250,46 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
             body: Center(child: CircularProgressIndicator()),
           );
         }
+        if (snapshot.hasError) {
+          return Scaffold(
+            body: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.lock_outline_rounded, size: 42),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Espace sécurisé indisponible',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'RENOVA ne peut pas vérifier votre rôle. Pour protéger vos accès, aucun espace professionnel ne sera ouvert avant la vérification.',
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 18),
+                      FilledButton.icon(
+                        onPressed: () => setState(
+                          () => _ownerOnlyMode = _resolveOwnerOnlyMode(),
+                        ),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Réessayer'),
+                      ),
+                      TextButton(
+                        onPressed: () => widget.client!.auth.signOut(),
+                        child: const Text('Se déconnecter'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }
         if (snapshot.data == true) {
           return _OwnerOnlyShell(client: widget.client!);
         }
@@ -336,9 +386,8 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
 }
 
 class _OwnerOnlyShell extends StatelessWidget {
-  const _OwnerOnlyShell({required this.client, this.onReturnToProfessional});
+  const _OwnerOnlyShell({required this.client});
   final SupabaseClient client;
-  final VoidCallback? onReturnToProfessional;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -359,12 +408,6 @@ class _OwnerOnlyShell extends StatelessWidget {
             builder: (_) => SiteInvitationsPage(client: client),
           )),
         ),
-        if (onReturnToProfessional != null)
-          IconButton(
-            tooltip: 'Revenir à l’espace professionnel',
-            onPressed: onReturnToProfessional,
-            icon: const Icon(Icons.work_outline_rounded),
-          ),
         IconButton(
           tooltip: 'Se déconnecter',
           icon: const Icon(Icons.logout_rounded),
