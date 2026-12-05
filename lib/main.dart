@@ -137,9 +137,26 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
       return;
     }
     if(taskId!=null&&siteId!=null){
-      await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder:(_)=>SiteTasksPage(client:client,initialSiteId:siteId,initialTaskId:taskId),
-      ));
+      final ownerOnly = await (_ownerOnlyMode ??= _resolveOwnerOnlyMode());
+      if (!mounted) return;
+      if (ownerOnly) {
+        final access = await repository.siteAccess(siteId);
+        if (!mounted) return;
+        if (access != null) {
+          await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => SiteReportsPage(
+              client: client,
+              repository: repository,
+              access: access,
+              ownerMode: true,
+            ),
+          ));
+        }
+      } else {
+        await Navigator.of(context).push(MaterialPageRoute<void>(
+          builder:(_)=>SiteTasksPage(client:client,initialSiteId:siteId,initialTaskId:taskId),
+        ));
+      }
       return;
     }
     if(siteId!=null){
