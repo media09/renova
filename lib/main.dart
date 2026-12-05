@@ -164,14 +164,46 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
       if(!mounted)return;
       final match=access.where((item)=>item.site.id==siteId);
       if(match.isNotEmpty){
-        if(conversationId!=null||category.startsWith('chat_')||
-          category=='site_completed'||category=='site_reopened'||category=='site_role_changed'||category=='site_status_changed'||category=='site_permissions_changed'||category=='site_invitation_declined'||category=='site_team_member_added'||category=='site_team_member_removed'||category=='site_team_role_changed'){
+        final ownerOnly = await (_ownerOnlyMode ??= _resolveOwnerOnlyMode());
+        if (!mounted) return;
+        final isChatNotification = conversationId != null || category.startsWith('chat_');
+        final isProfessionalManagementNotification =
+            category=='site_completed' ||
+            category=='site_reopened' ||
+            category=='site_role_changed' ||
+            category=='site_status_changed' ||
+            category=='site_permissions_changed' ||
+            category=='site_invitation_declined' ||
+            category=='site_team_member_added' ||
+            category=='site_team_member_removed' ||
+            category=='site_team_role_changed';
+        if (isChatNotification) {
           await Navigator.of(context).push(MaterialPageRoute<void>(
-            builder:(_)=>SiteCollaborationPage(client:client,repository:repository,site:match.first.site,initialConversationId:conversationId,chatOnly:category.startsWith('chat_')||conversationId!=null),
+            builder:(_)=>SiteCollaborationPage(
+              client:client,
+              repository:repository,
+              site:match.first.site,
+              initialConversationId:conversationId,
+              chatOnly:true,
+            ),
           ));
-        }else{
+        } else if (isProfessionalManagementNotification && !ownerOnly) {
           await Navigator.of(context).push(MaterialPageRoute<void>(
-            builder:(_)=>SiteReportsPage(client:client,repository:repository,access:match.first),
+            builder:(_)=>SiteCollaborationPage(
+              client:client,
+              repository:repository,
+              site:match.first.site,
+              initialConversationId:conversationId,
+            ),
+          ));
+        } else {
+          await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder:(_)=>SiteReportsPage(
+              client:client,
+              repository:repository,
+              access:match.first,
+              ownerMode:ownerOnly,
+            ),
           ));
         }
         return;
