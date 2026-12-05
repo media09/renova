@@ -750,7 +750,7 @@ class _ProjectSitesPageState extends State<ProjectSitesPage> {
     final formKey = GlobalKey<FormState>();
     var role = isPrimary ? 'owner' : 'member';
     var canViewFinances = false;
-    var canViewDocuments = true;
+    var canViewDocuments = false;
     var canPostObservations = false;
     final permissions = <String>{};
     const availablePermissions = <String, String>{
@@ -806,7 +806,7 @@ class _ProjectSitesPageState extends State<ProjectSitesPage> {
                     onChanged:(value)=>refresh(()=>role=value??'member'),
                   ),
                   const SizedBox(height: 8),
-                  CheckboxListTile(
+                  if (isPrimary) CheckboxListTile(
                     contentPadding: EdgeInsets.zero,value:canViewDocuments,
                     onChanged:(v)=>refresh(()=>canViewDocuments=v??false),
                     title:const Text('Consulter les documents'),
