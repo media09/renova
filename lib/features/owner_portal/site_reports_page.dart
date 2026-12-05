@@ -293,7 +293,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
       _overallProgress = widget.repository.siteOverallProgress(widget.access.site.id);
       _financeSummary = _canViewFinances ? _loadFinanceSummary() : null;
     });
-    _loadMilestonePermission();
+    if (!widget.ownerMode) _loadMilestonePermission();
     _loadFinancePermission();
   }
 
