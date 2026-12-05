@@ -86,13 +86,13 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
         .select('professional_category')
         .eq('id', userId)
         .maybeSingle();
-    final organizations = await repository.organizations();
-    // A professional who also owns a shared site keeps both workspaces.
-    if (organizations.isNotEmpty) return false;
     final category = (profile?['professional_category'] as String? ?? 'other')
         .trim()
         .toLowerCase();
     if (category == 'client') return true;
+    final organizations = await repository.organizations();
+    // A professional who also owns a shared site keeps both workspaces.
+    if (organizations.isNotEmpty) return false;
     final sharedSites = await repository.mySiteAccess();
     return sharedSites.isNotEmpty &&
         sharedSites.any((site) => const {'owner', 'client'}.contains(site.roleKey));
