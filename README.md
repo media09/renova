@@ -5,7 +5,7 @@ RENOVA est une application Flutter multiplateforme destinée aux professionnels 
 ## Plateformes
 - Android, iOS et Web depuis une base Flutter commune.
 - Interface responsive, thèmes clair/sombre.
-- Le premier APK Android est encore en attente de compilation et de vérification.
+- Un APK Android de test a été produit par GitHub Actions (artefact du commit `3fdbd8e`); un nouveau build est en cours après les derniers correctifs du Workbench.
 
 ## Configuration locale
 
@@ -41,10 +41,10 @@ Consulter `FEATURES.md`, `PROJECT_STATUS.md` et `PROGRESS.md` pour distinguer le
 
 ## Supabase
 
-- 30 migrations versionnées dans `supabase/migrations`.
-- 49 tables publiques; RLS activé sur toutes.
-- 4 buckets privés.
-- 2 Edge Functions d'invitation propriétaire.
+- Migrations versionnées dans `supabase/migrations`; 137 migrations enregistrées dans Supabase au 5 décembre 2026.
+- 65 tables publiques; RLS activé sur toutes.
+- 7 buckets privés.
+- 5 Edge Functions actives, dont invitations propriétaire et dispatch push.
 - Tests SQL dans `supabase/tests`; les scénarios transactionnels manuels ont été vérifiés avec rollback. La suite pgTAP complète reste à exécuter.
 
 ## Android
