@@ -73,8 +73,7 @@ begin
   perform public.recalculate_site_task_status(v_task.id);
   return v_count;
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.update_site_task_details(p_task_id uuid, p_title text, p_description text DEFAULT NULL::text, p_starts_on date DEFAULT NULL::date, p_due_on date DEFAULT NULL::date, p_priority text DEFAULT 'normal'::text)
  RETURNS void
@@ -104,8 +103,7 @@ begin
   values(v_task.organization_id,(select auth.uid()),'site.task_updated','site_task',p_task_id,
     jsonb_build_object('title',v_title,'priority',p_priority,'starts_on',p_starts_on,'due_on',p_due_on));
 end;
-$function$
-
+$function$;
 
 CREATE OR REPLACE FUNCTION public.update_site_task_priority(p_task_id uuid, p_priority text)
  RETURNS void
