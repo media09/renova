@@ -85,6 +85,7 @@ class _OwnerPortalPageState extends State<OwnerPortalPage> {
                               client: widget.client,
                               repository: _repository,
                               access: access,
+                              ownerMode: true,
                             ),
                           ),
                         ),
