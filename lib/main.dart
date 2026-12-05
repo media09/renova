@@ -166,7 +166,7 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
         onOpenManagement: () => setState(() => _selectedIndex = 5),
       ),
       1 => CalculatorToolkitPage(onAddToQuotation: _openCalculationQuotation),
-      6 => const _ToolsHubPage(),
+      6 => _ToolsHubPage(client: widget.client),
       2 => widget.client == null
           ? const Center(child: Text('Connectez votre compte pour consulter vos projets.'))
           : ProjectsPage(client: widget.client!),
@@ -1411,11 +1411,15 @@ class _NavItem extends StatelessWidget {
 
 
 class _ToolsHubPage extends StatelessWidget {
-  const _ToolsHubPage();
+  const _ToolsHubPage({required this.client});
+  final SupabaseClient? client;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    if (client == null) {
+      return const Center(child: Text('Connectez-vous pour accéder aux espaces techniques.'));
+    }
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -1434,7 +1438,7 @@ class _ToolsHubPage extends StatelessWidget {
           subtitle: 'Apprentissage et expérimentations',
           description: 'Accéder aux espaces pédagogiques, essais de matériaux, scénarios, mesures de plans, défis et portfolio professionnel.',
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => RenovaLearningWorkbenchPage(client: widget.client!),
+            builder: (_) => RenovaLearningWorkbenchPage(client: client!),
           )),
         ),
         const SizedBox(height: 12),
