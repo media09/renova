@@ -86,16 +86,19 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
         .select('professional_category')
         .eq('id', userId)
         .maybeSingle();
-    final organizations = await repository.organizations();
-    // A professional who also owns a shared site keeps both workspaces.
-    if (organizations.isNotEmpty) return false;
-    final category = (profile?['professional_category'] as String? ?? 'other')
+    final category = (profile?['professional_category'] as String? ??
+            client.auth.currentUser?.userMetadata?['professional_category'] as String? ??
+            'other')
         .trim()
         .toLowerCase();
-    if (category == 'client') return true;
-    final sharedSites = await repository.mySiteAccess();
-    return sharedSites.isNotEmpty &&
-        sharedSites.any((site) => const {'owner', 'client'}.contains(site.roleKey));
+
+    // An explicit owner/client profile always enters the owner-only shell.
+    // Organization memberships must never expose professional tools to them.
+    if (const {'owner', 'client'}.contains(category)) return true;
+
+    // Professionals retain the professional workspace, even when invited as
+    // a site owner. Their owner-facing view stays a contextual portal there.
+    return false;
   }
 
   Future<void> _openCalculationQuotation(List<Map<String,dynamic>> lines) async {
@@ -247,12 +250,6 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
   }
 
   Widget _buildWorkspace(BuildContext context) {
-    if (_selectedIndex == 3 && widget.client != null) {
-      return _OwnerOnlyShell(
-        client: widget.client!,
-        onReturnToProfessional: () => setState(() => _selectedIndex = 0),
-      );
-    }
     final isWide = MediaQuery.sizeOf(context).width >= 850;
     final currentPage = switch (_selectedIndex) {
       0 => _DashboardContent(
