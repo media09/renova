@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/feedback/renova_feedback.dart';
 import '../projects/data/workspace_repository.dart';
+import '../projects/presentation/site_collaboration_page.dart';
 import 'site_documents_page.dart';
 
 class SiteReportsPage extends StatefulWidget {
@@ -283,6 +284,38 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
     }
   }
 
+  Future<void> _openOwnerDiscussion() async {
+    try {
+      final allowed = await widget.client.rpc('has_site_permission', params: {
+        'p_site_id': widget.access.site.id,
+        'p_permission': 'chat.read',
+      });
+      if (allowed != true) {
+        if (mounted) RenovaFeedback.show(
+          context,
+          message: 'La consultation des discussions n’est pas autorisée pour votre accès actuel.',
+          kind: FeedbackKind.warning,
+        );
+        return;
+      }
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => SiteCollaborationPage(
+          client: widget.client,
+          repository: widget.repository,
+          site: widget.access.site,
+          chatOnly: true,
+        ),
+      ));
+    } catch (_) {
+      if (mounted) RenovaFeedback.show(
+        context,
+        message: 'Les discussions ne sont pas accessibles pour le moment.',
+        kind: FeedbackKind.error,
+      );
+    }
+  }
+
   void _reload() {
     setState(() {
       _canPublish = widget.ownerMode
@@ -304,6 +337,12 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
           ? Text('Suivi · ${widget.access.site.name}')
           : Text(widget.access.site.name),
       actions: [
+        if (widget.ownerMode)
+          IconButton(
+            tooltip: 'Discuter avec l’équipe',
+            icon: const Icon(Icons.forum_outlined),
+            onPressed: _openOwnerDiscussion,
+          ),
         if (!widget.ownerMode && _canManageMilestones)
           IconButton(
             tooltip: 'Inviter un membre sur le chantier',
