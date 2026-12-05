@@ -2,6 +2,13 @@
 
 ## Travail réalisé
 
+- 5 décembre 2026 : ajout du module `professional_workbench_records` dans Supabase, avec RLS CRUD par propriétaire; les éléments Academy, Materials Lab, Simulator, Plan Intelligence, Challenge et Career sont désormais persistés dans le compte utilisateur au lieu de rester uniquement en mémoire.
+- Le Workbench charge ses éléments au démarrage, enregistre les résultats et permet leur suppression; le client Supabase authentifié est injecté depuis l'espace Outils.
+- Le nouveau schéma a été appliqué sur Supabase; 65 tables publiques sur 65 ont RLS activé; 137 migrations sont enregistrées; 7 buckets Storage restent privés.
+- Une première analyse CI du changement a révélé une référence `widget` hors contexte dans la navigation; corrigée sur le commit `06da219`. Les workflows Android/iOS de ce commit sont relancés et doivent encore terminer.
+
+## Travail réalisé
+
 - Développement poursuivi directement sur `renova/mobile-finalization`; PR #5 reste ouverte.
 - Supabase live : 64 tables publiques avec RLS sur les 64, 136 migrations et 7 buckets privés.
 - Cinq Edge Functions actives, dont création/aperçu/acceptation d'invitation et dispatch push.
@@ -28,9 +35,9 @@
 
 ## Validation encore en attente
 
-- Les workflows Android/iOS du dernier commit doivent terminer avec succès.
-- Aucun test réel de push Android sur un appareil n'a encore été confirmé.
+- Les workflows Android/iOS du dernier commit `06da219` doivent terminer avec succès (en cours au dernier contrôle).
+- Aucun test réel de push Android sur un appareil n'a encore été confirmé; les secrets Firebase côté Edge Function et le jeton FCM doivent être validés.
 - iOS push attend `GoogleService-Info.plist`, la capacité Push Notifications et la clé APNs.
 - Les tests manuels multi-comptes et la validation terrain des calculs BTP restent nécessaires.
-- La suite pgTAP n'a pas été exécutée en bloc.
+- L'extension pgTAP est installée; des tests SQL ciblés ont été lancés. Certains anciens scripts nécessitent un contexte Auth simulé correct et un cas de visibilité budgétaire a échoué; ces résultats doivent être corrigés et rejoués avant validation complète.
 - La signature Android/iOS de production, la publication et le Web restent hors périmètre de cette étape.
