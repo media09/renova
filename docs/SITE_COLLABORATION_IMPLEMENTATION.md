@@ -75,7 +75,7 @@ The Flutter service now supports iOS messaging and local notification taps, and 
 
 ## Database migrations
 
-The collaboration implementation and hardening migrations are in `supabase/migrations` with versions beginning `202612040002` through `202612040037`. They cover lifecycle rules, invitations, membership permissions, teams, task accountability, private chat, evidence storage, RLS restrictions and permission enforcement.
+The collaboration implementation and hardening migrations are in `supabase/migrations` with versions beginning `202612040002` through `202612040057`. They cover lifecycle rules, invitations, membership permissions, teams, task accountability, private chat, evidence storage, RLS restrictions and permission enforcement.
 
 ## Verification performed
 
