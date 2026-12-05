@@ -37,9 +37,11 @@ Deno.serve(async (request: Request): Promise<Response> => {
     let body: Record<string, unknown>;
     // A newly registered account must prove possession of the one-time code.
     // Existing-account inbox invitations are accepted by invitation id.
-    if (typeof payload.code === 'string' && /^[A-Za-z0-9_-]{32,64}$/.test(payload.code)) {
+    const isShortCode = typeof payload.code === 'string' && /^[A-HJ-NP-Z2-9]{10}$/i.test(payload.code);
+    const isLegacyCode = typeof payload.code === 'string' && /^[A-Za-z0-9_-]{32,64}$/.test(payload.code);
+    if (isShortCode || isLegacyCode) {
       rpc = 'accept_site_invitation';
-      body = { p_token_hash: await sha256Hex(payload.code) };
+      body = { p_token_hash: await sha256Hex(isShortCode ? payload.code.toUpperCase() : payload.code) };
     } else if (typeof payload.invitationId === 'string' && /^[0-9a-f-]{36}$/i.test(payload.invitationId)) {
       rpc = 'accept_site_invitation_by_id';
       body = { p_invitation_id: payload.invitationId };
