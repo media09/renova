@@ -701,6 +701,15 @@ class WorkspaceRepository {
     return (rows as List).map((r)=>Map<String,dynamic>.from(r as Map)).toList();
   }
 
+  Future<List<Map<String,dynamic>>> sitePendingInvitations(String siteId) async {
+    final rows=await _client.rpc('site_pending_invitations',params:{'p_site_id':siteId});
+    return (rows as List).map((r)=>Map<String,dynamic>.from(r as Map)).toList();
+  }
+
+  Future<void> revokeSiteInvitation(String invitationId) async {
+    await _client.rpc('revoke_site_invitation',params:{'p_invitation_id':invitationId});
+  }
+
   Future<Map<String, dynamic>> previewSiteInvitation(String code) async {
     final response = await _client.functions.invoke(
       'preview-site-invitation',
