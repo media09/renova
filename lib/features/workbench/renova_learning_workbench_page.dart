@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/feedback/renova_feedback.dart';
 
-/// Offline-first functional workbench for RENOVA's learning and field modules.
-/// Records remain in memory in this first slice; persistence/sync is handled
-/// separately by the domain repositories.
+/// Supabase-backed personal workbench for RENOVA's learning and field modules.
 class RenovaLearningWorkbenchPage extends StatefulWidget {
-  const RenovaLearningWorkbenchPage({super.key});
+  const RenovaLearningWorkbenchPage({super.key, required this.client});
+  final SupabaseClient client;
 
   @override
   State<RenovaLearningWorkbenchPage> createState() => _RenovaLearningWorkbenchPageState();
@@ -20,6 +21,11 @@ class _RenovaLearningWorkbenchPageState extends State<RenovaLearningWorkbenchPag
   final _c = TextEditingController();
   String _result = '';
   bool _valid = false;
+  bool _loadingRecords = true;
+  bool _saving = false;
+  String? _recordsError;
+
+  static const _moduleKeys = <String>['academy','materials_lab','simulator','plan_intelligence','challenge','career'];
 
   static const _modules = <_ModuleInfo>[
     _ModuleInfo('ACADEMY', 'Apprendre, enseigner et évaluer', Icons.school_rounded,
@@ -47,6 +53,39 @@ class _RenovaLearningWorkbenchPageState extends State<RenovaLearningWorkbenchPag
       _module = index; _title.clear(); _description.clear();
       _a.clear(); _b.clear(); _c.clear(); _result = ''; _valid = false;
     });
+  }
+
+  Future<void> _loadRecords() async {
+    setState(() { _loadingRecords = true; _recordsError = null; });
+    try {
+      final userId = widget.client.auth.currentUser?.id;
+      if (userId == null) throw const AuthException('Session expirée.');
+      final rows = await widget.client
+          .from('professional_workbench_records')
+          .select('id,module_key,title,description,result_text,created_at')
+          .eq('user_id', userId)
+          .order('created_at', ascending: false)
+          .limit(200);
+      if (!mounted) return;
+      setState(() {
+        _records
+          ..clear()
+          ..addAll(rows.map((row) => _WorkbenchRecord(
+            id: row['id'] as String,
+            module: row['module_key'] as String,
+            title: row['title'] as String,
+            detail: (row['description'] as String?)?.isNotEmpty == true
+                ? row['description'] as String
+                : (row['result_text'] as String? ?? ''),
+            createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
+          )));
+      });
+    } catch (_) {
+      if (mounted) setState(() => _recordsError =
+          'Impossible de charger vos éléments. Vérifiez votre connexion puis réessayez.');
+    } finally {
+      if (mounted) setState(() => _loadingRecords = false);
+    }
   }
 
   double? _number(TextEditingController c) =>
@@ -91,19 +130,64 @@ class _RenovaLearningWorkbenchPageState extends State<RenovaLearningWorkbenchPag
     setState(() { _result = output; _valid = true; });
   }
 
-  void _save() {
+  Future<void> _save() async {
     final name = _title.text.trim();
-    if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Donnez un titre à cet élément avant de l’enregistrer.')));
+    if (name.length < 2 || !_valid || _saving) {
+      RenovaFeedback.show(context,
+        message: 'Donnez un titre et obtenez un résultat valide avant l’enregistrement.',
+        kind: FeedbackKind.warning);
       return;
     }
-    setState(() {
-      _records.insert(0, _WorkbenchRecord(_modules[_module].name, name,
-        _description.text.trim().isEmpty ? _result : _description.text.trim(),
-        DateTime.now()));
-      _title.clear(); _description.clear();
-    });
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Élément ajouté à la session en cours.')));
+    final userId = widget.client.auth.currentUser?.id;
+    if (userId == null) {
+      RenovaFeedback.show(context, message: 'Connectez-vous pour enregistrer vos travaux.',
+        kind: FeedbackKind.error);
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final row = await widget.client.from('professional_workbench_records').insert({
+        'user_id': userId,
+        'module_key': _moduleKeys[_module],
+        'title': name,
+        'description': _description.text.trim(),
+        'input_values': {'a': _a.text, 'b': _b.text, 'c': _c.text},
+        'result_text': _result,
+      }).select('id,module_key,title,description,result_text,created_at').single();
+      if (!mounted) return;
+      setState(() {
+        _records.insert(0, _WorkbenchRecord(
+          id: row['id'] as String,
+          module: row['module_key'] as String,
+          title: row['title'] as String,
+          detail: (row['description'] as String?)?.isNotEmpty == true
+              ? row['description'] as String : row['result_text'] as String,
+          createdAt: DateTime.parse(row['created_at'] as String).toLocal(),
+        ));
+        _title.clear(); _description.clear();
+      });
+      RenovaFeedback.show(context, message: 'Votre élément est enregistré dans votre compte RENOVA.',
+        kind: FeedbackKind.success);
+    } catch (_) {
+      if (mounted) RenovaFeedback.show(context,
+        message: 'Enregistrement impossible. Vérifiez votre connexion et réessayez.',
+        kind: FeedbackKind.error);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _deleteRecord(_WorkbenchRecord record) async {
+    try {
+      await widget.client.from('professional_workbench_records')
+          .delete().eq('id', record.id)
+          .eq('user_id', widget.client.auth.currentUser!.id);
+      if (mounted) setState(() => _records.removeWhere((item) => item.id == record.id));
+    } catch (_) {
+      if (mounted) RenovaFeedback.show(context,
+        message: 'Suppression impossible. Réessayez.',
+        kind: FeedbackKind.error);
+    }
   }
 
   @override
@@ -137,18 +221,20 @@ class _RenovaLearningWorkbenchPageState extends State<RenovaLearningWorkbenchPag
             child: Padding(padding: const EdgeInsets.all(16), child: Text(_result, style: const TextStyle(fontWeight: FontWeight.w700)))),
         ],
         const SizedBox(height: 18),
-        Text('Éléments de cette session (${_records.length})',
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        Row(children: [Expanded(child: Text('Mes éléments enregistrés (${_records.length})',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800))), IconButton(onPressed: _loadRecords, tooltip: 'Actualiser', icon: const Icon(Icons.refresh))]),
         const SizedBox(height: 8),
-        if (_records.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(18), child: Text('Aucun élément enregistré dans cette session.'))),
+        if (_loadingRecords) const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator())),
+        if (_recordsError != null) TextButton.icon(onPressed: _loadRecords, icon: const Icon(Icons.refresh), label: Text(_recordsError!)),
+        if (!_loadingRecords && _records.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(18), child: Text('Aucun élément enregistré dans cette session.'))),
         ..._records.map((r) => Card(child: ListTile(
           leading: const Icon(Icons.assignment_outlined), title: Text(r.title),
           subtitle: Text('${r.module} • ${r.detail}'),
-          trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => setState(() => _records.remove(r)))))),
+          trailing: IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _deleteRecord(r))))),
         const SizedBox(height: 16),
         Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(
           color: colors.surfaceContainerHighest, borderRadius: BorderRadius.circular(14)),
-          child: const Text('Important : les résultats de ce poste de travail sont indicatifs. Les essais normatifs, décisions de chantier, métrés contractuels et évaluations officielles nécessitent des protocoles, sources et validations appropriés. Les éléments saisis ici ne sont pas encore synchronisés avec un compte.')),
+          child: const Text('Important : les résultats de ce poste de travail sont indicatifs. Les essais normatifs, décisions de chantier, métrés contractuels et évaluations officielles nécessitent des protocoles, sources et validations appropriés. Les éléments enregistrés sont privés à votre compte RENOVA et synchronisés avec Supabase.')),
       ]),
     );
   }
@@ -169,7 +255,7 @@ class _RenovaLearningWorkbenchPageState extends State<RenovaLearningWorkbenchPag
         TextField(controller: _description, minLines: 3, maxLines: 5,
           decoration: InputDecoration(labelText: isAcademy ? 'Objectifs, consignes, contenu et critères' : 'Niveau, expérience, contexte et preuves', border: const OutlineInputBorder())),
         const SizedBox(height: 12),
-        FilledButton.icon(onPressed: _save, icon: const Icon(Icons.add), label: const Text('Ajouter à ma session')),
+        FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.add), label: Text(_saving ? 'Enregistrement…' : 'Enregistrer dans mon compte')),
       ]);
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -191,7 +277,7 @@ class _RenovaLearningWorkbenchPageState extends State<RenovaLearningWorkbenchPag
         const SizedBox(height: 8),
         TextField(controller: _description, decoration: const InputDecoration(labelText: 'Notes et observations (facultatif)', border: OutlineInputBorder())),
         const SizedBox(height: 8),
-        OutlinedButton.icon(onPressed: _valid ? _save : null, icon: const Icon(Icons.save_outlined), label: const Text('Conserver dans la session')),
+        OutlinedButton.icon(onPressed: _valid && !_saving ? _save : null, icon: const Icon(Icons.save_outlined), label: Text(_saving ? 'Enregistrement…' : 'Enregistrer dans mon compte')),
       ],
     ]);
   }
@@ -203,8 +289,8 @@ class _ModuleInfo {
   final IconData icon;
 }
 class _WorkbenchRecord {
-  const _WorkbenchRecord(this.module, this.title, this.detail, this.createdAt);
-  final String module, title, detail;
+  const _WorkbenchRecord({required this.id, required this.module, required this.title, required this.detail, required this.createdAt});
+  final String id, module, title, detail;
   final DateTime createdAt;
 }
 class _ModuleChip extends StatelessWidget {
