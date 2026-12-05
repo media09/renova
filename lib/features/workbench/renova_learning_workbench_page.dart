@@ -43,6 +43,12 @@ class _RenovaLearningWorkbenchPageState extends State<RenovaLearningWorkbenchPag
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _loadRecords();
+  }
+
+  @override
   void dispose() {
     _title.dispose(); _description.dispose(); _a.dispose(); _b.dispose(); _c.dispose();
     super.dispose();
