@@ -30,6 +30,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   bool _showTimeline = false;
   String _taskFilter = 'all';
   bool _canManageTasks = false;
+  Future<Map<String,dynamic>>? _dashboard;
   final Map<String,String> _siteMemberNames = {};
   Set<String> _myAssignedTaskIds = {};
 
@@ -55,6 +56,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
       _myAssignedTaskIds = {};
       _tasks = _loadTasks(site.site.id);
       _canManageTasks = false;
+      _dashboard = null;
     });
     _loadTaskPermission(site);
   }
@@ -77,11 +79,101 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
         'p_permission':'tasks.manage',
       });
       if(mounted&&_selected?.site.id==site.site.id){
-        setState(()=>_canManageTasks=allowed==true);
+        setState(()=>{
+          _canManageTasks=allowed==true;
+          _dashboard=allowed==true?_repository.siteTaskDashboard(site.site.id):null;
+        });
       }
     } catch (_) {
-      if(mounted&&_selected?.site.id==site.site.id)setState(()=>_canManageTasks=false);
+      if(mounted&&_selected?.site.id==site.site.id)setState(()=>{_canManageTasks=false;_dashboard=null;});
     }
+  }
+
+  void _refreshDashboard(){
+    final siteId=_selected?.site.id;
+    if(!_canManageTasks||siteId==null)return;
+    setState(()=>_dashboard=_repository.siteTaskDashboard(siteId));
+  }
+
+  int _dashboardCount(Map<String,dynamic> source,String key)=>
+      int.tryParse(source[key]?.toString()??'')??0;
+
+  Widget _taskDashboard(){
+    if(!_canManageTasks||_dashboard==null)return const SizedBox.shrink();
+    return Padding(
+      padding:const EdgeInsets.fromLTRB(20,4,20,12),
+      child:FutureBuilder<Map<String,dynamic>>(
+        future:_dashboard,
+        builder:(context,snapshot){
+          if(snapshot.hasError)return const Card(child:Padding(
+            padding:EdgeInsets.all(12),child:Text('Les indicateurs de supervision sont temporairement indisponibles.')));
+          if(!snapshot.hasData)return const LinearProgressIndicator();
+          final data=snapshot.data??const <String,dynamic>{};
+          final tasks=Map<String,dynamic>.from(data['tasks'] as Map? ?? const {});
+          final assignments=Map<String,dynamic>.from(data['assignments'] as Map? ?? const {});
+          final pending=_dashboardCount(assignments,'pending');
+          final overdue=_dashboardCount(tasks,'overdue');
+          final blocked=_dashboardCount(assignments,'blocked');
+          return Card(child:Padding(
+            padding:const EdgeInsets.all(14),
+            child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Row(children:[
+                Expanded(child:Text('Supervision du chantier',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))),
+                IconButton(tooltip:'Actualiser les indicateurs',onPressed:_refreshDashboard,icon:const Icon(Icons.refresh)),
+              ]),
+              Wrap(spacing:7,runSpacing:7,children:[
+                Chip(avatar:const Icon(Icons.assignment_outlined,size:16),label:Text('${_dashboardCount(tasks,'total')} tâche(s)')),
+                Chip(avatar:const Icon(Icons.check_circle_outline,size:16),label:Text('${_dashboardCount(tasks,'completed')} terminée(s)')),
+                Chip(avatar:Icon(Icons.schedule,color:overdue>0?Theme.of(context).colorScheme.error:null,size:16),label:Text('$overdue en retard')),
+                Chip(avatar:const Icon(Icons.hourglass_top,size:16),label:Text('$pending sans réponse')),
+                if(blocked>0)Chip(avatar:Icon(Icons.block,color:Theme.of(context).colorScheme.error,size:16),label:Text('$blocked bloquée(s)')),
+              ]),
+              Align(alignment:Alignment.centerRight,child:TextButton.icon(
+                onPressed:()=>_showTaskDashboardDetails(data),
+                icon:const Icon(Icons.analytics_outlined),
+                label:const Text('Non-répondants et rendement'),
+              )),
+            ]),
+          ));
+        },
+      ),
+    );
+  }
+
+  Future<void> _showTaskDashboardDetails(Map<String,dynamic> data) async {
+    final nonresponders=(data['nonresponders'] as List? ?? const [])
+        .whereType<Map>().map((r)=>Map<String,dynamic>.from(r)).toList();
+    final workers=(data['workers'] as List? ?? const [])
+        .whereType<Map>().map((r)=>Map<String,dynamic>.from(r)).toList();
+    await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Suivi des équipes et des réponses'),
+      content:SizedBox(width:520,child:SingleChildScrollView(child:Column(
+        crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
+          Text('Personnes n’ayant pas encore répondu (${nonresponders.length})',
+            style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
+          if(nonresponders.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:10),child:Text('Toutes les affectations ont reçu une première réponse.')),
+          for(final row in nonresponders)
+            ListTile(
+              contentPadding:EdgeInsets.zero,
+              leading:const Icon(Icons.notifications_active_outlined),
+              title:Text(row['member_name']?.toString()??'Membre'),
+              subtitle:Text('${row['task_title']??'Tâche'} · Affectée le ${_date(row['assigned_at']?.toString()??'')}'),
+            ),
+          const Divider(height:28),
+          Text('Indicateurs par membre',
+            style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
+          if(workers.isEmpty)const Padding(padding:EdgeInsets.symmetric(vertical:10),child:Text('Aucune affectation enregistrée.')),
+          for(final row in workers)
+            ListTile(
+              contentPadding:EdgeInsets.zero,
+              leading:const Icon(Icons.person_outline),
+              title:Text(row['member_name']?.toString()??'Membre'),
+              subtitle:Text('${row['completed_count']??0}/${row['assigned_count']??0} terminée(s) · ${row['pending_count']??0} en attente · ${row['blocked_count']??0} bloquée(s) · Taux ${row['completion_rate']??0}%'),
+            ),
+        ],
+      ))),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Fermer'))],
+    ));
   }
 
   @override
@@ -144,6 +236,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
               ],
             ),
           ),
+          _taskDashboard(),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Row(
@@ -595,6 +688,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
       ));
       if(result!=true)return;
       final count=await _repository.assignSiteTask(taskId:task.id,userIds:selectedUsers.toList(),teamIds:selectedTeams.toList(),roleKeys:selectedRoles.toList());
+      _refreshDashboard();
       if(mounted)RenovaFeedback.show(context,message:count==0?'Aucune nouvelle affectation : vérifiez les membres des équipes et les rôles sélectionnés.':'Affectation enregistrée pour $count personne(s).',kind:count==0?FeedbackKind.warning:FeedbackKind.success);
       if(mounted)_showTaskAssignments(task);
     }catch(error){
@@ -739,6 +833,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
       await _repository.respondToAssignedTask(
         assignmentId:assignment['id'] as String,status:status,
         note:note.text.trim().isEmpty?null:note.text.trim(),evidencePath:evidencePath);
+      _refreshDashboard();
       if(mounted)RenovaFeedback.show(context,message:'Votre réponse a été enregistrée.',kind:FeedbackKind.success);
       note.dispose();return true;
     }catch(error){
