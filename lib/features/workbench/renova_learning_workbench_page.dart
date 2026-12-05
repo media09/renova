@@ -132,9 +132,10 @@ class _RenovaLearningWorkbenchPageState extends State<RenovaLearningWorkbenchPag
 
   Future<void> _save() async {
     final name = _title.text.trim();
-    if (name.length < 2 || !_valid || _saving) {
+    final requiresCalculation = _module != 0 && _module != 5;
+    if (name.length < 2 || (requiresCalculation && !_valid) || _saving) {
       RenovaFeedback.show(context,
-        message: 'Donnez un titre et obtenez un résultat valide avant l’enregistrement.',
+        message: 'Donnez un titre et, pour un calcul, obtenez un résultat valide avant l’enregistrement.',
         kind: FeedbackKind.warning);
       return;
     }
@@ -226,7 +227,7 @@ class _RenovaLearningWorkbenchPageState extends State<RenovaLearningWorkbenchPag
         const SizedBox(height: 8),
         if (_loadingRecords) const Center(child: Padding(padding: EdgeInsets.all(16), child: CircularProgressIndicator())),
         if (_recordsError != null) TextButton.icon(onPressed: _loadRecords, icon: const Icon(Icons.refresh), label: Text(_recordsError!)),
-        if (!_loadingRecords && _records.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(18), child: Text('Aucun élément enregistré dans cette session.'))),
+        if (!_loadingRecords && _records.isEmpty) const Card(child: Padding(padding: EdgeInsets.all(18), child: Text('Aucun élément enregistré pour le moment.'))),
         ..._records.map((r) => Card(child: ListTile(
           leading: const Icon(Icons.assignment_outlined), title: Text(r.title),
           subtitle: Text('${r.module} • ${r.detail}'),
