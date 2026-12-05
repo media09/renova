@@ -363,10 +363,10 @@ class _OwnerOnlyShell extends StatelessWidget {
           )),
         ),
         if (onReturnToProfessional != null)
-          TextButton.icon(
+          IconButton(
+            tooltip: 'Revenir à l’espace professionnel',
             onPressed: onReturnToProfessional,
             icon: const Icon(Icons.work_outline_rounded),
-            label: const Text('Espace professionnel'),
           ),
         IconButton(
           tooltip: 'Se déconnecter',
