@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -11,13 +13,60 @@ class OwnerPortalPage extends StatefulWidget {
   State<OwnerPortalPage> createState() => _OwnerPortalPageState();
 }
 
-class _OwnerPortalPageState extends State<OwnerPortalPage> {
+class _OwnerPortalPageState extends State<OwnerPortalPage> with WidgetsBindingObserver {
   late final WorkspaceRepository _repository = WorkspaceRepository(
     widget.client,
   );
   late Future<List<SiteAccessSummary>> _sites = _repository.mySiteAccess();
+  RealtimeChannel? _membershipRealtime;
 
-  void _reload() => setState(() => _sites = _repository.mySiteAccess());
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _watchMemberships();
+  }
+
+  void _watchMemberships() {
+    final userId = widget.client.auth.currentUser?.id;
+    if (userId == null) return;
+    _membershipRealtime = widget.client
+        .channel('renova-owner-memberships-$userId')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'site_members',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'user_id',
+            value: userId,
+          ),
+          callback: (_) {
+            if (mounted) _reload();
+          },
+        )
+      ..subscribe();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _reload();
+  }
+
+  void _reload() {
+    if (!mounted) return;
+    setState(() => _sites = _repository.mySiteAccess());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    final channel = _membershipRealtime;
+    if (channel != null) {
+      unawaited(widget.client.removeChannel(channel).then<void>((_) {}));
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
@@ -65,7 +114,11 @@ class _OwnerPortalPageState extends State<OwnerPortalPage> {
                   );
                 }
                 if (!snapshot.hasData) return const _PortalLoading();
-                final sites = snapshot.data!;
+                // The owner-only portal must never expose a professional
+                // membership as though it were an owned/shared construction site.
+                final sites = snapshot.data!
+                    .where((site) => const {'owner', 'client'}.contains(site.roleKey))
+                    .toList();
                 if (sites.isEmpty) {
                   return const _PortalState(
                     icon: Icons.apartment_outlined,
@@ -85,6 +138,7 @@ class _OwnerPortalPageState extends State<OwnerPortalPage> {
                               client: widget.client,
                               repository: _repository,
                               access: access,
+                              ownerMode: true,
                             ),
                           ),
                         ),

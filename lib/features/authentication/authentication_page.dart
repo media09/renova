@@ -290,6 +290,7 @@ class _AuthenticationPageState extends State<AuthenticationPage> {
                           ('contractor', 'Entrepreneur'),
                           ('company', 'Entreprise de construction'),
                           ('site_manager', 'Chef de chantier'),
+                          ('technician', 'Technicien BTP'),
                           ('project_manager', 'Gestionnaire de projet'),
                           ('supplier', 'Fournisseur'),
                           ('owner', 'Propriétaire / Client'),
@@ -587,12 +588,17 @@ class _BrandPanel extends StatelessWidget {
     child: Stack(
       children: [
         Positioned(
-          right: 4,
-          bottom: 20,
+          top: 92,
+          right: 0,
+          child: const _ConstructionShowcase(),
+        ),
+        Positioned(
+          right: 12,
+          bottom: 18,
           child: Icon(
             Icons.apartment_rounded,
-            size: 230,
-            color: Colors.white.withValues(alpha: 0.07),
+            size: 210,
+            color: Colors.white.withValues(alpha: 0.035),
           ),
         ),
         Column(
@@ -658,6 +664,166 @@ class _BrandPanel extends StatelessWidget {
           ],
         ),
       ],
+    ),
+  );
+}
+
+
+class _ConstructionShowcase extends StatelessWidget {
+  const _ConstructionShowcase();
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0.0, end: 1.0),
+    duration: const Duration(milliseconds: 900),
+    curve: Curves.easeOutCubic,
+    builder: (context, value, child) => Opacity(
+      opacity: value,
+      child: Transform.translate(
+        offset: Offset(0, 18 * (1 - value)),
+        child: child,
+      ),
+    ),
+    child: SizedBox(
+      width: 290,
+      height: 224,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 8,
+            top: 14,
+            child: Container(
+              width: 264,
+              height: 194,
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF244967), Color(0xFF142B43)],
+                ),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.22),
+                    blurRadius: 34,
+                    offset: const Offset(0, 18),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFB51B).withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.apartment_rounded, color: Color(0xFFFFC34D)),
+                      ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('PROJET EN COURS', style: TextStyle(color: Color(0xFFFFC34D), fontSize: 9, letterSpacing: 1.3, fontWeight: FontWeight.w900)),
+                            SizedBox(height: 3),
+                            Text('Résidence moderne', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.more_horiz_rounded, color: Colors.white70),
+                    ],
+                  ),
+                  const SizedBox(height: 13),
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Stack(
+                            alignment: Alignment.bottomCenter,
+                            children: [
+                              Container(
+                                height: 88,
+                                width: 116,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF8CB4D2).withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                              const Icon(Icons.location_city_rounded, size: 100, color: Color(0xFFE8C27A)),
+                              Positioned(
+                                bottom: 0,
+                                child: Container(width: 126, height: 5, decoration: BoxDecoration(color: const Color(0xFFFFB51B), borderRadius: BorderRadius.circular(8))),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('BUDGET', style: TextStyle(color: Colors.white54, fontSize: 9, letterSpacing: 1)),
+                            SizedBox(height: 3),
+                            Text('28,5 M', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 19)),
+                            Text('FCFA', style: TextStyle(color: Colors.white60, fontSize: 10, fontWeight: FontWeight.w700)),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      const Text('Avancement', style: TextStyle(color: Colors.white70, fontSize: 10)),
+                      const Spacer(),
+                      const Text('68 %', style: TextStyle(color: Color(0xFFFFC34D), fontSize: 11, fontWeight: FontWeight.w900)),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: const LinearProgressIndicator(
+                      value: 0.68,
+                      minHeight: 5,
+                      backgroundColor: Color(0xFF405A72),
+                      valueColor: AlwaysStoppedAnimation(Color(0xFFFFB51B)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            right: -2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFB51B),
+                borderRadius: BorderRadius.circular(13),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 16, offset: const Offset(0, 7))],
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.verified_rounded, color: Color(0xFF302000), size: 16),
+                  SizedBox(width: 6),
+                  Text('SUIVI MAÎTRISÉ', style: TextStyle(color: Color(0xFF302000), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .7)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

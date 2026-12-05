@@ -1,50 +1,54 @@
 # État du projet RENOVA
 
-Mise à jour : 2 décembre 2026
+Mise à jour : 4 décembre 2026 — branche `renova/mobile-finalization`, PR #5.
 
 ## État général
 
-Développement actif. RENOVA n’est pas terminé ni prêt pour la production. Le workspace est un squelette Flutter sans dépôt Git initialisé et sans accès au tableau de bord Supabase.
+Le développement mobile reste actif. Les nouvelles fonctionnalités de collaboration des chantiers ont été implémentées dans Flutter et Supabase. RENOVA n'est pas encore déclaré prêt pour la production : les workflows Android/iOS du dernier commit doivent réussir et les tests sur appareils réels restent à faire.
 
-## Fonctionnalités implémentées dans le code
+## État Supabase live vérifié
 
-- Base Flutter adaptative en français, navigation mobile/ordinateur et thèmes clair/sombre.
-- Configuration Supabase par `--dart-define-from-file`; la clé publishable n’est pas présente dans le dépôt.
-- Écrans Supabase Auth : connexion, inscription par métier, récupération, vérification e-mail, réinitialisation et déconnexion.
-- Profil et onboarding progressif reliés à `profiles`.
-- Parcours organisation → projets → chantiers avec lectures/écritures réelles soumises à RLS.
-- Invitation propriétaire : réglage des accès finances/documents/observations, lien partageable, acceptation via Edge et lien profond Web/Android/iOS.
-- Catalogue de 25 outils (formules paramétrées et convertisseur), dont le calcul géométrique de volume de béton.
-- Migration initiale multi-tenant pour profils, organisations, adhésions, permissions, projets, sites, invitations, jalons, rapports versionnés, observations, média, stockage privé et audit.
-- Migration de tâches de chantier : échéances, priorités, affectation, statuts, règles RLS et horodatage d’achèvement.
-- Écran de planning des tâches avec création et suivi des statuts par chantier.
-- Fondation comptable en partie double : plan de comptes par organisation, journal, lignes équilibrées, posting transactionnel et politiques RLS.
-- Fonctions Edge Deno de création et acceptation d’invitation sans clé privilégiée côté Flutter.
+- 64 tables publiques; RLS activé sur les 64.
+- 136 migrations enregistrées dans le projet.
+- 7 buckets Storage privés.
+- 5 Edge Functions actives : `quotation-share`, `create-site-invitation`, `preview-site-invitation`, `accept-site-invitation`, `send-push-notification`.
+- Trigger `dispatch_renova_push_notification` installé sur `public.user_notifications`.
+- Secret Vault `renova_push_webhook_secret` présent.
+- Les migrations métier couvrent clients, fournisseurs, matériaux, entrepôts, stocks, achats/réceptions, devis, factures, paiements, dépenses, employés, affectations chantier, feuilles de temps, documents, abonnements et collaboration.
+- Les données de chantier sont isolées par adhésion et permissions site-scoped.
 
-## Vérifications
+## Fonctionnalités de collaboration implémentées
 
-- Dart 3.12.0; `supabase_flutter` 2.18.3 et `app_links` 7.2.2 résolus.
-- `flutter analyze` : aucune anomalie au dernier passage.
-- `flutter test` : 11 tests réussis après le portail de rapports; relancer après le module planning.
-- `deno check` sur les deux fonctions Edge : réussi.
-- `flutter build web --dart-define-from-file=.env.example.json` : réussi avant l’intégration du planning; reconstruire après libération d’espace disque.
-- `flutter build apk --debug --dart-define-from-file=.env.example.json` : échec sur la machine faute d’espace disque pendant `compressDebugAssets`; les échecs Kotlin additionnels touchent les caches incrémentaux après ce manque d’espace.
-- `flutter analyze` : aucune anomalie après le module planning.
-- Tests pgTAP écrits, non exécutés : Docker et serveur Supabase/Postgres local absents.
+- Cycle de vie planifié / actif / pause / terminé / archivé; clôture et réouverture réservées au responsable principal, avec motif, audit et notification.
+- Invitations pour comptes existants et nouveaux comptes; code unique lié à l'e-mail, expiration 7 jours, aperçu avant acceptation, refus, révocation, historique et contrôle du statut du chantier au moment de l'acceptation.
+- Rôles et permissions par chantier; administrateurs secondaires limités; journal d'audit; retrait d'un membre sans supprimer son compte ni ses autres adhésions.
+- Équipes et manœuvres, chef d'équipe unique, ajout/retrait des membres et historique individuel.
+- Tâches affectables à des personnes, équipes ou rôles; réponses individuelles, accusé de réception distinct de l'achèvement, refus/clarification/blocage motivés, preuves, rappels et statistiques.
+- Discussions générales, canaux d'équipe, conversations privées, réponses, mentions, recherche et pièces jointes.
+- Permissions financières séparées; opérations de dépenses contrôlées et auditées.
+- Notifications in-app et push, avec routage vers l'invitation, la tâche ou la conversation concernée.
 
-## Blocages d’intégration réelle
+## Plateformes et notifications
 
-- Clé publishable Supabase manquante.
-- Paramètres Auth/URL de redirection, e-mail transactionnel et secret d’URL publique d’invitation à configurer dans le projet.
-- Migration SQL et tests pgTAP non exécutés faute de Docker/Supabase local. Aucune conformité runtime des politiques n’est revendiquée.
+- Android : `google-services.json` présent; service FCM Flutter intégré.
+- Supabase : fonction d'envoi active, trigger PostgreSQL et secret Vault vérifiés. Les secrets Firebase côté Edge Function et la réception FCM réelle doivent encore être validés sur appareil.
+- iOS : le code et `UIBackgroundModes=remote-notification` sont présents, mais `ios/Runner/GoogleService-Info.plist`, la capacité Push Notifications et la clé APNs restent à configurer.
+- Les workflows Android APK et iOS unsigned build sont lancés sur les derniers commits; vérifier le résultat du dernier run avant livraison.
+- La signature Play Store / TestFlight et le travail Web dédié sont reportés.
 
-## Modules encore à construire
+## Modules existants
 
-Vérification technique indépendante des formules; dépendances et vues Gantt pour les tâches; jalons et médias; tableau de bord propriétaire complet et interface comptable; DQE/BPU/devis/factures/reçus/paiements; stock/achats/fournisseurs; documents et bibliothèque technique; répertoire/marketplace; employés/présences/paie; notifications; analytiques interactives; abonnements/administration; synchronisation hors ligne; PDF; tests d’intégration et RLS; configuration iOS, signature Android et validation de déploiement.
+- Authentification et onboarding français.
+- Organisations, projets, chantiers et portail propriétaire.
+- 25 calculateurs BTP.
+- Comptabilité, devis, factures, paiements, achats, stocks, personnel, documents, marketplace et bibliothèque technique.
 
-## Reprise exacte
+## Vérifications restantes
 
-1. Libérer de l’espace disque, puis refaire les builds Android/Web après la migration tâches.
-2. Installer/activer Docker et le CLI Supabase; démarrer le stack local, appliquer la migration, corriger le SQL et exécuter `supabase db test`.
-3. Ajouter les dépendances de tâches, les jalons interactifs et les médias aux rapports.
-4. Construire l’interface comptable et les flux DQE/devis/factures/paiements, puis stock, documents, workforce, marketplace, notifications, analytics et administration.
+- Réussite de `flutter analyze`, des tests Flutter et des builds Android/iOS sur le dernier commit.
+- Tests réels multi-comptes sur Android : invitation, adhésion, permissions, équipe, tâche, discussion, fichier et push.
+- Ajouter la configuration Firebase/APNs iOS puis tester sur iPhone.
+- Vérifier les secrets Firebase dans Edge Functions Secrets.
+- Revue de sécurité des avertissements Supabase Advisor, validation antivirus/MIME des fichiers et revue de sécurité indépendante.
+- Tests métier des calculateurs BTP par des professionnels.
+- Signature de production et publication.

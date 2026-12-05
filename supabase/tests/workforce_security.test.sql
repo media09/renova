@@ -1,0 +1,11 @@
+begin;
+select plan(7);
+select has_table('public','employee_site_assignments','Les affectations de chantier existent');
+select has_function('public','create_employee',array['uuid','text','text','text','text','text','date','numeric','uuid'],'La création d’employé est contrôlée par permission');
+select has_function('public','assign_employee_to_site',array['uuid','uuid','text','date','date'],'Les affectations passent par une fonction validée');
+select has_function('public','record_work_log',array['uuid','uuid','uuid','date','numeric','text','uuid'],'Les feuilles de temps sont créées par RPC');
+select ok(not has_table_privilege('authenticated','public.employees','INSERT'),'Les dossiers RH ne sont pas insérables directement');
+select ok(not has_table_privilege('authenticated','public.work_logs','INSERT'),'Les heures ne sont pas insérables directement');
+select ok(not has_function_privilege('anon','public.approve_work_log(uuid)','EXECUTE'),'La validation des heures n’est pas accessible à anon');
+select * from finish();
+rollback;

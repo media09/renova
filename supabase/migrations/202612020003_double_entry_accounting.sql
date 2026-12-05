@@ -94,3 +94,6 @@ end;
 $$;
 revoke all on function public.post_journal_entry(uuid,date,text,jsonb,text,uuid) from public;
 grant execute on function public.post_journal_entry(uuid,date,text,jsonb,text,uuid) to authenticated;
+
+
+-- Idempotency for retried source-system postings is added in a later migration.

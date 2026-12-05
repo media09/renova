@@ -1,20 +1,41 @@
-# Sécurité
+# Sécurité RENOVA
 
-## Implémenté dans la première migration
+## Contrôles du chantier
 
-- Aucune clé service-role dans le client Flutter. Seule la publishable key est prévue comme variable de compilation.
-- RLS activé sur les 17 tables métier du socle.
-- Fonctions de vérification de rôle `SECURITY DEFINER` avec `search_path = ''`, noms de table qualifiés et exécution refusée à `anon`.
-- Les rôles applicatifs sont des adhésions par organisation/chantier, jamais un rôle global pris dans les métadonnées client.
-- Les utilisateurs externes ne peuvent pas s’attribuer le rôle propriétaire d’une organisation.
-- Les propriétaires ne voient les versions de rapport publiées que lorsqu’ils sont membres actifs du chantier.
-- Les rapports publiés sont immuables; la révision passe par une nouvelle version séquentielle.
-- Les observations des propriétaires sont limitées aux rapports publiés et restent distinctes du contenu d’ingénierie.
-- L’accès financier du propriétaire dépend de `site_members.can_view_finances`.
-- La révocation d’une adhésion interne bloque l’accès au chantier et révoque ses adhésions internes.
-- Bucket de rapports privé et politiques d’accès par chantier.
-- Invitations avec jeton aléatoire, stockage du hash, contrôle d’adresse e-mail, expiration maximale de 14 jours et audit.
+- Permissions, rôles et adhésions strictement liés à un chantier.
+- Responsable principal identifié par le créateur du chantier; seul ce responsable peut clôturer ou rouvrir.
+- Invitations par code aléatoire à usage unique, stocké sous forme hashée, lié à l'e-mail et expirant après sept jours.
+- Vérification du statut du chantier à la création, à la prévisualisation et à l'acceptation de l'invitation.
+- Mutations sensibles de membres, invitations, permissions et équipes via RPC auditées; écritures directes client bloquées par RLS.
+- Retrait d'un membre limité au chantier concerné; compte RENOVA et autres adhésions préservés.
+- RLS des conversations, messages et fichiers vérifie l'adhésion, la conversation, l'équipe et les permissions de lecture/écriture.
+- Affectations de tâches individuelles vérifiées côté serveur; les transitions de statut et les motifs de refus/blocage sont contrôlés.
+- Preuves de tâches et pièces jointes de discussion conservées dans des buckets privés.
 
-## Limites non levées
+## Permissions financières
 
-La migration n’a pas encore été appliquée ni auditée sur un serveur Postgres. Les tests pgTAP sont écrits mais non exécutés. D’autres tables et politiques métier restent à implémenter. Les règles de taille MIME du bucket doivent être renforcées côté serveur lors des uploads; les politiques seules ne valident pas le contenu réel d’un fichier.
+- Lecture financière de chantier séparée.
+- Création, modification et approbation des dépenses séparées.
+- Changement de statut d'une dépense réservé à la permission d'approbation.
+- Les opérations financières de chantier sont journalisées.
+- Les rôles financiers de l'organisation restent distincts des permissions d'un chantier.
+
+## Notifications
+
+- Les jetons FCM sont stockés dans `user_push_tokens` avec RLS par utilisateur.
+- L'Edge Function d'envoi est protégée par un secret de webhook côté serveur.
+- Les secrets Firebase et les clés privées ne doivent jamais être placés dans Flutter ou Git.
+- La configuration iOS exige un fichier Firebase propre à l'application et une clé APNs; elle n'est pas encore complète.
+
+## Vérification
+
+Des transactions de test ont vérifié le cycle de vie, les invitations, les restrictions de rôles délégués, les transitions de tâches, le retrait d'un membre, les permissions financières, l'historique individuel, les équipes et les permissions de discussion. Les transactions de test ont été annulées.
+
+L'audit Supabase signale encore des fonctions `SECURITY DEFINER` accessibles aux utilisateurs authentifiés. Elles sont nécessaires aux RPC et helpers RLS, mais chacune doit conserver une vérification explicite de l'identité, de l'adhésion et de la permission. Les avertissements ne doivent pas être supprimés aveuglément.
+
+## Limites restantes
+
+- La suite pgTAP n'a pas été exécutée en bloc.
+- Les tests réels Android/iOS, une revue de sécurité indépendante et un test de charge restent nécessaires.
+- La validation serveur du contenu réel des fichiers (signature MIME, antivirus, contenu malveillant) doit être renforcée avant production.
+- La protection contre les mots de passe compromis doit être revue dans les paramètres Auth Supabase.
