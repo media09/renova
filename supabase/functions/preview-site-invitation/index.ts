@@ -30,7 +30,9 @@ Deno.serve(async (request: Request): Promise<Response> => {
   try {
     const payload = await request.json();
     const code = payload.code;
-    if (typeof code !== 'string' || !/^[A-Za-z0-9_-]{32,64}$/.test(code)) {
+    const isShortCode = typeof code === 'string' && /^[A-HJ-NP-Z2-9]{10}$/i.test(code);
+    const isLegacyCode = typeof code === 'string' && /^[A-Za-z0-9_-]{32,64}$/.test(code);
+    if (!isShortCode && !isLegacyCode) {
       return json(400, { error: 'Code d’invitation invalide.' });
     }
 
@@ -41,7 +43,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const response = await fetch(`${url}/rest/v1/rpc/preview_site_invitation`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_token_hash: await sha256Hex(code) }),
+      body: JSON.stringify({ p_token_hash: await sha256Hex(isShortCode ? code.toUpperCase() : code) }),
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
