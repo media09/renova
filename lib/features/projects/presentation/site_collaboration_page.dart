@@ -281,12 +281,43 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
             leading: const CircleAvatar(child: Icon(Icons.groups_rounded)),
             title: Text(team['name']?.toString() ?? 'Équipe'),
             subtitle: Text((team['description']?.toString() ?? 'Canal de discussion dédié') + ' · ' + ((team['site_team_members'] as List? ?? const []).length).toString() + ' membre(s)'),
-            trailing: _canManageTeams ? IconButton(tooltip: 'Gérer les membres et le chef', onPressed: () => _manageTeam(team), icon: const Icon(Icons.manage_accounts_outlined)) : null,
+            trailing: _canManageTeams
+                ? OutlinedButton.icon(
+                    onPressed: () => _manageTeam(team),
+                    icon: const Icon(Icons.manage_accounts_outlined, size: 18),
+                    label: const Text('Membres'),
+                  )
+                : Chip(
+                    label: Text((team['site_team_members'] as List? ?? const []).length.toString() + ' membre(s)'),
+                  ),
           )),
       ]);
     }),
     const SizedBox(height: 12),
-    const Text('Les manœuvres peuvent être organisés en équipes de soutien et recevoir des tâches individuelles. Chaque équipe possède un canal de discussion privé à ses membres.'),
+    Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Comment ajouter des personnes ?', style: TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            const Text('Une personne doit d’abord être membre de ce chantier. Ouvrez l’onglet Membres pour l’inviter, puis revenez ici et appuyez sur « Membres » dans la carte de son équipe.'),
+            if (_canManageMembers || _isPrimary)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => _tabs.animateTo(1),
+                  icon: const Icon(Icons.person_add_alt_1_outlined),
+                  label: const Text('Inviter / gérer les membres du chantier'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+    const SizedBox(height: 12),
+    const Text('Chaque équipe possède un canal de discussion privé réservé à ses membres.'),
   ]);
 
   Future<void> _showMemberHistory(Map<String,dynamic> member) async {
@@ -443,7 +474,25 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Annuler')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Créer'))],
     ));
     if(ok!=true)return;
-    try{await widget.repository.createSiteTeam(siteId:widget.site.id,name:name.text,description:description.text);_reloadTeams();if(mounted)setState(()=>_conversations=widget.repository.siteConversations(widget.site.id));if(mounted)RenovaFeedback.show(context,message:'Équipe créée. Son canal de discussion est prêt.',kind:FeedbackKind.success);}
+    try {
+      final teamId = await widget.repository.createSiteTeam(
+        siteId: widget.site.id,
+        name: name.text,
+        description: description.text,
+      );
+      _reloadTeams();
+      if (mounted) {
+        setState(() => _conversations = widget.repository.siteConversations(widget.site.id));
+        RenovaFeedback.show(
+          context,
+          message: 'Équipe créée. Vous pouvez maintenant choisir ses membres.',
+          kind: FeedbackKind.success,
+        );
+      }
+      final teams = await widget.repository.siteTeams(widget.site.id);
+      final createdTeam = teams.where((team) => team['id'] == teamId).firstOrNull;
+      if (createdTeam != null && mounted) await _manageTeam(createdTeam);
+    }
     catch(e){if(mounted)RenovaFeedback.show(context,message:_error(e),kind:FeedbackKind.error);}
     finally{name.dispose();description.dispose();}
   }
