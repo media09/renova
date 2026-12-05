@@ -129,7 +129,7 @@ begin
   values(v_task.organization_id,(select auth.uid()),'site.task_priority_changed','site_task',p_task_id,
     jsonb_build_object('priority',p_priority));
 end;
-$function$
+$function$;
 
 
 revoke all on function public.assign_site_task(uuid,uuid[],uuid[],text[]) from public,anon;
