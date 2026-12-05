@@ -74,6 +74,29 @@ class RenovaHomePage extends StatefulWidget {
 
 class _RenovaHomePageState extends State<RenovaHomePage> {
   int _selectedIndex = 0;
+  Future<bool>? _ownerOnlyMode;
+
+  Future<bool> _resolveOwnerOnlyMode() async {
+    final client = widget.client;
+    final userId = client?.auth.currentUser?.id;
+    if (client == null || userId == null) return false;
+    final repository = WorkspaceRepository(client);
+    final profile = await client
+        .from('profiles')
+        .select('professional_category')
+        .eq('id', userId)
+        .maybeSingle();
+    final organizations = await repository.organizations();
+    // A professional who also owns a shared site keeps both workspaces.
+    if (organizations.isNotEmpty) return false;
+    final sharedSites = await repository.mySiteAccess();
+    if (sharedSites.isEmpty) return false;
+    final category = (profile?['professional_category'] as String? ?? 'other')
+        .trim()
+        .toLowerCase();
+    return category == 'client' ||
+        sharedSites.every((site) => const {'owner', 'client'}.contains(site.roleKey));
+  }
 
   Future<void> _openCalculationQuotation(List<Map<String,dynamic>> lines) async {
     final client=widget.client;
@@ -90,6 +113,7 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
   void initState() {
     super.initState();
     PushNotificationService.setNotificationOpenHandler(_handlePushOpened);
+    _ownerOnlyMode = _resolveOwnerOnlyMode();
   }
 
   @override
@@ -155,6 +179,25 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.client == null) return _buildWorkspace(context);
+    return FutureBuilder<bool>(
+      future: _ownerOnlyMode,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.data == true) {
+          return _OwnerOnlyShell(client: widget.client!);
+        }
+        // If the role lookup fails, keep the normal workspace reachable.
+        return _buildWorkspace(context);
+      },
+    );
+  }
+
+  Widget _buildWorkspace(BuildContext context) {
     final isWide = MediaQuery.sizeOf(context).width >= 850;
     final currentPage = switch (_selectedIndex) {
       0 => _DashboardContent(
@@ -238,6 +281,35 @@ class _RenovaHomePageState extends State<RenovaHomePage> {
   }
 
   void _select(int index) => setState(() => _selectedIndex = index);
+}
+
+class _OwnerOnlyShell extends StatelessWidget {
+  const _OwnerOnlyShell({required this.client});
+  final SupabaseClient client;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      automaticallyImplyLeading: false,
+      title: const Row(
+        children: [
+          Icon(Icons.home_work_outlined),
+          SizedBox(width: 10),
+          Text('Espace propriétaire'),
+        ],
+      ),
+      actions: [
+        IconButton(
+          tooltip: 'Se déconnecter',
+          icon: const Icon(Icons.logout_rounded),
+          onPressed: () async {
+            await client.auth.signOut();
+          },
+        ),
+      ],
+    ),
+    body: OwnerPortalPage(client: client),
+  );
 }
 
 class _DashboardContent extends StatefulWidget {
