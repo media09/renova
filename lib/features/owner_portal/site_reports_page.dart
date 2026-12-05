@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
@@ -25,6 +27,7 @@ class SiteReportsPage extends StatefulWidget {
 }
 
 class _SiteReportsPageState extends State<SiteReportsPage> {
+  RealtimeChannel? _siteRealtime;
   late Future<bool> _canPublish = widget.ownerMode
       ? Future<bool>.value(false)
       : widget.repository.canPublishReports(widget.access.site.id);
@@ -44,6 +47,62 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
     super.initState();
     if (!widget.ownerMode) _loadMilestonePermission();
     _loadFinancePermission();
+    _watchSiteUpdates();
+  }
+
+  void _watchSiteUpdates() {
+    final siteId = widget.access.site.id;
+    final channel = widget.client.channel('renova-site-reports-$siteId')
+      ..onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'site_reports',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'site_id',
+          value: siteId,
+        ),
+        callback: (_) { if (mounted) _reload(); },
+      )
+      ..onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'site_report_versions',
+        callback: (_) { if (mounted) _reload(); },
+      )
+      ..onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'site_milestones',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'site_id',
+          value: siteId,
+        ),
+        callback: (_) { if (mounted) _reload(); },
+      )
+      ..onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: 'construction_sites',
+        filter: PostgresChangeFilter(
+          type: PostgresChangeFilterType.eq,
+          column: 'id',
+          value: siteId,
+        ),
+        callback: (_) { if (mounted) _reload(); },
+      );
+    _siteRealtime = channel;
+    channel.subscribe();
+  }
+
+  @override
+  void dispose() {
+    final channel = _siteRealtime;
+    if (channel != null) {
+      unawaited(widget.client.removeChannel(channel).then<void>((_) {}));
+    }
+    super.dispose();
   }
 
   Future<void> _loadFinancePermission() async {
@@ -365,6 +424,17 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
           ),
       ],
     ),
+    floatingActionButton: FutureBuilder<bool>(
+      future: _canPublish,
+      builder: (context, permission) {
+        if (widget.ownerMode || permission.data != true) return const SizedBox.shrink();
+        return FloatingActionButton.extended(
+          onPressed: _compose,
+          icon: const Icon(Icons.add_a_photo_outlined),
+          label: const Text('Ajouter un rapport'),
+        );
+      },
+    ),
     body: FutureBuilder<bool>(
       future: _canPublish,
       builder: (context, permission) {
@@ -646,6 +716,15 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                   if (selectedPhotos.isNotEmpty)
                     ...selectedPhotos.map((photo) => ListTile(
                       dense: true, leading: const Icon(Icons.image_outlined),
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.memory(
+                          photo.bytes!,
+                          width: 48,
+                          height: 48,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
                       title: Text(photo.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                       subtitle: Text('${(photo.size / 1024 / 1024).toStringAsFixed(1)} Mo'),
                       trailing: IconButton(tooltip: 'Retirer cette photo', icon: const Icon(Icons.close),
