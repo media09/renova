@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart' as services;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/feedback/renova_feedback.dart';
@@ -141,8 +141,8 @@ class _SiteInvitationsPageState extends State<SiteInvitationsPage> {
               autocorrect: false,
               maxLength: 10,
               inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[A-HJ-NP-Z2-9a-hj-np-z]')),
-                LengthLimitingTextInputFormatter(10),
+                services.FilteringTextInputFormatter.allow(RegExp(r'[A-HJ-NP-Z2-9a-hj-np-z]')),
+                services.LengthLimitingTextInputFormatter(10),
               ],
               onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(
