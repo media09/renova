@@ -11,11 +11,12 @@ import '../../../core/feedback/renova_feedback.dart';
 import '../data/workspace_repository.dart';
 
 class SiteCollaborationPage extends StatefulWidget {
-  const SiteCollaborationPage({super.key,required this.client,required this.repository,required this.site,this.initialConversationId});
+  const SiteCollaborationPage({super.key,required this.client,required this.repository,required this.site,this.initialConversationId,this.chatOnly=false});
   final SupabaseClient client;
   final WorkspaceRepository repository;
   final ConstructionSiteSummary site;
   final String? initialConversationId;
+  final bool chatOnly;
   @override
   State<SiteCollaborationPage> createState()=>_SiteCollaborationPageState();
 }
@@ -807,17 +808,19 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(widget.site.name),
-      bottom: TabBar(controller: _tabs, tabs: const [
+      title: Text(widget.chatOnly ? 'Discussion · ${widget.site.name}' : widget.site.name),
+      bottom: widget.chatOnly ? null : TabBar(controller: _tabs, tabs: const [
         Tab(icon: Icon(Icons.flag_outlined), text: 'Statut'),
         Tab(icon: Icon(Icons.people_alt_outlined), text: 'Membres'),
         Tab(icon: Icon(Icons.groups_outlined), text: 'Équipes'),
         Tab(icon: Icon(Icons.forum_outlined), text: 'Discussions'),
       ]),
     ),
-    body: TabBarView(controller: _tabs, children: [
-      _lifecycleTab(), _membersTab(), _teamsTab(), _chatTab(),
-    ]),
+    body: widget.chatOnly
+        ? _chatTab()
+        : TabBarView(controller: _tabs, children: [
+            _lifecycleTab(), _membersTab(), _teamsTab(), _chatTab(),
+          ]),
   );
 
   String _taskResponseLabel(String value) => switch (value) {
