@@ -31,6 +31,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
   String? _currentStatus;
   late Future<List<Map<String,dynamic>>> _teams=widget.repository.siteTeams(widget.site.id);
   late Future<List<Map<String,dynamic>>> _members=_loadMembers();
+  Future<List<Map<String,dynamic>>>? _pendingInvitations;
   late Future<String> _general=widget.repository.generalConversation(widget.site.id);
   late Future<List<Map<String,dynamic>>> _conversations=widget.repository.siteConversations(widget.site.id);
   String? _conversationId;
