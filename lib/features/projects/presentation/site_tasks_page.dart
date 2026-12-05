@@ -79,13 +79,20 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
         'p_permission':'tasks.manage',
       });
       if(mounted&&_selected?.site.id==site.site.id){
-        setState(()=>{
-          _canManageTasks=allowed==true;
-          _dashboard=allowed==true?_repository.siteTaskDashboard(site.site.id):null;
+        setState(() {
+          _canManageTasks = allowed == true;
+          _dashboard = allowed == true
+              ? _repository.siteTaskDashboard(site.site.id)
+              : null;
         });
       }
     } catch (_) {
-      if(mounted&&_selected?.site.id==site.site.id)setState(()=>{_canManageTasks=false;_dashboard=null;});
+      if (mounted && _selected?.site.id == site.site.id) {
+        setState(() {
+          _canManageTasks = false;
+          _dashboard = null;
+        });
+      }
     }
   }
 
