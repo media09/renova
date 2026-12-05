@@ -57,7 +57,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
       unawaited(_recorder.dispose());
     }
     final channel=_conversationRealtime;
-    if(channel!=null)unawaited(widget.client.removeChannel(channel));
+    if(channel!=null)unawaited(widget.client.removeChannel(channel).then<void>((_) {}));
     _tabs.dispose();_message.dispose();super.dispose();
   }
 
@@ -72,7 +72,7 @@ class _SiteCollaborationPageState extends State<SiteCollaborationPage> with Sing
 
   void _watchConversation(String conversationId) {
     final previous=_conversationRealtime;
-    if(previous!=null)unawaited(widget.client.removeChannel(previous));
+    if(previous!=null)unawaited(widget.client.removeChannel(previous).then<void>((_) {}));
     final channel=widget.client.channel('renova-site-chat-$conversationId')
       ..onPostgresChanges(
         event:PostgresChangeEvent.all,

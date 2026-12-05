@@ -54,7 +54,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
 
   void _select(SiteAccessSummary site) {
     final previous=_siteRealtime;
-    if(previous!=null)unawaited(widget.client.removeChannel(previous));
+    if(previous!=null)unawaited(widget.client.removeChannel(previous).then<void>((_) {}));
     final siteId=site.site.id;
     final channel=widget.client.channel('renova-site-tasks-$siteId')
       ..onPostgresChanges(
@@ -94,7 +94,7 @@ class _SiteTasksPageState extends State<SiteTasksPage> {
   @override
   void dispose(){
     final channel=_siteRealtime;
-    if(channel!=null)unawaited(widget.client.removeChannel(channel));
+    if(channel!=null)unawaited(widget.client.removeChannel(channel).then<void>((_) {}));
     super.dispose();
   }
 
