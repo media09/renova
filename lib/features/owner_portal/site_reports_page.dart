@@ -715,7 +715,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                     label: Text(selectedPhotos.isEmpty ? 'Ajouter des photos' : 'Choisir d’autres photos')),
                   if (selectedPhotos.isNotEmpty)
                     ...selectedPhotos.map((photo) => ListTile(
-                      dense: true, leading: const Icon(Icons.image_outlined),
+                      dense: true,
                       leading: ClipRRect(
                         borderRadius: BorderRadius.circular(8),
                         child: Image.memory(
