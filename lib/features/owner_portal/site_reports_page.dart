@@ -13,18 +13,20 @@ class SiteReportsPage extends StatefulWidget {
     required this.client,
     required this.repository,
     required this.access,
+    this.ownerMode = false,
   });
   final SupabaseClient client;
   final WorkspaceRepository repository;
   final SiteAccessSummary access;
+  final bool ownerMode;
   @override
   State<SiteReportsPage> createState() => _SiteReportsPageState();
 }
 
 class _SiteReportsPageState extends State<SiteReportsPage> {
-  late Future<bool> _canPublish = widget.repository.canPublishReports(
-    widget.access.site.id,
-  );
+  late Future<bool> _canPublish = widget.ownerMode
+      ? Future<bool>.value(false)
+      : widget.repository.canPublishReports(widget.access.site.id);
   late Future<List<SiteReportVersionSummary>> _reports = widget.repository
       .reportVersions(widget.access.site.id);
   late Future<List<SiteMilestoneSummary>> _milestones = widget.repository
@@ -39,7 +41,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
   @override
   void initState() {
     super.initState();
-    _loadMilestonePermission();
+    if (!widget.ownerMode) _loadMilestonePermission();
     _loadFinancePermission();
   }
 
@@ -58,7 +60,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
       if (!mounted) return;
       setState(() {
         _canViewFinances = canView == true;
-        _canGrantFinances = canManage == true;
+        _canGrantFinances = !widget.ownerMode && canManage == true;
         _financeSummary = _canViewFinances ? _loadFinanceSummary() : null;
       });
     } catch (_) {
@@ -146,7 +148,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
         }),
       ]);
       if (mounted) setState(() {
-        _canManageMilestones = results.any((value) => value == true);
+        _canManageMilestones = !widget.ownerMode && results.any((value) => value == true);
       });
     } catch (_) {
       if (mounted) setState(() { _canManageMilestones = false; });
@@ -283,7 +285,9 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
 
   void _reload() {
     setState(() {
-      _canPublish = widget.repository.canPublishReports(widget.access.site.id);
+      _canPublish = widget.ownerMode
+          ? Future<bool>.value(false)
+          : widget.repository.canPublishReports(widget.access.site.id);
       _reports = widget.repository.reportVersions(widget.access.site.id);
       _milestones = widget.repository.milestones(widget.access.site.id);
       _overallProgress = widget.repository.siteOverallProgress(widget.access.site.id);
@@ -296,9 +300,11 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(widget.access.site.name),
+      title: widget.ownerMode
+          ? Text('Suivi · ${widget.access.site.name}')
+          : Text(widget.access.site.name),
       actions: [
-        if (_canManageMilestones)
+        if (!widget.ownerMode && _canManageMilestones)
           IconButton(
             tooltip: 'Inviter un membre sur le chantier',
             icon: const Icon(Icons.person_add_alt_1_rounded),
@@ -338,14 +344,14 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                 _MilestoneProgressSection(
                   milestones: _milestones,
                   overallProgress: _overallProgress,
-                  canUpdate: canPublish,
-                  canCreate: _canManageMilestones,
-                  onUpdate: _updateMilestone,
-                  onCreate: _createMilestone,
+                  canUpdate: !widget.ownerMode && canPublish,
+                  canCreate: !widget.ownerMode && _canManageMilestones,
+                  onUpdate: widget.ownerMode ? (_) {} : _updateMilestone,
+                  onCreate: widget.ownerMode ? () {} : _createMilestone,
                 ),
                 if (_canViewFinances && _financeSummary != null) ...[
                   const SizedBox(height: 18),
-                  _SiteFinanceOverview(future: _financeSummary!, canAddExpense: _canGrantFinances, onAddExpense: _recordExpense),
+                  _SiteFinanceOverview(future: _financeSummary!, canAddExpense: !widget.ownerMode && _canGrantFinances, onAddExpense: _recordExpense),
                 ],
                 const SizedBox(height: 20),
                 if (reports.isEmpty)
@@ -392,7 +398,7 @@ class _SiteReportsPageState extends State<SiteReportsPage> {
                             report: report,
                             canPostObservations:
                                 widget.access.canPostObservations,
-                            canRespond: canPublish,
+                            canRespond: !widget.ownerMode && canPublish,
                           ),
                         ),
                       ),
