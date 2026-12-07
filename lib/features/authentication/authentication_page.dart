@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/feedback/renova_feedback.dart';
 import '../calculators/concrete_volume_calculator.dart';
+import '../takeoff/offline_quantity_calculator_page.dart';
 import 'authentication_repository.dart';
 
 enum AuthenticationMode {
@@ -424,6 +425,21 @@ class _AuthenticationPageState extends State<AuthenticationPage> {
                   ],
                 ),
               ),
+            if (_mode == AuthenticationMode.login) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const OfflineQuantityCalculatorPage(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.offline_bolt_outlined),
+                  label: const Text('Calculatrice BTP — sans connexion'),
+                ),
+              ),
+            ],
             if (_mode == AuthenticationMode.recovery ||
                 _mode == AuthenticationMode.passwordReset)
               Center(
@@ -481,6 +497,16 @@ class _AuthenticationPageState extends State<AuthenticationPage> {
           ),
         ),
         const SizedBox(height: 20),
+        FilledButton.tonalIcon(
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const OfflineQuantityCalculatorPage(),
+            ),
+          ),
+          icon: const Icon(Icons.calculate_rounded),
+          label: const Text('Ouvrir la calculatrice BTP hors ligne'),
+        ),
+        const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
