@@ -37,7 +37,7 @@ class _PlanMeasurementPageState extends State<PlanMeasurementPage> {
       final doc=await PdfDocument.openData(bytes);
       _document=doc;_pageCount=doc.pagesCount;
       await _renderPage(1);
-    }catch(_){if(mounted)setState(()=>_error='Ce plan PDF n’a pas pu être rendu sur cet appareil. Vérifiez le fichier et vos droits de lecture.');}
+    }catch(_){if(mounted)setState(() { _error='Ce plan PDF n’a pas pu être rendu sur cet appareil. Vérifiez le fichier et vos droits de lecture.'; _loading=false; });}
   }
   Future<void> _renderPage(int number) async {
     final doc=_document;if(doc==null)return;
@@ -199,5 +199,5 @@ class _PlanMarkupPainter extends CustomPainter {
     final dot=Paint()..color=const Color(0xFFB45309);
     for(final p in mapped){canvas.drawCircle(p,5,dot);canvas.drawCircle(p,8,stroke);}
   }
-  @override bool shouldRepaint(covariant _PlanMarkupPainter old)=>old.points!=points||old.tool!=tool;
+  @override bool shouldRepaint(covariant _PlanMarkupPainter old)=>true;
 }
