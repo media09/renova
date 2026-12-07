@@ -25,7 +25,7 @@ const _modules=[
  _BusinessModule('Clients','Répertoire des maîtres d’ouvrage','clients',Icons.person_pin_outlined,'projects.manage',[
   _FieldSpec('display_name','Nom du client'),_FieldSpec('email','Adresse e-mail',required:false),_FieldSpec('phone','Téléphone',required:false),_FieldSpec('address','Adresse',required:false)]),
  _BusinessModule('Fournisseurs','Répertoire des partenaires','suppliers',Icons.local_shipping_outlined,'inventory.manage',[
-  _FieldSpec('name','Nom du fournisseur'),_FieldSpec('phone','Téléphone',required:false),_FieldSpec('email','Adresse e-mail',required:false),_FieldSpec('city','Ville',required:false)]),
+  _FieldSpec('name','Nom du fournisseur'),_FieldSpec('phone','Téléphone',required:false),_FieldSpec('email','Adresse e-mail',required:false),_FieldSpec('address','Adresse',required:false),_FieldSpec('city','Ville',required:false),_FieldSpec('tax_id','Identifiant fiscal',required:false),_FieldSpec('notes','Notes',required:false)]),
  _BusinessModule('Entrepôts','Dépôts et magasins','warehouses',Icons.warehouse_outlined,'inventory.manage',[
   _FieldSpec('name','Nom de l’entrepôt'),_FieldSpec('address','Adresse',required:false)]),
  _BusinessModule('Matériaux','Catalogue et prix unitaires','materials',Icons.inventory_2_outlined,'inventory.manage',[
@@ -177,7 +177,39 @@ class _ModuleRecordsPageState extends State<_ModuleRecordsPage>{
   catch(_){if(!mounted)return;setState(()=>_error='Impossible de charger ces données. Vérifiez vos droits d’accès ou réessayez.');}
   if(mounted)setState(()=>_loading=false);
  }
- @override Widget build(BuildContext context){final m=widget.module;return Scaffold(appBar:AppBar(title:Text(m.title),actions:[IconButton(onPressed:_load,tooltip:'Actualiser',icon:const Icon(Icons.refresh))]),floatingActionButton:m.fields.isEmpty?null:FloatingActionButton.extended(onPressed:_create,icon:const Icon(Icons.add),label:const Text('Ajouter')),body:RefreshIndicator(onRefresh:_load,child:_loading?const Center(child:CircularProgressIndicator()):_error!=null?_ErrorPanel(message:_error!,onRetry:_load):_rows.isEmpty?_EmptyPanel(title:'Aucun élément pour le moment',body:'Les éléments créés dans ce module apparaîtront ici.'):ListView.separated(padding:const EdgeInsets.all(16),itemCount:_rows.length,separatorBuilder:(_,__)=>const SizedBox(height:8),itemBuilder:(context,i)=>_RecordTile(row:_rows[i],module:m,onTap:m.table=='user_notifications'?()=>_markNotificationRead(_rows[i]):null))));}
+ @override Widget build(BuildContext context){final m=widget.module;return Scaffold(appBar:AppBar(title:Text(m.title),actions:[IconButton(onPressed:_load,tooltip:'Actualiser',icon:const Icon(Icons.refresh))]),floatingActionButton:m.fields.isEmpty?null:FloatingActionButton.extended(onPressed:_create,icon:const Icon(Icons.add),label:const Text('Ajouter')),body:RefreshIndicator(onRefresh:_load,child:_loading?const Center(child:CircularProgressIndicator()):_error!=null?_ErrorPanel(message:_error!,onRetry:_load):_rows.isEmpty?_EmptyPanel(title:'Aucun élément pour le moment',body:'Les éléments créés dans ce module apparaîtront ici.'):ListView.separated(padding:const EdgeInsets.all(16),itemCount:_rows.length,separatorBuilder:(_,__)=>const SizedBox(height:8),itemBuilder:(context,i)=>_RecordTile(row:_rows[i],module:m,onTap:m.table=='user_notifications'?()=>_markNotificationRead(_rows[i]):null,onEdit:m.fields.isEmpty?null:()=>_edit(_rows[i]),onDelete:m.fields.isEmpty?null:()=>_delete(_rows[i])))));}
+ Future<void> _edit(Map<String,dynamic> row) async {
+  final values=await showDialog<Map<String,String>>(context:context,builder:(context)=>_CreateRecordDialog(module:widget.module,initial:row,editing:true));
+  if(values==null)return;
+  try{
+   await widget.client.from(widget.module.table).update(values).eq('id',row['id'].toString()).eq('organization_id',widget.organization.id);
+   if(!mounted)return;
+   RenovaFeedback.show(context,message:widget.module.title+' : les modifications ont été enregistrées.',kind:FeedbackKind.success);
+   await _load();
+  }catch(error){
+   if(!mounted)return;
+   RenovaFeedback.show(context,message:_mutationError(error,'La modification a échoué. Vérifiez vos autorisations et les données liées.'),kind:FeedbackKind.error);
+  }
+ }
+ Future<void> _delete(Map<String,dynamic> row) async {
+  final label=(row['name']??row['display_name']??row['full_name']??row['description']??'cet élément').toString();
+  final confirmed=await showDialog<bool>(context:context,builder:(dialogContext)=>AlertDialog(
+   icon:const Icon(Icons.delete_outline,color:Colors.red),
+   title:const Text('Supprimer cet élément ?'),
+   content:Text('Voulez-vous vraiment supprimer « $label » ? Cette action est définitive et peut être refusée si cet élément est déjà utilisé dans des opérations.'),
+   actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:const Text('Annuler')),FilledButton(onPressed:()=>Navigator.pop(dialogContext,true),style:FilledButton.styleFrom(backgroundColor:Colors.red),child:const Text('Supprimer'))],
+  ));
+  if(confirmed!=true)return;
+  try{
+   await widget.client.from(widget.module.table).delete().eq('id',row['id'].toString()).eq('organization_id',widget.organization.id);
+   if(!mounted)return;
+   RenovaFeedback.show(context,message:widget.module.title+' : l’élément a été supprimé.',kind:FeedbackKind.success);
+   await _load();
+  }catch(error){
+   if(!mounted)return;
+   RenovaFeedback.show(context,message:_mutationError(error,'Suppression impossible : cet élément est peut-être déjà utilisé dans des documents, commandes ou mouvements.'),kind:FeedbackKind.error);
+  }
+ }
  Future<void> _markNotificationRead(Map<String,dynamic> row) async {
   if(row['read_at']!=null)return;
   final userId=widget.client.auth.currentUser?.id;if(userId==null)return;
@@ -203,12 +235,12 @@ class _CreateRecordDialog extends StatefulWidget{
 }
 class _CreateRecordDialogState extends State<_CreateRecordDialog>{
  final _form=GlobalKey<FormState>();final Map<String,TextEditingController> _controllers={};
- @override void initState(){super.initState();for(final f in widget.module.fields){_controllers[f.key]=TextEditingController(text:f.defaultValue);}}
+ @override void initState(){super.initState();for(final f in widget.module.fields){_controllers[f.key]=TextEditingController(text:(widget.initial[f.key]?.toString()??f.defaultValue));}}
  @override void dispose(){for(final c in _controllers.values){c.dispose();}super.dispose();}
  @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('Ajouter : ' + widget.module.title),
+      title: Text((widget.editing?'Modifier : ':'Ajouter : ') + widget.module.title),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440, maxHeight: 520),
         child: SingleChildScrollView(
@@ -267,15 +299,15 @@ class _CreateRecordDialogState extends State<_CreateRecordDialog>{
             }
             Navigator.pop(context, result);
           },
-          child: const Text('Enregistrer'),
+          child: Text(widget.editing?'Enregistrer les modifications':'Enregistrer'),
         ),
       ],
     );
   }
 }
 class _RecordTile extends StatelessWidget{
- const _RecordTile({required this.row,required this.module,this.onTap});final Map<String,dynamic> row;final _BusinessModule module;final VoidCallback? onTap;
- @override Widget build(BuildContext context){final title=(row['name']??row['full_name']??row['title']??row['description']??row['number']??row['category']??'Enregistrement').toString();final subtitle=[row['status'],row['city'],row['job_title'],row['category'],row['body'],row['amount']!=null?row['amount'].toString()+' FCFA':null,row['default_unit_price']!=null?row['default_unit_price'].toString()+' FCFA / unité':null].where((v)=>v!=null&&v.toString().isNotEmpty).join(' • ');return Card(child:ListTile(leading:Icon(module.icon,color:Theme.of(context).colorScheme.primary),title:Text(title,maxLines:1,overflow:TextOverflow.ellipsis),subtitle:subtitle.isEmpty?null:Text(subtitle,maxLines:2,overflow:TextOverflow.ellipsis),trailing:row['read_at']==null&&module.table=='user_notifications'?const Icon(Icons.mark_email_unread_outlined):const Icon(Icons.chevron_right),onTap:onTap));}
+ const _RecordTile({required this.row,required this.module,this.onTap,this.onEdit,this.onDelete});final Map<String,dynamic> row;final _BusinessModule module;final VoidCallback? onTap,onEdit,onDelete;
+ @override Widget build(BuildContext context){final title=(row['name']??row['full_name']??row['title']??row['description']??row['number']??row['category']??'Enregistrement').toString();final subtitle=[row['status'],row['city'],row['job_title'],row['category'],row['body'],row['amount']!=null?row['amount'].toString()+' FCFA':null,row['default_unit_price']!=null?row['default_unit_price'].toString()+' FCFA / unité':null].where((v)=>v!=null&&v.toString().isNotEmpty).join(' • ');return Card(child:ListTile(leading:Icon(module.icon,color:Theme.of(context).colorScheme.primary),title:Text(title,maxLines:1,overflow:TextOverflow.ellipsis),subtitle:subtitle.isEmpty?null:Text(subtitle,maxLines:2,overflow:TextOverflow.ellipsis),trailing:row['read_at']==null&&module.table=='user_notifications'?const Icon(Icons.mark_email_unread_outlined):PopupMenuButton<String>(onSelected:(value){if(value=='edit')onEdit?.call();if(value=='delete')onDelete?.call();},itemBuilder:(_)=>[if(onEdit!=null)const PopupMenuItem(value:'edit',child:ListTile(dense:true,leading:Icon(Icons.edit_outlined),title:Text('Modifier'))),if(onDelete!=null)const PopupMenuItem(value:'delete',child:ListTile(dense:true,leading:Icon(Icons.delete_outline,color:Colors.red),title:Text('Supprimer')))]));}
 }
 class _EmptyPanel extends StatelessWidget{const _EmptyPanel({required this.title,required this.body});final String title,body;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.all(28),child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.inbox_outlined,size:40,color:Theme.of(context).colorScheme.onSurfaceVariant),const SizedBox(height:12),Text(title,style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:6),Text(body,textAlign:TextAlign.center,style:Theme.of(context).textTheme.bodySmall)]));}
 class _ErrorPanel extends StatelessWidget{const _ErrorPanel({required this.message,required this.onRetry});final String message;final VoidCallback onRetry;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off_outlined,size:38),const SizedBox(height:12),Text(message,textAlign:TextAlign.center),const SizedBox(height:12),OutlinedButton.icon(onPressed:onRetry,icon:const Icon(Icons.refresh),label:const Text('Réessayer'))]));}
@@ -288,4 +320,13 @@ String _organizationLoadError(Object error) {
   return 'Le serveur a refusé la lecture des organisations (${error.code}). Réessayez ou contactez le support.';
  }
  return 'Impossible de contacter le service des organisations. Vérifiez votre connexion Internet puis réessayez.';
+}
+
+String _mutationError(Object error,String fallback){
+ if(error is PostgrestException){
+  if(error.code=='42501')return 'Action refusée : votre rôle ne dispose pas de la permission nécessaire.';
+  if(error.code=='23503')return 'Suppression impossible : cet élément est déjà utilisé ailleurs (commande, stock, devis ou historique). Archivez-le si cette option existe.';
+  if(error.code=='23505')return 'Un élément portant déjà ces informations existe dans cette organisation.';
+ }
+ return fallback;
 }
