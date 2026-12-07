@@ -107,6 +107,32 @@ class _OfflineQuantityCalculatorPageState extends State<OfflineQuantityCalculato
     } finally { if (mounted) setState(() => _saving = false); }
   }
 
+  void _showHistoryDetails(Map<String, dynamic> entry) {
+    final materials = (entry['materials'] as List? ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text(entry['title'].toString()),
+      content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('${(entry['quantity'] as num).toStringAsFixed(3)} ${entry['unit']}', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Text(entry['formula'].toString(), style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8), Text(entry['assumptions'].toString()),
+          if (materials.isNotEmpty) ...[
+            const Divider(height: 24), const Text('Matériaux estimés', style: TextStyle(fontWeight: FontWeight.w800)),
+            ...materials.map((m) => ListTile(
+              contentPadding: EdgeInsets.zero, title: Text(m['name'].toString()),
+              subtitle: Text(m['basis'].toString()),
+              trailing: Text('${(m['with_waste'] as num).toStringAsFixed(2)} ${m['unit']}'),
+            )),
+          ],
+        ],
+      ))),
+      actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Fermer'))],
+    ));
+  }
+
   Future<void> _deleteHistory(String id) async {
     setState(() => _history.removeWhere((e) => e['id'] == id));
     await _persistHistory();
@@ -201,7 +227,7 @@ class _OfflineQuantityCalculatorPageState extends State<OfflineQuantityCalculato
         ..._history.map((entry) => Card(child: ListTile(
           leading: const Icon(Icons.history), title: Text(entry['title'].toString()),
           subtitle: Text('${(entry['quantity'] as num).toStringAsFixed(3)} ${entry['unit']} • ${entry['created_at'].toString().substring(0,16).replaceAll('T',' ')}'),
-          trailing: IconButton(tooltip: 'Supprimer', onPressed: () => _deleteHistory(entry['id'].toString()), icon: const Icon(Icons.delete_outline)),
+          onTap: () => _showHistoryDetails(entry),\n          trailing: IconButton(tooltip: 'Supprimer', onPressed: () => _deleteHistory(entry['id'].toString()), icon: const Icon(Icons.delete_outline)),
         ))),
         const SizedBox(height: 18),
         const Text('Les ratios de matériaux sont des estimations de métré. Les calculs de ferraillage et de structure doivent être réalisés et validés par un ingénieur compétent.', style: TextStyle(fontSize: 12)),
