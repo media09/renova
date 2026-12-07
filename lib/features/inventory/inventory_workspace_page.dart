@@ -58,11 +58,11 @@ class _InventoryWorkspacePageState extends State<InventoryWorkspacePage>{
       leading:const Icon(Icons.inventory_2_outlined),
       title:Text(m['name'].toString()),
       subtitle:Text(m['unit'].toString()+' • '+((m['default_unit_price'] as num?)?.toStringAsFixed(0)??'0')+' FCFA'),
-      trailing:PopupMenuButton<String>(onSelected:(action)=>_manageCatalogRecord('materials',m,action),itemBuilder:(_)=>const [
+      trailing:_canManage?PopupMenuButton<String>(onSelected:(action)=>_manageCatalogRecord('materials',m,action),itemBuilder:(_)=>const [
         PopupMenuItem(value:'edit',child:Text('Modifier')),
         PopupMenuItem(value:'archive',child:Text('Archiver')),
         PopupMenuItem(value:'delete',child:Text('Supprimer')),
-      ]),
+      ]):null,
     ))),
     const SizedBox(height:24),
     Text('Entrepôts',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
@@ -71,10 +71,10 @@ class _InventoryWorkspacePageState extends State<InventoryWorkspacePage>{
       leading:const Icon(Icons.warehouse_outlined),
       title:Text(w['name'].toString()),
       subtitle:Text((w['address']??'Adresse non renseignée').toString()),
-      trailing:PopupMenuButton<String>(onSelected:(action)=>_manageCatalogRecord('warehouses',w,action),itemBuilder:(_)=>const [
+      trailing:_canManage?PopupMenuButton<String>(onSelected:(action)=>_manageCatalogRecord('warehouses',w,action),itemBuilder:(_)=>const [
         PopupMenuItem(value:'edit',child:Text('Modifier')),
         PopupMenuItem(value:'delete',child:Text('Supprimer')),
-      ]),
+      ]):null,
     ))),
     const SizedBox(height:24),
     Row(children:[Expanded(child:Text('Mouvements récents',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800))),Text(_movements.length.toString(),style:Theme.of(context).textTheme.labelMedium)]),
