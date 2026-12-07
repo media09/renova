@@ -320,9 +320,9 @@ class _TakeoffItemDialogState extends State<_TakeoffItemDialog>{
   ])))),
   actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annuler')),FilledButton(onPressed:(){
     if(!_form.currentState!.validate())return;
-    final keys=['length',if(_needsWidth)'width','count','waste',if(!{'tiling','custom','roofing','waterproofing','doors_windows','electrical','plumbing','gutters'}.contains(_category))'height'];
+    final keys=['length',if(_needsWidth)'width','count','waste',if(!{'tiling','custom','roofing','waterproofing','doors_windows','electrical','plumbing','gutters','reinforcement'}.contains(_category))'height'];
     if(keys.any((k)=>_n(k)<0)||_n('waste')>100)return;
-    Navigator.pop(context,_TakeoffItemDraft(category:_category,description:_description.text.trim(),length:_n('length'),width:_needsWidth?_n('width'):1,height:!{'tiling','custom','roofing','waterproofing','doors_windows','electrical','plumbing','gutters'}.contains(_category)?_n('height'):1,count:_n('count'),waste:_n('waste'),cement:_n('cement'),sand:_n('sand'),gravel:_n('gravel'),blocks:_n('blocks'),openings:_n('openings'),diameter:_n('diameter')));
+    Navigator.pop(context,_TakeoffItemDraft(category:_category,description:_description.text.trim(),length:_n('length'),width:_needsWidth?_n('width'):1,height:!{'tiling','custom','roofing','waterproofing','doors_windows','electrical','plumbing','gutters','reinforcement'}.contains(_category)?_n('height'):1,count:_n('count'),waste:_n('waste'),cement:_n('cement'),sand:_n('sand'),gravel:_n('gravel'),blocks:_n('blocks'),openings:_n('openings'),diameter:_n('diameter')));
   },child:const Text('Calculer et ajouter'))]);
   Widget _field(String key,String label,String unit)=>Padding(padding:const EdgeInsets.only(top:9),child:TextFormField(controller:_v[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,suffixText:unit),validator:(v){final n=double.tryParse((v??'').trim().replaceAll(',','.'));if(n==null||!n.isFinite||n<0)return'Valeur invalide.';if(n==0&&key!='waste'&&key!='openings')return'La valeur doit être supérieure à zéro.';return null;}));
 }
