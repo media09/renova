@@ -8,6 +8,7 @@ import 'core/feedback/renova_feedback.dart';
 import 'core/routing/invitation_link_handler.dart';
 import 'core/theme/renova_theme.dart';
 import 'features/calculators/calculator_toolkit_page.dart';
+import 'features/takeoff/quantity_workspace_page.dart';
 import 'features/architect/architect_workspace_page.dart';
 import 'features/lab/beam_laboratory_page.dart';
 import 'features/workbench/renova_learning_workbench_page.dart';
@@ -1613,6 +1614,16 @@ class _ToolsHubPage extends StatelessWidget {
         Text('Retrouvez ici les outils spécialisés de RENOVA. Les modules s’ouvrent dans leur propre espace afin de garder la navigation mobile simple.',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
         const SizedBox(height: 20),
+        _ToolLaunchCard(
+          icon: Icons.straighten_rounded,
+          title: 'RENOVA QUANTITÉ PRO',
+          subtitle: 'Métré, plans et estimation des matériaux',
+          description: 'Centraliser les ouvrages, calibrer les mesures de plans, calculer les besoins en matériaux et préparer un devis.',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => QuantityWorkspacePage(client: client!),
+          )),
+        ),
+        const SizedBox(height: 12),
         _ToolLaunchCard(
           icon: Icons.school_rounded,
           title: 'ACADEMY · MATERIALS LAB · SIMULATOR',
