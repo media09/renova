@@ -306,7 +306,7 @@ class _TakeoffItemDialogState extends State<_TakeoffItemDialog>{
     DropdownButtonFormField<String>(value:_category,isExpanded:true,decoration:const InputDecoration(labelText:'Type d’ouvrage'),items:TakeoffEngine.categories.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),onChanged:(v)=>setState(()=>_category=v??'concrete')),
     const SizedBox(height:10),TextFormField(controller:_description,decoration:const InputDecoration(labelText:'Désignation',hintText:'Dalle du rez-de-chaussée'),validator:(v)=>(v?.trim().length??0)<2?'Saisissez une désignation.':null),
     _field('length','Longueur','m'),if(_needsWidth)_field('width','Largeur','m'),
-    if(!{'tiling','custom','roofing','waterproofing','doors_windows','electrical','plumbing','gutters'}.contains(_category))_field('height',_category=='excavation'?'Profondeur':'Hauteur / épaisseur','m'),
+    if(!{'tiling','custom','roofing','waterproofing','doors_windows','electrical','plumbing','gutters','reinforcement'}.contains(_category))_field('height',_category=='excavation'?'Profondeur':'Hauteur / épaisseur','m'),
     _field('count','Nombre d’éléments / surfaces','unités'),_field('waste','Marge de pertes','%'),
     if(_category=='concrete'||_category=='slab'||_category=='screed')...[
       const Divider(height:24),Align(alignment:Alignment.centerLeft,child:Text('Hypothèses de dosage modifiables',style:Theme.of(context).textTheme.titleSmall)),
