@@ -118,7 +118,7 @@ void main() {
         category: 'doors_windows', length: 1.2, width: 1.5, height: 1,
         count: 4, wastePercent: 0,
       );
-      expect(openings.quantity, 7.2);
+      expect(openings.quantity, closeTo(7.2, 1e-8));
     });
 
     test('calcule le poids théorique des barres avec diamètre connu', () {
