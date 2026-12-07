@@ -121,7 +121,7 @@ class _PlanMeasurementPageState extends State<PlanMeasurementPage> {
           'formula':'Mesure assistée sur plan PDF · page $_pageNumber',
           'assumptions':'Mesure manuelle tracée sur le plan. Vérifier les cotes et l’échelle avant validation.',
           'parameters':{'page_number':_pageNumber,'tool':type,'scale_meters':_scaleMeters,'scale_pixels':_scalePixels},
-          'position':DateTime.now().millisecondsSinceEpoch,
+          'position':0,
         }).select('id').single();
         itemId=item['id'].toString();
       }
