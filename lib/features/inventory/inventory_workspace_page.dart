@@ -52,6 +52,31 @@ class _InventoryWorkspacePageState extends State<InventoryWorkspacePage>{
     if(_balances.isEmpty)const _MessageView(message:'Aucun stock enregistré. Ajoutez d’abord des matériaux et un entrepôt, puis enregistrez une réception.')
     else ..._balances.map((b){final material=Map<String,dynamic>.from(b['materials'] as Map);final warehouse=Map<String,dynamic>.from(b['warehouses'] as Map);return Card(child:ListTile(leading:CircleAvatar(backgroundColor:colors.primaryContainer,child:Icon(Icons.inventory_2_outlined,color:colors.primary)),title:Text(material['name'].toString()),subtitle:Text(warehouse['name'].toString()+' • '+material['unit'].toString()),trailing:Text((b['quantity_on_hand'] as num).toStringAsFixed(3),style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800))));}),
     const SizedBox(height:24),
+    Text('Catalogue des matériaux',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
+    const SizedBox(height:8),
+    ..._materials.map((m)=>Card(child:ListTile(
+      leading:const Icon(Icons.inventory_2_outlined),
+      title:Text(m['name'].toString()),
+      subtitle:Text(m['unit'].toString()+' • '+((m['default_unit_price'] as num?)?.toStringAsFixed(0)??'0')+' FCFA'),
+      trailing:PopupMenuButton<String>(onSelected:(action)=>_manageCatalogRecord('materials',m,action),itemBuilder:(_)=>const [
+        PopupMenuItem(value:'edit',child:Text('Modifier')),
+        PopupMenuItem(value:'archive',child:Text('Archiver')),
+        PopupMenuItem(value:'delete',child:Text('Supprimer')),
+      ]),
+    ))),
+    const SizedBox(height:24),
+    Text('Entrepôts',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)),
+    const SizedBox(height:8),
+    ..._warehouses.map((w)=>Card(child:ListTile(
+      leading:const Icon(Icons.warehouse_outlined),
+      title:Text(w['name'].toString()),
+      subtitle:Text((w['address']??'Adresse non renseignée').toString()),
+      trailing:PopupMenuButton<String>(onSelected:(action)=>_manageCatalogRecord('warehouses',w,action),itemBuilder:(_)=>const [
+        PopupMenuItem(value:'edit',child:Text('Modifier')),
+        PopupMenuItem(value:'delete',child:Text('Supprimer')),
+      ]),
+    ))),
+    const SizedBox(height:24),
     Row(children:[Expanded(child:Text('Mouvements récents',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800))),Text(_movements.length.toString(),style:Theme.of(context).textTheme.labelMedium)]),
     const SizedBox(height:10),
     if(_movements.isEmpty)const _MessageView(message:'Aucun mouvement de stock enregistré.')
@@ -60,6 +85,56 @@ class _InventoryWorkspacePageState extends State<InventoryWorkspacePage>{
    ])));
  }
  Future<void> _refresh() async{try{await _loadData();}catch(_){if(mounted)RenovaFeedback.show(context,message:'Le stock n’a pas pu être actualisé. Réessayez.',kind:FeedbackKind.error);}}
+ Future<void> _manageCatalogRecord(String table,Map<String,dynamic> row,String action) async {
+  if(!_canManage)return;
+  if(action=='delete'||action=='archive'){
+   final label=(row['name']??'cet élément').toString();
+   final confirm=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+    title:Text(action=='archive'?'Archiver ce matériau ?':'Supprimer cet élément ?'),
+    content:Text('Voulez-vous traiter « $label » ? Les opérations déjà liées à cet élément peuvent empêcher sa suppression.'),
+    actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Annuler')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(action=='archive'?'Archiver':'Supprimer'))],
+   ));
+   if(confirm!=true)return;
+   setState(()=>_saving=true);
+   try{
+    if(action=='archive'&&table=='materials'){
+     await widget.client.from('materials').update({'is_active':false}).eq('id',row['id'].toString()).eq('organization_id',_organization!.id);
+    }else{
+     await widget.client.from(table).delete().eq('id',row['id'].toString()).eq('organization_id',_organization!.id);
+    }
+    if(mounted)RenovaFeedback.show(context,message:action=='archive'?'Matériau archivé.':'Élément supprimé.',kind:FeedbackKind.success);
+    await _loadData();
+   }catch(error){
+    if(mounted)RenovaFeedback.show(context,message:error is PostgrestException&&error.code=='23503'?'Suppression impossible : cet élément est déjà utilisé dans l’historique des stocks ou des achats.':'Opération refusée. Vérifiez vos droits et les éléments associés.',kind:FeedbackKind.error);
+   }finally{if(mounted)setState(()=>_saving=false);}
+   return;
+  }
+  final name=TextEditingController(text:row['name']?.toString()??'');
+  final address=TextEditingController(text:row['address']?.toString()??'');
+  final unit=TextEditingController(text:row['unit']?.toString()??'');
+  final price=TextEditingController(text:row['default_unit_price']?.toString()??'0');
+  final form=GlobalKey<FormState>();
+  final saved=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+   title:Text('Modifier ${table=='materials'?'le matériau':'l’entrepôt'}'),
+   content:Form(key:form,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+    TextFormField(controller:name,decoration:const InputDecoration(labelText:'Nom'),validator:(v)=>v==null||v.trim().isEmpty?'Champ obligatoire.':null),
+    TextFormField(controller:address,decoration:const InputDecoration(labelText:'Adresse')),
+    if(table=='materials')TextFormField(controller:unit,decoration:const InputDecoration(labelText:'Unité'),validator:(v)=>v==null||v.trim().isEmpty?'Champ obligatoire.':null),
+    if(table=='materials')TextFormField(controller:price,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Prix unitaire (FCFA)'),validator:(v)=>num.tryParse((v??'').replaceAll(',','.'))==null?'Prix invalide.':null),
+   ]))),
+   actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Annuler')),FilledButton(onPressed:(){if(form.currentState!.validate())Navigator.pop(ctx,true);},child:const Text('Enregistrer'))],
+  ));
+  if(saved!=true){name.dispose();address.dispose();unit.dispose();price.dispose();return;}
+  setState(()=>_saving=true);
+  try{
+   final changes=<String,dynamic>{'name':name.text.trim(),'address':address.text.trim().isEmpty?null:address.text.trim()};
+   if(table=='materials'){changes['unit']=unit.text.trim();changes['default_unit_price']=num.parse(price.text.replaceAll(',','.'));}
+   await widget.client.from(table).update(changes).eq('id',row['id'].toString()).eq('organization_id',_organization!.id);
+   if(mounted)RenovaFeedback.show(context,message:'Modifications enregistrées.',kind:FeedbackKind.success);
+   await _loadData();
+  }catch(_){if(mounted)RenovaFeedback.show(context,message:'Modification impossible. Vérifiez les champs et vos autorisations.',kind:FeedbackKind.error);}
+  finally{name.dispose();address.dispose();unit.dispose();price.dispose();if(mounted)setState(()=>_saving=false);}
+ }
  Future<void> _newMovement() async{
   final org=_organization;if(org==null)return;
   final draft=await showDialog<_StockDraft>(context:context,builder:(_)=>_StockMovementDialog(materials:_materials,warehouses:_warehouses));
