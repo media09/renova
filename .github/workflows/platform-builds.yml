@@ -2,9 +2,10 @@ name: RENOVA iOS build
 
 on:
   push:
-    branches: [main, renova/mobile-finalization]
+    branches: [main, renova/mobile-finalization, renova/quantity-pro]
     paths:
       - "lib/**"
+      - "test/**"
       - "ios/**"
       - "assets/**"
       - "pubspec.*"

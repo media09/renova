@@ -1,0 +1,1 @@
+alter table public.takeoff_measurements drop constraint if exists takeoff_measurements_item_id_fkey;

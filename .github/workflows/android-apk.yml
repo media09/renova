@@ -4,9 +4,10 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, renova/build-foundation, renova/build-release, renova/mobile-finalization]
+    branches: [main, renova/build-foundation, renova/build-release, renova/mobile-finalization, renova/quantity-pro]
     paths:
       - "lib/**"
+      - "test/**"
       - "android/**"
       - "assets/**"
       - "pubspec.*"

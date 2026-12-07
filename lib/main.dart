@@ -8,8 +8,8 @@ import 'core/feedback/renova_feedback.dart';
 import 'core/routing/invitation_link_handler.dart';
 import 'core/theme/renova_theme.dart';
 import 'features/calculators/calculator_toolkit_page.dart';
-import 'features/architect/architect_workspace_page.dart';
-import 'features/lab/beam_laboratory_page.dart';
+import 'features/takeoff/quantity_workspace_page.dart';
+import 'features/takeoff/offline_quantity_calculator_page.dart';
 import 'features/workbench/renova_learning_workbench_page.dart';
 import 'features/authentication/authentication_gate.dart';
 import 'features/authentication/authentication_page.dart';
@@ -1591,6 +1591,26 @@ class _NavItem extends StatelessWidget {
 }
 
 
+
+void _showComingSoon(BuildContext context, String moduleName) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      icon: const Icon(Icons.construction_rounded),
+      title: Text('$moduleName · Bientôt disponible'),
+      content: const Text(
+        'Ce module est temporairement indisponible. Notre équipe prépare son ouverture dans une prochaine mise à jour de RENOVA.',
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('Compris'),
+        ),
+      ],
+    ),
+  );
+}
+
 class _ToolsHubPage extends StatelessWidget {
   const _ToolsHubPage({required this.client});
   final SupabaseClient? client;
@@ -1614,6 +1634,26 @@ class _ToolsHubPage extends StatelessWidget {
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
         const SizedBox(height: 20),
         _ToolLaunchCard(
+          icon: Icons.calculate_rounded,
+          title: 'CALCULATRICE BTP HORS LIGNE',
+          subtitle: 'Calculs immédiats, sans API ni connexion',
+          description: 'Dalle, béton, maçonnerie, terrassement, carrelage, peinture, toiture, enduits et autres quantités. Historique facultatif conservé sur cet appareil.',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const OfflineQuantityCalculatorPage(),
+          )),
+        ),
+        const SizedBox(height: 12),
+        _ToolLaunchCard(
+          icon: Icons.straighten_rounded,
+          title: 'RENOVA QUANTITÉ PRO',
+          subtitle: 'Métré, plans et estimation des matériaux',
+          description: 'Centraliser les ouvrages, calibrer les mesures de plans, calculer les besoins en matériaux et préparer un devis.',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => QuantityWorkspacePage(client: client!),
+          )),
+        ),
+        const SizedBox(height: 12),
+        _ToolLaunchCard(
           icon: Icons.school_rounded,
           title: 'ACADEMY · MATERIALS LAB · SIMULATOR',
           subtitle: 'Apprentissage et expérimentations',
@@ -1628,9 +1668,7 @@ class _ToolsHubPage extends StatelessWidget {
           title: 'RENOVA ARCHITECT',
           subtitle: 'Études préliminaires et conception de plans',
           description: 'Préparer une première distribution des pièces à partir des dimensions du terrain.',
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const ArchitectWorkspacePage(),
-          )),
+          onTap: () => _showComingSoon(context, 'RENOVA ARCHITECT'),
         ),
         const SizedBox(height: 12),
         _ToolLaunchCard(
@@ -1638,9 +1676,7 @@ class _ToolsHubPage extends StatelessWidget {
           title: 'RENOVA LAB',
           subtitle: 'Laboratoire de résistance des matériaux',
           description: 'Explorer le comportement pédagogique d’une poutre sous charge répartie.',
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const BeamLaboratoryPage(),
-          )),
+          onTap: () => _showComingSoon(context, 'RENOVA LAB'),
         ),
       ],
     );

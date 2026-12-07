@@ -25,7 +25,7 @@ class _WorkforceWorkspacePageState extends State<WorkforceWorkspacePage>{
  Future<void> _loadData() async{
   final org=_organization;if(org==null)return;
   final r=await Future.wait<dynamic>([
-   widget.client.from('employees').select('id,full_name,job_title,phone,employment_status,employee_number').eq('organization_id',org.id).order('full_name'),
+   widget.client.from('employees').select('id,full_name,job_title,phone,email,employment_status,employee_number').eq('organization_id',org.id).order('full_name'),
    widget.client.from('construction_sites').select('id,name').eq('organization_id',org.id).order('name'),
    widget.client.from('work_logs').select('id,employee_id,site_id,work_date,hours,task_description,approved_by,employees(full_name),construction_sites(name)').eq('organization_id',org.id).order('work_date',ascending:false).limit(50),
    widget.client.from('employee_site_assignments').select('id,employee_id,site_id,assignment_role,starts_on,ends_on,is_active,employees(full_name),construction_sites(name)').eq('organization_id',org.id).eq('is_active',true).order('starts_on',ascending:false),
@@ -48,7 +48,7 @@ class _WorkforceWorkspacePageState extends State<WorkforceWorkspacePage>{
     const SizedBox(height:20),
     _sectionHeader('Équipe',_employees.length,Icons.groups_outlined),
     if(_employees.isEmpty)const _Message('Aucun employé enregistré.')
-    else ..._employees.map((e)=>Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.person_outline)),title:Text(e['full_name'].toString()),subtitle:Text((e['job_title']??'Poste non précisé').toString()+' • '+(e['phone']??'Téléphone non renseigné').toString()),trailing:Text(e['employment_status']=='active'?'Actif':'Inactif')))),
+    else ..._employees.map((e)=>Card(child:ListTile(leading:const CircleAvatar(child:Icon(Icons.person_outline)),title:Text(e['full_name'].toString()),subtitle:Text((e['job_title']??'Poste non précisé').toString()+' • '+(e['phone']??'Téléphone non renseigné').toString()),trailing:_canManage?PopupMenuButton<String>(onSelected:(action){if(action=='edit')_editEmployee(e);if(action=='delete')_deleteEmployee(e);},itemBuilder:(_)=>const [PopupMenuItem(value:'edit',child:Text('Modifier')),PopupMenuItem(value:'delete',child:Text('Supprimer'))]):Text(e['employment_status']=='active'?'Actif':'Inactif')))),
     if(_canManage&&_employees.isNotEmpty&&_sites.isNotEmpty)Wrap(spacing:8,children:[
      OutlinedButton.icon(onPressed:_busy?null:_assignEmployee,icon:const Icon(Icons.assignment_ind_outlined),label:const Text('Affecter à un chantier')),
      OutlinedButton.icon(onPressed:_busy?null:_recordWorkLog,icon:const Icon(Icons.schedule_outlined),label:const Text('Enregistrer des heures')),
@@ -73,6 +73,26 @@ class _WorkforceWorkspacePageState extends State<WorkforceWorkspacePage>{
    'p_email':draft.email,'p_employee_number':draft.number,'p_hire_date':null,'p_base_salary':null,'p_employee_id':_uuidV4(),
   });if(mounted)RenovaFeedback.show(context,message:'Le dossier employé a été créé.',kind:FeedbackKind.success);await _loadData();}
   catch(_){if(mounted)RenovaFeedback.show(context,message:'Le dossier employé n’a pas été créé. Vérifiez les informations et le numéro matricule.',kind:FeedbackKind.error);}
+  finally{if(mounted)setState(()=>_busy=false);}
+ }
+ Future<void> _editEmployee(Map<String,dynamic> employee) async{
+  final draft=await showDialog<_EmployeeDraft>(context:context,builder:(_)=>_EmployeeDialog(initial:employee,editing:true));
+  if(draft==null)return;setState(()=>_busy=true);
+  try{
+   await widget.client.from('employees').update({'full_name':draft.name,'job_title':draft.job.isEmpty?null:draft.job,'phone':draft.phone.isEmpty?null:draft.phone,'email':draft.email.isEmpty?null:draft.email,'employee_number':draft.number.isEmpty?null:draft.number}).eq('id',employee['id'].toString()).eq('organization_id',_organization!.id);
+   if(mounted)RenovaFeedback.show(context,message:'Le dossier employé a été modifié.',kind:FeedbackKind.success);
+   await _loadData();
+  }catch(_){if(mounted)RenovaFeedback.show(context,message:'Modification impossible. Vérifiez les autorisations et le matricule.',kind:FeedbackKind.error);}
+  finally{if(mounted)setState(()=>_busy=false);}
+ }
+ Future<void> _deleteEmployee(Map<String,dynamic> employee) async{
+  final confirm=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Supprimer cet employé ?'),content:Text('Voulez-vous supprimer le dossier de ${employee['full_name']} ? Les feuilles de temps ou affectations liées peuvent empêcher la suppression.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Annuler')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Supprimer'))]));
+  if(confirm!=true)return;setState(()=>_busy=true);
+  try{
+   await widget.client.from('employees').delete().eq('id',employee['id'].toString()).eq('organization_id',_organization!.id);
+   if(mounted)RenovaFeedback.show(context,message:'Le dossier employé a été supprimé.',kind:FeedbackKind.success);
+   await _loadData();
+  }catch(_){if(mounted)RenovaFeedback.show(context,message:'Suppression impossible : cet employé possède peut-être un historique de travail ou des affectations. Désactivez-le plutôt que de supprimer son historique.',kind:FeedbackKind.error);}
   finally{if(mounted)setState(()=>_busy=false);}
  }
  Future<void> _assignEmployee() async{
@@ -107,14 +127,15 @@ class _WorkforceWorkspacePageState extends State<WorkforceWorkspacePage>{
 }
 
 class _EmployeeDraft{const _EmployeeDraft(this.name,this.job,this.phone,this.email,this.number);final String name,job,phone,email,number;}
-class _EmployeeDialog extends StatefulWidget{const _EmployeeDialog();@override State<_EmployeeDialog> createState()=>_EmployeeDialogState();}
+class _EmployeeDialog extends StatefulWidget{const _EmployeeDialog({this.initial=const {},this.editing=false});final Map<String,dynamic> initial;final bool editing;@override State<_EmployeeDialog> createState()=>_EmployeeDialogState();}
 class _EmployeeDialogState extends State<_EmployeeDialog>{
  final _form=GlobalKey<FormState>();final _name=TextEditingController(),_job=TextEditingController(),_phone=TextEditingController(),_email=TextEditingController(),_number=TextEditingController();
+ @override void initState(){super.initState();_name.text=widget.initial['full_name']?.toString()??'';_job.text=widget.initial['job_title']?.toString()??'';_phone.text=widget.initial['phone']?.toString()??'';_email.text=widget.initial['email']?.toString()??'';_number.text=widget.initial['employee_number']?.toString()??'';}
  @override void dispose(){_name.dispose();_job.dispose();_phone.dispose();_email.dispose();_number.dispose();super.dispose();}
  @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Ajouter un employé'),
+      title: Text(widget.editing?'Modifier le dossier employé':'Ajouter un employé'),
       content: Form(
         key: _form,
         child: SingleChildScrollView(
@@ -140,7 +161,7 @@ class _EmployeeDialogState extends State<_EmployeeDialog>{
               _email.text.trim(), _number.text.trim(),
             ));
           },
-          child: const Text('Créer'),
+          child: Text(widget.editing?'Enregistrer les modifications':'Créer'),
         ),
       ],
     );
