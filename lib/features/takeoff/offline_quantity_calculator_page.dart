@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/feedback/renova_feedback.dart';
 import 'takeoff_engine.dart';
 
 /// Calculatrice BTP autonome : aucune requête réseau n'est effectuée ici.
@@ -104,9 +105,9 @@ class _OfflineQuantityCalculatorPageState extends State<OfflineQuantityCalculato
       _history.insert(0, _snapshot());
       if (_history.length > 100) _history = _history.take(100).toList();
       await _persistHistory();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Calcul enregistré sur cet appareil.')));
+      if (mounted) RenovaFeedback.show(context, message: 'Calcul enregistré sur cet appareil.', kind: FeedbackKind.success);
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Impossible d’enregistrer ce calcul localement.')));
+      if (mounted) RenovaFeedback.show(context, message: 'Impossible d’enregistrer ce calcul localement.', kind: FeedbackKind.error);
     } finally { if (mounted) setState(() => _saving = false); }
   }
 
