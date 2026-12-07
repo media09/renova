@@ -29,6 +29,7 @@ class _OfflineQuantityCalculatorPageState extends State<OfflineQuantityCalculato
     'slope': TextEditingController(text: '1.10'),
     'steel': TextEditingController(text: '100'),
     'compaction': TextEditingController(text: '1.15'),
+    'diameter': TextEditingController(text: '12'),
   };
   String _category = 'slab';
   TakeoffCalculation? _result;
@@ -37,8 +38,8 @@ class _OfflineQuantityCalculatorPageState extends State<OfflineQuantityCalculato
   List<Map<String, dynamic>> _history = [];
 
   double _n(String key) => double.parse(_fields[key]!.text.trim().replaceAll(',', '.'));
-  bool get _needsHeight => !{'tiling','custom','roofing','waterproofing','doors_windows','electrical','plumbing','gutters'}.contains(_category);
-  bool get _needsWidth => !{'electrical','plumbing','gutters'}.contains(_category);
+  bool get _needsHeight => !{'tiling','custom','roofing','waterproofing','doors_windows','electrical','plumbing','gutters','reinforcement'}.contains(_category);
+  bool get _needsWidth => !{'electrical','plumbing','gutters','reinforcement'}.contains(_category);
   bool get _isWall => {'masonry','painting','plaster','fence'}.contains(_category);
 
   @override void initState() { super.initState(); _loadHistory(); }
@@ -72,6 +73,7 @@ class _OfflineQuantityCalculatorPageState extends State<OfflineQuantityCalculato
         paintCoats: _n('coats'), plasterThicknessM: _n('plaster'),
         roofSlopeFactor: _n('slope'), steelKgPerM3: _n('steel'),
         backfillCompactionFactor: _n('compaction'),
+        barDiameterMm: _n('diameter'),
       );
       setState(() { _result = result; _error = null; });
     } on ArgumentError catch (e) { setState(() { _result = null; _error = e.message.toString(); }); }
@@ -198,6 +200,7 @@ class _OfflineQuantityCalculatorPageState extends State<OfflineQuantityCalculato
           if (_category == 'roofing') _number('slope', 'Coefficient de pente', '×'),
           if (_category == 'steel') _number('steel', 'Ratio indicatif acier / béton', 'kg/m³'),
           if (_category == 'backfill') _number('compaction', 'Coefficient d’approvisionnement', '×'),
+          if (_category == 'reinforcement') _number('diameter', 'Diamètre des barres', 'mm'),
           FilledButton.icon(onPressed: _calculate, icon: const Icon(Icons.calculate_outlined), label: const Text('Calculer maintenant')),
         ])),
         if (_error != null) ...[const SizedBox(height: 12), Text(_error!, style: TextStyle(color: colors.error))],
