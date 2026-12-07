@@ -138,6 +138,7 @@ class _QuantityWorkspacePageState extends State<QuantityWorkspacePage> {
         };
       }).toList();
       if(materialRows.isNotEmpty)await widget.client.from('takeoff_material_requirements').insert(materialRows);
+      await widget.client.from('takeoff_sessions').update({'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',session['id']);
       await _loadSession();
       if(mounted)RenovaFeedback.show(context,message:'Ouvrage ajouté au métré et besoins matériaux recalculés.',kind:FeedbackKind.success);
     }catch(error){
@@ -165,6 +166,7 @@ class _QuantityWorkspacePageState extends State<QuantityWorkspacePage> {
         'geometry':{'entered_value':draft.rawValue,'entered_unit':draft.rawUnit},
         'notes':draft.notes,'created_by':widget.client.auth.currentUser!.id,
       });
+      await widget.client.from('takeoff_sessions').update({'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',session['id']);
       await _loadSession();
       if(mounted)RenovaFeedback.show(context,message:'Mesure enregistrée dans le dossier.',kind:FeedbackKind.success);
     }catch(_){if(mounted)RenovaFeedback.show(context,message:'La mesure n’a pas pu être enregistrée.',kind:FeedbackKind.error);}
@@ -263,7 +265,7 @@ class _QuantityWorkspacePageState extends State<QuantityWorkspacePage> {
     final projectName=_projects.where((p)=>p['id']==session['project_id']).map((p)=>p['name']).firstOrNull?.toString();
     final planName=_documents.where((d)=>d['id']==session['plan_document_id']).map((d)=>d['title']).firstOrNull?.toString();
     return RefreshIndicator(onRefresh:_loadSession,child:ListView(padding:const EdgeInsets.all(18),children:[
-      Row(children:[IconButton(onPressed:()=>setState(()=>_session=null),icon:const Icon(Icons.arrow_back)),Expanded(child:Text(session['title'].toString(),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800))),PopupMenuButton<String>(onSelected:(v)async{await widget.client.from('takeoff_sessions').update({'status':v}).eq('id',session['id']);await _load();},itemBuilder:(_)=>const[PopupMenuItem(value:'draft',child:Text('Repasser en brouillon')),PopupMenuItem(value:'validated',child:Text('Marquer comme validé'))])]),
+      Row(children:[IconButton(onPressed:()=>setState(()=>_session=null),icon:const Icon(Icons.arrow_back)),Expanded(child:Text(session['title'].toString(),style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800))),PopupMenuButton<String>(onSelected:(v)async{await widget.client.from('takeoff_sessions').update({'status':v,'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',session['id']);await _load();},itemBuilder:(_)=>const[PopupMenuItem(value:'draft',child:Text('Repasser en brouillon')),PopupMenuItem(value:'validated',child:Text('Marquer comme validé'))])]),
       Wrap(spacing:8,children:[Chip(label:Text('État : '+session['status'].toString())),if(projectName!=null)Chip(avatar:const Icon(Icons.folder_outlined,size:16),label:Text(projectName))]),
       if(planLinked)Card(child:ListTile(leading:const Icon(Icons.picture_as_pdf_outlined),title:const Text('Plan PDF associé'),subtitle:Text(planName??'Document associé'),trailing:const Icon(Icons.open_in_new),onTap:_openPlan)),
       const SizedBox(height:14),
