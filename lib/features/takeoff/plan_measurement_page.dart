@@ -112,8 +112,8 @@ class _PlanMeasurementPageState extends State<PlanMeasurementPage> {
   }
   Future<void> _saveMeasurement({required String label,required String type,required double value,required String unit,required List<Offset> points,required bool createItem}) async {
     setState(()=>_saving=true);
+    String? itemId;
     try{
-      String? itemId;
       if(createItem){
         final item=await widget.client.from('takeoff_items').insert({
           'session_id':widget.sessionId,'organization_id':widget.organizationId,'category':'custom',
@@ -138,7 +138,10 @@ class _PlanMeasurementPageState extends State<PlanMeasurementPage> {
       if(!mounted)return;
       setState(() { _points.clear(); _saving=false; });
       _message('Mesure enregistrée dans le dossier de métré.');
-    }catch(_){if(mounted){setState(() { _saving=false; _points.clear(); });_message('La mesure n’a pas pu être enregistrée. Vérifiez vos permissions.');}}
+    }catch(_){
+      if(itemId!=null){try{await widget.client.from('takeoff_items').delete().eq('id',itemId);}catch(_){}}
+      if(mounted){setState(() { _saving=false; _points.clear(); });_message('La mesure n’a pas pu être enregistrée. Vérifiez vos permissions.');}
+    }
   }
   void _message(String text)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text)));
 
@@ -153,6 +156,13 @@ class _PlanMeasurementPageState extends State<PlanMeasurementPage> {
           Expanded(child:Text('Page $_pageNumber / $_pageCount',style:Theme.of(context).textTheme.labelLarge)),
           Text(scale,style:Theme.of(context).textTheme.labelSmall?.copyWith(color:_scaleMeters==null?Theme.of(context).colorScheme.error:Theme.of(context).colorScheme.primary)),
         ])),
+        Padding(padding:const EdgeInsets.fromLTRB(14,2,14,6),child:Text(
+          _tool==_PlanTool.calibrate?'Touchez deux points dont la distance réelle est connue pour définir l’échelle.':
+          _tool==_PlanTool.length?'Touchez les deux extrémités d’une longueur à relever.':
+          _tool==_PlanTool.area?'Touchez les sommets du contour, puis terminez la surface.':
+          'Touchez chaque symbole à compter, puis enregistrez le total.',
+          textAlign:TextAlign.center,style:Theme.of(context).textTheme.bodySmall,
+        )),
         Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:6),child:SegmentedButton<_PlanTool>(
           segments:const[
             ButtonSegment(value:_PlanTool.calibrate,icon:Icon(Icons.tune),label:Text('Échelle')),
