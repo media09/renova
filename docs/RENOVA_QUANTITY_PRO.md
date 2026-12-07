@@ -38,6 +38,7 @@ L'espace de métré rattaché à l'organisation reste disponible pour les dossie
 | Drainage | Volume de tranchée, longueur de conduite et lit de pose indicatif |
 | Gouttières | Longueur développée de gouttières / chéneaux |
 | Fosse / réservoir / piscine | Volume géométrique utile ou capacité brute |
+| Ferraillage (poids) | Masse théorique des barres à partir du diamètre, des longueurs et du nombre saisis |
 | Ouvrage personnalisé | Quantité géométrique de base |
 
 Les unités de saisie de dimensions sont le mètre, les surfaces en m², les volumes en m³ et les masses en kg. Les nombres décimaux peuvent être saisis avec un point ou une virgule.
@@ -69,7 +70,7 @@ L'historique de la calculatrice autonome est distinct des dossiers partagés et 
 
 Les dosages et rendements sont des hypothèses de quantification modifiables, pas des formulations certifiées ni des prescriptions réglementaires. Les ouvertures, pertes spécifiques, humidité des granulats, granulométrie, compactage, recouvrements, débords, supports et conditions d'exécution doivent être vérifiés sur le projet réel.
 
-Le ratio acier est une estimation budgétaire très sommaire. Il ne dimensionne aucune poutre, dalle, poteau, semelle ou fondation et ne doit jamais servir de plan de ferraillage. Les dimensionnements structurels, stabilité, sécurité incendie et conformité réglementaire doivent être établis ou validés par un professionnel compétent.
+Le ratio acier kg/m³ est une estimation budgétaire très sommaire. Le calcul de masse des barres utilise uniquement la formule théorique Ø²/162 kg/m à partir du diamètre, du nombre et des longueurs fournis par l'utilisateur. Aucun de ces outils ne dimensionne une poutre, dalle, poteau, semelle ou fondation et ne remplace un plan de ferraillage validé. Les dimensionnements structurels, stabilité, sécurité incendie et conformité réglementaire doivent être établis ou validés par un professionnel compétent.
 
 ## Tests
 
