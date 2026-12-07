@@ -57,7 +57,7 @@ class _PlanMeasurementPageState extends State<PlanMeasurementPage> {
   }
   void _tap(Offset pos){
     if(_loading||_saving)return;
-    final p=Offset((pos.dx/_canvasWidth).clamp(0.0,1.0),(pos.dy/_pageHeight).clamp(0.0,1.0));
+    final p=Offset((pos.dx/_canvasWidth).clamp(0.0,1.0).toDouble(),(pos.dy/_pageHeight).clamp(0.0,1.0).toDouble());
     setState(()=>_points.add(p));
     if(_tool==_PlanTool.calibrate&&_points.length==2)_calibrate();
     if(_tool==_PlanTool.length&&_points.length==2)_saveLine();
