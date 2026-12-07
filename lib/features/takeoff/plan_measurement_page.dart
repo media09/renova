@@ -45,7 +45,7 @@ class _PlanMeasurementPageState extends State<PlanMeasurementPage> {
     try{
       final page=await doc.getPage(number);
       final w=page.width,h=page.height;
-      final rendered=await page.render(width:(w*1.8).round(),height:(h*1.8).round(),format:PdfPageImageFormat.PNG);
+      final rendered=await page.render(width:w*1.8,height:h*1.8,format:PdfPageImageFormat.png);
       await page.close();
       if(!mounted)return;
       setState(() { _pageNumber=number; _pageHeight=_canvasWidth*h/w; _pageBytes=rendered?.bytes; _loading=false; _points.clear(); });
