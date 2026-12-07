@@ -26,7 +26,7 @@ class _InventoryWorkspacePageState extends State<InventoryWorkspacePage>{
   final org=_organization;if(org==null)return;
   final result=await Future.wait<dynamic>([
    widget.client.from('materials').select('id,name,unit,default_unit_price,is_active').eq('organization_id',org.id).eq('is_active',true).order('name'),
-   widget.client.from('warehouses').select('id,name').eq('organization_id',org.id).order('name'),
+   widget.client.from('warehouses').select('id,name,address').eq('organization_id',org.id).order('name'),
    widget.client.from('inventory_balances').select('id,quantity_on_hand,updated_at,materials(name,unit),warehouses(name)').eq('organization_id',org.id).order('updated_at',ascending:false),
    widget.client.from('stock_movements').select('id,movement_type,quantity,unit_cost,moved_at,reference,materials(name,unit),warehouses(name)').eq('organization_id',org.id).order('moved_at',ascending:false).limit(30),
    widget.client.rpc('has_organization_permission',params:{'p_organization_id':org.id,'p_permission':'inventory.manage'}),
