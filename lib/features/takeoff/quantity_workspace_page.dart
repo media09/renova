@@ -120,11 +120,11 @@ class _QuantityWorkspacePageState extends State<QuantityWorkspacePage> {
     setState(()=>_saving=true);
     String? itemId;
     try{
-      final calc=TakeoffEngine.calculate(category:draft.category,length:draft.length,width:draft.width,height:draft.height,count:draft.count,wastePercent:draft.waste,cementKgPerM3:draft.cement,sandM3PerM3:draft.sand,gravelM3PerM3:draft.gravel,blockPerM2:draft.blocks,openingAreaM2:draft.openings);
+      final calc=TakeoffEngine.calculate(category:draft.category,length:draft.length,width:draft.width,height:draft.height,count:draft.count,wastePercent:draft.waste,cementKgPerM3:draft.cement,sandM3PerM3:draft.sand,gravelM3PerM3:draft.gravel,blockPerM2:draft.blocks,openingAreaM2:draft.openings,barDiameterMm:draft.diameter);
       final item=await widget.client.from('takeoff_items').insert({
         'session_id':session['id'],'organization_id':org.id,'category':draft.category,'description':draft.description,
         'unit':calc.unit,'quantity':calc.quantity,'formula':calc.formula,'assumptions':calc.assumptions,
-        'parameters':{'length_m':draft.length,'width_m':draft.width,'height_m':draft.height,'count':draft.count,'waste_percent':draft.waste,'cement_kg_per_m3':draft.cement,'sand_m3_per_m3':draft.sand,'gravel_m3_per_m3':draft.gravel,'blocks_per_m2':draft.blocks,'opening_area_m2':draft.openings},
+        'parameters':{'length_m':draft.length,'width_m':draft.width,'height_m':draft.height,'count':draft.count,'waste_percent':draft.waste,'cement_kg_per_m3':draft.cement,'sand_m3_per_m3':draft.sand,'gravel_m3_per_m3':draft.gravel,'blocks_per_m2':draft.blocks,'opening_area_m2':draft.openings,'bar_diameter_mm':draft.diameter},
         'position':_items.length,
       }).select().single();
       itemId=item['id'].toString();
@@ -287,9 +287,9 @@ class _QuantityWorkspacePageState extends State<QuantityWorkspacePage> {
 }
 
 class _TakeoffItemDraft {
-  const _TakeoffItemDraft({required this.category,required this.description,required this.length,required this.width,required this.height,required this.count,required this.waste,required this.cement,required this.sand,required this.gravel,required this.blocks,required this.openings});
+  const _TakeoffItemDraft({required this.category,required this.description,required this.length,required this.width,required this.height,required this.count,required this.waste,required this.cement,required this.sand,required this.gravel,required this.blocks,required this.openings,required this.diameter});
   final String category,description;
-  final double length,width,height,count,waste,cement,sand,gravel,blocks,openings;
+  final double length,width,height,count,waste,cement,sand,gravel,blocks,openings,diameter;
 }
 class _TakeoffItemDialog extends StatefulWidget {
   const _TakeoffItemDialog();
@@ -297,14 +297,15 @@ class _TakeoffItemDialog extends StatefulWidget {
 }
 class _TakeoffItemDialogState extends State<_TakeoffItemDialog>{
   final _form=GlobalKey<FormState>();final _description=TextEditingController();
-  final Map<String,TextEditingController> _v={'length':TextEditingController(text:'1'),'width':TextEditingController(text:'1'),'height':TextEditingController(text:'1'),'count':TextEditingController(text:'1'),'waste':TextEditingController(text:'5'),'cement':TextEditingController(text:'350'),'sand':TextEditingController(text:'0.45'),'gravel':TextEditingController(text:'0.80'),'blocks':TextEditingController(text:'12.5'),'openings':TextEditingController(text:'0')};
+  final Map<String,TextEditingController> _v={'length':TextEditingController(text:'1'),'width':TextEditingController(text:'1'),'height':TextEditingController(text:'1'),'count':TextEditingController(text:'1'),'waste':TextEditingController(text:'5'),'cement':TextEditingController(text:'350'),'sand':TextEditingController(text:'0.45'),'gravel':TextEditingController(text:'0.80'),'blocks':TextEditingController(text:'12.5'),'openings':TextEditingController(text:'0'),'diameter':TextEditingController(text:'12')};
   String _category='concrete';
+  bool get _needsWidth => !{'electrical','plumbing','gutters','reinforcement'}.contains(_category);
   double _n(String k)=>double.tryParse(_v[k]!.text.trim().replaceAll(',','.'))??-1;
   @override void dispose(){_description.dispose();for(final c in _v.values){c.dispose();}super.dispose();}
   @override Widget build(BuildContext context)=>AlertDialog(title:const Text('Ajouter un ouvrage'),content:SizedBox(width:500,child:SingleChildScrollView(child:Form(key:_form,child:Column(mainAxisSize:MainAxisSize.min,children:[
     DropdownButtonFormField<String>(value:_category,isExpanded:true,decoration:const InputDecoration(labelText:'Type d’ouvrage'),items:TakeoffEngine.categories.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),onChanged:(v)=>setState(()=>_category=v??'concrete')),
     const SizedBox(height:10),TextFormField(controller:_description,decoration:const InputDecoration(labelText:'Désignation',hintText:'Dalle du rez-de-chaussée'),validator:(v)=>(v?.trim().length??0)<2?'Saisissez une désignation.':null),
-    _field('length','Longueur','m'),_field('width','Largeur','m'),
+    _field('length','Longueur','m'),if(_needsWidth)_field('width','Largeur','m'),
     if(!{'tiling','custom','roofing','waterproofing','doors_windows','electrical','plumbing','gutters'}.contains(_category))_field('height',_category=='excavation'?'Profondeur':'Hauteur / épaisseur','m'),
     _field('count','Nombre d’éléments / surfaces','unités'),_field('waste','Marge de pertes','%'),
     if(_category=='concrete'||_category=='slab'||_category=='screed')...[
@@ -314,13 +315,14 @@ class _TakeoffItemDialogState extends State<_TakeoffItemDialog>{
       if(_category!='screed')_field('gravel','Gravier par m³','m³'),
     ],
     if(_category=='masonry'||_category=='fence')_field('blocks','Blocs par m²','unités'),
+    if(_category=='reinforcement')_field('diameter','Diamètre des barres','mm'),
     if({'masonry','fence','painting','plaster','tiling'}.contains(_category))_field('openings','Surface des ouvertures / réservations','m²'),
   ])))),
   actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Annuler')),FilledButton(onPressed:(){
     if(!_form.currentState!.validate())return;
-    final keys=['length','width','count','waste',if(!{'tiling','custom','roofing','waterproofing','doors_windows','electrical','plumbing','gutters'}.contains(_category))'height'];
+    final keys=['length',if(_needsWidth)'width','count','waste',if(!{'tiling','custom','roofing','waterproofing','doors_windows','electrical','plumbing','gutters'}.contains(_category))'height'];
     if(keys.any((k)=>_n(k)<0)||_n('waste')>100)return;
-    Navigator.pop(context,_TakeoffItemDraft(category:_category,description:_description.text.trim(),length:_n('length'),width:_n('width'),height:!{'tiling','custom','roofing','waterproofing','doors_windows','electrical','plumbing','gutters'}.contains(_category)?_n('height'):1,count:_n('count'),waste:_n('waste'),cement:_n('cement'),sand:_n('sand'),gravel:_n('gravel'),blocks:_n('blocks'),openings:_n('openings')));
+    Navigator.pop(context,_TakeoffItemDraft(category:_category,description:_description.text.trim(),length:_n('length'),width:_needsWidth?_n('width'):1,height:!{'tiling','custom','roofing','waterproofing','doors_windows','electrical','plumbing','gutters'}.contains(_category)?_n('height'):1,count:_n('count'),waste:_n('waste'),cement:_n('cement'),sand:_n('sand'),gravel:_n('gravel'),blocks:_n('blocks'),openings:_n('openings'),diameter:_n('diameter')));
   },child:const Text('Calculer et ajouter'))]);
   Widget _field(String key,String label,String unit)=>Padding(padding:const EdgeInsets.only(top:9),child:TextFormField(controller:_v[key],keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:InputDecoration(labelText:label,suffixText:unit),validator:(v){final n=double.tryParse((v??'').trim().replaceAll(',','.'));if(n==null||!n.isFinite||n<0)return'Valeur invalide.';if(n==0&&key!='waste'&&key!='openings')return'La valeur doit être supérieure à zéro.';return null;}));
 }
