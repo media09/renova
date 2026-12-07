@@ -7,6 +7,7 @@ import '../../core/feedback/renova_feedback.dart';
 import '../projects/data/workspace_repository.dart';
 import '../sales/sales_workspace_page.dart';
 import 'takeoff_engine.dart';
+import 'plan_measurement_page.dart';
 
 class QuantityWorkspacePage extends StatefulWidget {
   const QuantityWorkspacePage({super.key, required this.client});
@@ -173,14 +174,25 @@ class _QuantityWorkspacePageState extends State<QuantityWorkspacePage> {
   double _pow(double value,int n)=>n==2?value*value:n==3?value*value*value:value;
 
   Future<void> _openPlan() async {
-    final session=_session;if(session==null||session['plan_document_id']==null)return;
+    final session=_session;
+    final organization=_organization;
+    if(session==null||organization==null||session['plan_document_id']==null)return;
     final matches=_documents.where((d)=>d['id']==session['plan_document_id']);
     if(matches.isEmpty){RenovaFeedback.show(context,message:'Le plan associé n’est plus accessible dans vos documents.',kind:FeedbackKind.warning);return;}
-    final doc=matches.first,bucket=doc['site_id']==null?'renova-org-documents':'renova-site-documents';
+    final doc=matches.first;
     try{
-      final url=await widget.client.storage.from(bucket).createSignedUrl(doc['storage_path'].toString(),90);
-      await launchUrl(Uri.parse(url),mode:LaunchMode.externalApplication);
-    }catch(_){if(mounted)RenovaFeedback.show(context,message:'Le plan n’a pas pu être ouvert. Vérifiez vos droits sur le document.',kind:FeedbackKind.error);}
+      await Navigator.of(context).push<bool>(MaterialPageRoute<bool>(
+        builder: (_) => PlanMeasurementPage(
+          client: widget.client,
+          organizationId: organization.id,
+          sessionId: session['id'].toString(),
+          document: doc,
+        ),
+      ));
+      await _loadSession();
+    }catch(_){
+      if(mounted)RenovaFeedback.show(context,message:'Le plan n’a pas pu être ouvert. Vérifiez vos droits sur le document.',kind:FeedbackKind.error);
+    }
   }
   Future<void> _deleteItem(Map<String,dynamic> item) async {
     try{await widget.client.from('takeoff_items').delete().eq('id',item['id']);await _loadSession();}
