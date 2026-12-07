@@ -134,6 +134,7 @@ class _PlanMeasurementPageState extends State<PlanMeasurementPage> {
         'geometry':{'tool':type,'points':points.map((p)=>{'x':p.dx,'y':p.dy}).toList()},
         'notes':'Relevé réalisé sur le plan PDF importé.','created_by':widget.client.auth.currentUser!.id,
       });
+      await widget.client.from('takeoff_sessions').update({'updated_at':DateTime.now().toUtc().toIso8601String()}).eq('id',widget.sessionId);
       if(!mounted)return;
       setState(() { _points.clear(); _saving=false; });
       _message('Mesure enregistrée dans le dossier de métré.');
