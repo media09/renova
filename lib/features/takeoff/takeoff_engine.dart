@@ -43,6 +43,16 @@ class TakeoffEngine {
     'formwork': 'Coffrage',
     'steel': 'Estimation indicative d’acier',
     'waterproofing': 'Étanchéité',
+    'paving': 'Pavage / dallage extérieur',
+    'staircase': 'Escalier en béton (estimation géométrique)',
+    'fence': 'Mur de clôture',
+    'doors_windows': 'Portes et fenêtres (surfaces)',
+    'electrical': 'Électricité (câbles et gaines)',
+    'plumbing': 'Plomberie (canalisations)',
+    'drainage': 'Drainage / tranchée technique',
+    'gutters': 'Gouttières / chéneaux',
+    'septic_tank': 'Volume utile de fosse / réservoir',
+    'pool': 'Volume de piscine / bassin',
     'custom': 'Ouvrage personnalisé',
   };
 
@@ -201,6 +211,79 @@ class TakeoffEngine {
         formula = 'Longueur × largeur × nombre de surfaces';
         assumptions = 'Surface à traiter avant relevés, recouvrements et remontées. Respecter le système et les consommations du fabricant.';
         add('Système d’étanchéité', quantity, 'm²', 'Surface nette avant relevés et recouvrements');
+        break;
+      case 'paving':
+        quantity = area;
+        unit = 'm²';
+        formula = 'Longueur × largeur × nombre de surfaces';
+        assumptions = 'Surface de pavage. L’épaisseur saisie sert à estimer le lit de fondation; vérifier la structure de chaussée et le compactage.';
+        add('Pavés / dalles extérieures', quantity, 'm²', 'Surface nette avant découpes');
+        add('Lit de sable', quantity * 0.03, 'm³', 'Épaisseur indicative de 3 cm');
+        add('Grave de fondation', quantity * height, 'm³', 'Surface × épaisseur de fondation saisie');
+        break;
+      case 'staircase':
+        quantity = width * length * height / 2 * count;
+        unit = 'm³';
+        formula = 'Largeur de volée × développement horizontal × hauteur totale ÷ 2';
+        assumptions = 'Approximation du volume du prisme triangulaire des marches. La paillasse, les paliers, les limons et les armatures doivent être ajoutés séparément.';
+        add('Béton d’escalier (volume géométrique)', quantity, 'm³', 'Prisme triangulaire simplifié');
+        break;
+      case 'fence':
+        quantity = wallArea;
+        unit = 'm²';
+        formula = '(Longueur × hauteur × nombre) − ouvertures';
+        assumptions = 'Surface nette du mur de clôture; poteaux, chaînages, semelles et portails non inclus.';
+        add('Blocs de clôture', quantity * blockPerM2, 'unité', '${blockPerM2.toStringAsFixed(2)} blocs/m²');
+        add('Ciment pour mortier (indicatif)', quantity * 0.20, 'sac', '0,20 sac/m² indicatif');
+        add('Sable pour mortier (indicatif)', quantity * 0.025, 'm³', '0,025 m³/m² indicatif');
+        break;
+      case 'doors_windows':
+        quantity = area;
+        unit = 'm²';
+        formula = 'Largeur × hauteur de baie × nombre';
+        assumptions = 'Surface géométrique des baies. Les dimensions de fabrication, jeux de pose, dormants et accessoires sont à vérifier séparément.';
+        break;
+      case 'electrical':
+        quantity = length * count;
+        unit = 'm';
+        formula = 'Longueur de parcours × nombre de circuits / lignes';
+        assumptions = 'Longueur de parcours saisie manuellement. Prévoir les remontées, réserves, tableaux, sections et protections selon le schéma électrique.';
+        add('Câble électrique (longueur estimée)', quantity, 'm', 'Longueur des parcours avant marge');
+        add('Gaine / conduit (longueur estimée)', quantity, 'm', 'Un parcours de gaine par longueur saisie');
+        break;
+      case 'plumbing':
+        quantity = length * count;
+        unit = 'm';
+        formula = 'Longueur de canalisation × nombre de lignes';
+        assumptions = 'Longueur saisie manuellement. Diamètres, pression, pente, raccords, vannes et pertes de charge ne sont pas dimensionnés.';
+        add('Canalisation (longueur)', quantity, 'm', 'Longueur de parcours avant marge');
+        break;
+      case 'drainage':
+        quantity = volume;
+        unit = 'm³';
+        formula = 'Longueur × largeur de tranchée × profondeur × nombre';
+        assumptions = 'Volume de fouille prismatique. Pente, lit de pose, diamètre, regards et évacuation sont à calculer séparément.';
+        add('Canalisation de drainage', length * count, 'm', 'Longueur de tranchée');
+        add('Lit de pose en sable (indicatif)', length * width * 0.10 * count, 'm³', 'Lit de pose de 10 cm indicatif');
+        break;
+      case 'gutters':
+        quantity = length * count;
+        unit = 'm';
+        formula = 'Longueur développée × nombre de lignes';
+        assumptions = 'Longueur de gouttières ou chéneaux. Descentes, crochets, raccords et pentes sont à compter séparément.';
+        add('Gouttière / chéneau', quantity, 'm', 'Longueur développée avant marge');
+        break;
+      case 'septic_tank':
+        quantity = volume;
+        unit = 'm³';
+        formula = 'Longueur intérieure × largeur intérieure × hauteur utile × nombre';
+        assumptions = 'Volume géométrique utile brut. Cloisons, volume mort, garde libre, ventilation, étanchéité et règles sanitaires non inclus.';
+        break;
+      case 'pool':
+        quantity = volume;
+        unit = 'm³';
+        formula = 'Longueur × largeur × profondeur moyenne × nombre';
+        assumptions = 'Volume géométrique d’eau avec profondeur moyenne saisie. Fond incliné, marches, débordement et équipements non déduits.';
         break;
       case 'custom':
         quantity = area;
