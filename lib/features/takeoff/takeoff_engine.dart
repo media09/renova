@@ -90,7 +90,7 @@ class TakeoffEngine {
     if (length == 0 || width == 0 || count == 0) {
       throw ArgumentError('La longueur, la largeur et le nombre doivent être supérieurs à zéro.');
     }
-    if (wastePercent > 100 || openingAreaM2 > length * (category == 'masonry' || category == 'painting' || category == 'plaster' ? height : width) * count) {
+    if (wastePercent > 100 || openingAreaM2 > length * (category == 'masonry' || category == 'painting' || category == 'plaster' || category == 'fence' ? height : width) * count) {
       throw ArgumentError('La marge ou la surface des ouvertures est invalide.');
     }
     if (bagWeightKg == 0 || paintYieldM2PerL == 0 || backfillCompactionFactor == 0) {
