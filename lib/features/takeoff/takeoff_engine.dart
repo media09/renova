@@ -53,6 +53,7 @@ class TakeoffEngine {
     'gutters': 'Gouttières / chéneaux',
     'septic_tank': 'Volume utile de fosse / réservoir',
     'pool': 'Volume de piscine / bassin',
+    'reinforcement': 'Poids de barres d’acier (diamètre connu)',
     'custom': 'Ouvrage personnalisé',
   };
 
@@ -77,12 +78,13 @@ class TakeoffEngine {
     double roofSlopeFactor = 1.10,
     double steelKgPerM3 = 100,
     double backfillCompactionFactor = 1.15,
+    double barDiameterMm = 12,
   }) {
     final values = [
       length, width, height, count, wastePercent, cementKgPerM3,
       sandM3PerM3, gravelM3PerM3, blockPerM2, openingAreaM2,
       bagWeightKg, paintYieldM2PerL, paintCoats, plasterThicknessM,
-      roofSlopeFactor, steelKgPerM3, backfillCompactionFactor,
+      roofSlopeFactor, steelKgPerM3, backfillCompactionFactor, barDiameterMm,
     ];
     if (values.any((v) => !v.isFinite || v < 0)) {
       throw ArgumentError('Les paramètres doivent être des nombres finis positifs ou nuls.');
@@ -93,7 +95,7 @@ class TakeoffEngine {
     if (wastePercent > 100 || openingAreaM2 > length * (category == 'masonry' || category == 'painting' || category == 'plaster' || category == 'fence' ? height : width) * count) {
       throw ArgumentError('La marge ou la surface des ouvertures est invalide.');
     }
-    if (bagWeightKg == 0 || paintYieldM2PerL == 0 || backfillCompactionFactor == 0) {
+    if (bagWeightKg == 0 || paintYieldM2PerL == 0 || backfillCompactionFactor == 0 || (category == 'reinforcement' && barDiameterMm == 0)) {
       throw ArgumentError('Le poids du sac, le rendement et le coefficient doivent être supérieurs à zéro.');
     }
 
@@ -284,6 +286,13 @@ class TakeoffEngine {
         unit = 'm³';
         formula = 'Longueur × largeur × profondeur moyenne × nombre';
         assumptions = 'Volume géométrique d’eau avec profondeur moyenne saisie. Fond incliné, marches, débordement et équipements non déduits.';
+        break;
+      case 'reinforcement':
+        quantity = length * count * (barDiameterMm * barDiameterMm / 162);
+        unit = 'kg';
+        formula = 'Longueur d’une barre × nombre de barres × diamètre² ÷ 162';
+        assumptions = 'Poids théorique de barres droites à partir du diamètre et des longueurs saisis. Le diamètre, le nombre, les longueurs, ancrages, recouvrements et façonnages doivent provenir du plan de ferraillage validé; aucun dimensionnement n’est effectué.';
+        add('Acier à béton HA Ø${barDiameterMm.toStringAsFixed(0)} mm', quantity, 'kg', 'Masse linéique théorique Ø²/162 kg/m');
         break;
       case 'custom':
         quantity = area;
