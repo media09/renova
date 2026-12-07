@@ -29,6 +29,15 @@ L'espace de métré rattaché à l'organisation reste disponible pour les dossie
 | Coffrage | Surface géométrique estimative des faces |
 | Acier | Ratio budgétaire indicatif kg/m³, jamais un plan de ferraillage |
 | Étanchéité | Surface de traitement avant relevés et recouvrements |
+| Pavage / dallage extérieur | Surface, lit de sable et grave de fondation selon épaisseur |
+| Escalier | Volume triangulaire simplifié de la volée |
+| Clôture | Surface nette, blocs et mortier indicatifs |
+| Portes / fenêtres | Surfaces géométriques des baies |
+| Électricité | Longueurs de câbles et gaines par parcours |
+| Plomberie | Longueurs de canalisations |
+| Drainage | Volume de tranchée, longueur de conduite et lit de pose indicatif |
+| Gouttières | Longueur développée de gouttières / chéneaux |
+| Fosse / réservoir / piscine | Volume géométrique utile ou capacité brute |
 | Ouvrage personnalisé | Quantité géométrique de base |
 
 Les unités de saisie de dimensions sont le mètre, les surfaces en m², les volumes en m³ et les masses en kg. Les nombres décimaux peuvent être saisis avec un point ou une virgule.
