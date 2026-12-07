@@ -37,8 +37,9 @@ class _OfflineQuantityCalculatorPageState extends State<OfflineQuantityCalculato
   List<Map<String, dynamic>> _history = [];
 
   double _n(String key) => double.parse(_fields[key]!.text.trim().replaceAll(',', '.'));
-  bool get _needsHeight => !{'tiling','custom','roofing','waterproofing'}.contains(_category);
-  bool get _isWall => {'masonry','painting','plaster'}.contains(_category);
+  bool get _needsHeight => !{'tiling','custom','roofing','waterproofing','doors_windows','electrical','plumbing','gutters'}.contains(_category);
+  bool get _needsWidth => !{'electrical','plumbing','gutters'}.contains(_category);
+  bool get _isWall => {'masonry','painting','plaster','fence'}.contains(_category);
 
   @override void initState() { super.initState(); _loadHistory(); }
   @override void dispose() { for (final c in _fields.values) { c.dispose(); } super.dispose(); }
@@ -62,7 +63,7 @@ class _OfflineQuantityCalculatorPageState extends State<OfflineQuantityCalculato
     if (!_form.currentState!.validate()) return;
     try {
       final result = TakeoffEngine.calculate(
-        category: _category, length: _n('length'), width: _n('width'),
+        category: _category, length: _n('length'), width: _needsWidth ? _n('width') : 1,
         height: _needsHeight ? _n('height') : 1, count: _n('count'),
         wastePercent: _n('waste'), cementKgPerM3: _n('cement'),
         sandM3PerM3: _n('sand'), gravelM3PerM3: _n('gravel'),
@@ -173,7 +174,7 @@ class _OfflineQuantityCalculatorPageState extends State<OfflineQuantityCalculato
           const SizedBox(height: 12),
           Text('Dimensions principales', style: Theme.of(context).textTheme.titleMedium),
           _number('length', _isWall ? 'Longueur totale des murs' : 'Longueur', 'm'),
-          _number('width', 'Largeur', 'm'),
+          if (_needsWidth) _number('width', 'Largeur', 'm'),
           if (_needsHeight) _number('height', _category == 'excavation' ? 'Profondeur' : _isWall ? 'Hauteur des murs' : 'Épaisseur / hauteur', 'm'),
           _number('count', 'Nombre d’éléments / surfaces', 'unité'),
           _number('waste', 'Marge de pertes', '%', mustBePositive: false),
@@ -187,7 +188,7 @@ class _OfflineQuantityCalculatorPageState extends State<OfflineQuantityCalculato
               _number('gravel', 'Gravier par m³', 'm³'),
             ],
           ],
-          if (_category == 'masonry') _number('blocks', 'Blocs par m²', 'blocs'),
+          if (_category == 'masonry' || _category == 'fence') _number('blocks', 'Blocs par m²', 'blocs'),
           if (_category == 'painting') ...[
             const Divider(height: 24), Text('Peinture', style: Theme.of(context).textTheme.titleMedium),
             _number('yield', 'Rendement fabricant', 'm²/L'),
