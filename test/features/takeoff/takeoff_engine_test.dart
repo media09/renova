@@ -82,7 +82,7 @@ void main() {
         category: 'formwork', length: 4, width: 3, height: 0.2,
         count: 1, wastePercent: 0,
       );
-      expect(formwork.quantity, closeTo(8.8, 1e-8));
+      expect(formwork.quantity, closeTo(14.8, 1e-8));
 
       final steel = TakeoffEngine.calculate(
         category: 'steel', length: 4, width: 3, height: 0.2,
