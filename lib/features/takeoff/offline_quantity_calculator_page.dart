@@ -227,7 +227,8 @@ class _OfflineQuantityCalculatorPageState extends State<OfflineQuantityCalculato
         ..._history.map((entry) => Card(child: ListTile(
           leading: const Icon(Icons.history), title: Text(entry['title'].toString()),
           subtitle: Text('${(entry['quantity'] as num).toStringAsFixed(3)} ${entry['unit']} • ${entry['created_at'].toString().substring(0,16).replaceAll('T',' ')}'),
-          onTap: () => _showHistoryDetails(entry),\n          trailing: IconButton(tooltip: 'Supprimer', onPressed: () => _deleteHistory(entry['id'].toString()), icon: const Icon(Icons.delete_outline)),
+          onTap: () => _showHistoryDetails(entry),
+          trailing: IconButton(tooltip: 'Supprimer', onPressed: () => _deleteHistory(entry['id'].toString()), icon: const Icon(Icons.delete_outline)),
         ))),
         const SizedBox(height: 18),
         const Text('Les ratios de matériaux sont des estimations de métré. Les calculs de ferraillage et de structure doivent être réalisés et validés par un ingénieur compétent.', style: TextStyle(fontSize: 12)),
