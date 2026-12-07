@@ -9,6 +9,7 @@ import 'core/routing/invitation_link_handler.dart';
 import 'core/theme/renova_theme.dart';
 import 'features/calculators/calculator_toolkit_page.dart';
 import 'features/takeoff/quantity_workspace_page.dart';
+import 'features/takeoff/offline_quantity_calculator_page.dart';
 import 'features/architect/architect_workspace_page.dart';
 import 'features/lab/beam_laboratory_page.dart';
 import 'features/workbench/renova_learning_workbench_page.dart';
@@ -1614,6 +1615,16 @@ class _ToolsHubPage extends StatelessWidget {
         Text('Retrouvez ici les outils spécialisés de RENOVA. Les modules s’ouvrent dans leur propre espace afin de garder la navigation mobile simple.',
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
         const SizedBox(height: 20),
+        _ToolLaunchCard(
+          icon: Icons.calculate_rounded,
+          title: 'CALCULATRICE BTP HORS LIGNE',
+          subtitle: 'Calculs immédiats, sans API ni connexion',
+          description: 'Dalle, béton, maçonnerie, terrassement, carrelage, peinture, toiture, enduits et autres quantités. Historique facultatif conservé sur cet appareil.',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const OfflineQuantityCalculatorPage(),
+          )),
+        ),
+        const SizedBox(height: 12),
         _ToolLaunchCard(
           icon: Icons.straighten_rounded,
           title: 'RENOVA QUANTITÉ PRO',
