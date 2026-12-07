@@ -48,8 +48,8 @@ class _PlanMeasurementPageState extends State<PlanMeasurementPage> {
       final rendered=await page.render(width:(w*1.8).round(),height:(h*1.8).round(),format:PdfPageImageFormat.PNG);
       await page.close();
       if(!mounted)return;
-      setState(()=>{_pageNumber=number,_pageHeight=_canvasWidth*h/w,_pageBytes=rendered?.bytes,_loading=false,_points.clear()});
-    }catch(_){if(mounted)setState(()=>{_error='La page PDF demandée ne peut pas être affichée.',_loading=false});}
+      setState(() { _pageNumber=number; _pageHeight=_canvasWidth*h/w; _pageBytes=rendered?.bytes; _loading=false; _points.clear(); });
+    }catch(_){if(mounted)setState(() { _error='La page PDF demandée ne peut pas être affichée.'; _loading=false; });}
   }
   double _distance(Offset a,Offset b){
     final dx=(a.dx-b.dx)*_canvasWidth,dy=(a.dy-b.dy)*_pageHeight;
@@ -73,7 +73,7 @@ class _PlanMeasurementPageState extends State<PlanMeasurementPage> {
     if(meters==null||!mounted||_points.length!=2){if(mounted)setState(()=>_points.clear());return;}
     final pixels=_distance(_points[0],_points[1]);
     if(pixels<=0){setState(()=>_points.clear());return;}
-    setState(()=>{_scaleMeters=meters,_scalePixels=pixels,_points.clear()});
+    setState(() { _scaleMeters=meters; _scalePixels=pixels; _points.clear(); });
     await _saveMeasurement(label:'Calibration d’échelle',type:'custom',value:meters,unit:'m',points:const[],createItem:false);
   }
   Future<void> _saveLine() async {
@@ -135,9 +135,9 @@ class _PlanMeasurementPageState extends State<PlanMeasurementPage> {
         'notes':'Relevé réalisé sur le plan PDF importé.','created_by':widget.client.auth.currentUser!.id,
       });
       if(!mounted)return;
-      setState(()=>{_points.clear(),_saving=false});
+      setState(() { _points.clear(); _saving=false; });
       _message('Mesure enregistrée dans le dossier de métré.');
-    }catch(_){if(mounted){setState(()=>{_saving=false,_points.clear()});_message('La mesure n’a pas pu être enregistrée. Vérifiez vos permissions.');}}
+    }catch(_){if(mounted){setState(() { _saving=false; _points.clear(); });_message('La mesure n’a pas pu être enregistrée. Vérifiez vos permissions.');}}
   }
   void _message(String text)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text)));
 
@@ -159,7 +159,7 @@ class _PlanMeasurementPageState extends State<PlanMeasurementPage> {
             ButtonSegment(value:_PlanTool.area,icon:Icon(Icons.square_foot),label:Text('Surface')),
             ButtonSegment(value:_PlanTool.count,icon:Icon(Icons.pin_drop_outlined),label:Text('Compter')),
           ],
-          selected:{_tool},onSelectionChanged:(s)=>setState(()=>{_tool=s.first,_points.clear()}),
+          selected:{_tool},onSelectionChanged:(s)=>setState(() { _tool=s.first; _points.clear(); }),
         )),
         Expanded(child:_loading?const Center(child:CircularProgressIndicator()):_error!=null?Center(child:Padding(padding:const EdgeInsets.all(24),child:Text(_error!,textAlign:TextAlign.center))):InteractiveViewer(
           minScale:0.7,maxScale:6,boundaryMargin:const EdgeInsets.all(80),
