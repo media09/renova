@@ -309,7 +309,9 @@ class _TakeoffItemDialogState extends State<_TakeoffItemDialog>{
     _field('count','Nombre d’éléments / surfaces','unités'),_field('waste','Marge de pertes','%'),
     if(_category=='concrete'||_category=='slab'||_category=='screed')...[
       const Divider(height:24),Align(alignment:Alignment.centerLeft,child:Text('Hypothèses de dosage modifiables',style:Theme.of(context).textTheme.titleSmall)),
-      _field('cement','Ciment par m³','kg'),_field('sand','Sable par m³','m³'),_field('gravel','Gravier par m³','m³'),
+      _field('cement','Ciment par m³','kg'),
+      if(_category!='screed')_field('sand','Sable par m³','m³'),
+      if(_category!='screed')_field('gravel','Gravier par m³','m³'),
     ],
     if(_category=='masonry'||_category=='fence')_field('blocks','Blocs par m²','unités'),
     if({'masonry','fence','painting','plaster','tiling'}.contains(_category))_field('openings','Surface des ouvertures / réservations','m²'),
