@@ -10,8 +10,6 @@ import 'core/theme/renova_theme.dart';
 import 'features/calculators/calculator_toolkit_page.dart';
 import 'features/takeoff/quantity_workspace_page.dart';
 import 'features/takeoff/offline_quantity_calculator_page.dart';
-import 'features/architect/architect_workspace_page.dart';
-import 'features/lab/beam_laboratory_page.dart';
 import 'features/workbench/renova_learning_workbench_page.dart';
 import 'features/authentication/authentication_gate.dart';
 import 'features/authentication/authentication_page.dart';
@@ -1593,6 +1591,26 @@ class _NavItem extends StatelessWidget {
 }
 
 
+
+void _showComingSoon(BuildContext context, String moduleName) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      icon: const Icon(Icons.construction_rounded),
+      title: Text('$moduleName · Bientôt disponible'),
+      content: const Text(
+        'Ce module est temporairement indisponible. Notre équipe prépare son ouverture dans une prochaine mise à jour de RENOVA.',
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('Compris'),
+        ),
+      ],
+    ),
+  );
+}
+
 class _ToolsHubPage extends StatelessWidget {
   const _ToolsHubPage({required this.client});
   final SupabaseClient? client;
@@ -1650,9 +1668,7 @@ class _ToolsHubPage extends StatelessWidget {
           title: 'RENOVA ARCHITECT',
           subtitle: 'Études préliminaires et conception de plans',
           description: 'Préparer une première distribution des pièces à partir des dimensions du terrain.',
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const ArchitectWorkspacePage(),
-          )),
+          onTap: () => _showComingSoon(context, 'RENOVA ARCHITECT'),
         ),
         const SizedBox(height: 12),
         _ToolLaunchCard(
@@ -1660,9 +1676,7 @@ class _ToolsHubPage extends StatelessWidget {
           title: 'RENOVA LAB',
           subtitle: 'Laboratoire de résistance des matériaux',
           description: 'Explorer le comportement pédagogique d’une poutre sous charge répartie.',
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const BeamLaboratoryPage(),
-          )),
+          onTap: () => _showComingSoon(context, 'RENOVA LAB'),
         ),
       ],
     );
