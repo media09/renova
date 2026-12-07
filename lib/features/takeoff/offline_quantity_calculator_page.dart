@@ -138,7 +138,7 @@ class _OfflineQuantityCalculatorPageState extends State<OfflineQuantityCalculato
     await _persistHistory();
   }
 
-  Widget _number(String key, String label, String unit, {bool required = true}) {
+  Widget _number(String key, String label, String unit, {bool mustBePositive = true}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: TextFormField(
@@ -146,7 +146,7 @@ class _OfflineQuantityCalculatorPageState extends State<OfflineQuantityCalculato
         decoration: InputDecoration(labelText: label, suffixText: unit, border: const OutlineInputBorder()),
         validator: (value) {
           final n = double.tryParse((value ?? '').trim().replaceAll(',', '.'));
-          if (n == null || !n.isFinite || n < 0 || (required && n == 0)) return 'Saisissez une valeur valide.';
+          if (n == null || !n.isFinite || n < 0 || (mustBePositive && n == 0)) return 'Saisissez une valeur valide.';
           return null;
         },
       ),
@@ -176,7 +176,7 @@ class _OfflineQuantityCalculatorPageState extends State<OfflineQuantityCalculato
           _number('width', 'Largeur', 'm'),
           if (_needsHeight) _number('height', _category == 'excavation' ? 'Profondeur' : _isWall ? 'Hauteur des murs' : 'Épaisseur / hauteur', 'm'),
           _number('count', 'Nombre d’éléments / surfaces', 'unité'),
-          _number('waste', 'Marge de pertes', '%', required: false),
+          _number('waste', 'Marge de pertes', '%', mustBePositive: false),
           if (_isWall || _category == 'tiling') _number('openings', 'Surface totale à déduire (portes, fenêtres, réservations)', 'm²', required: false),
           if ({'concrete','slab','screed'}.contains(_category)) ...[
             const Divider(height: 24), Text('Dosage et conditionnement', style: Theme.of(context).textTheme.titleMedium),
