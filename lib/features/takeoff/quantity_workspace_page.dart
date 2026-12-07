@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../core/feedback/renova_feedback.dart';
 import '../projects/data/workspace_repository.dart';
 import '../sales/sales_workspace_page.dart';
