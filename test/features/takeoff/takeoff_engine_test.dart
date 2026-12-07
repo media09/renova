@@ -121,6 +121,16 @@ void main() {
       expect(openings.quantity, 7.2);
     });
 
+    test('calcule le poids théorique des barres avec diamètre connu', () {
+      final r = TakeoffEngine.calculate(
+        category: 'reinforcement', length: 12, width: 1, height: 1,
+        count: 20, wastePercent: 5, barDiameterMm: 12,
+      );
+      expect(r.quantity, closeTo(20 * 12 * 144 / 162, 1e-8));
+      expect(r.materials.single.quantityWithWaste, closeTo(r.quantity * 1.05, 1e-8));
+      expect(r.assumptions, contains('plan de ferraillage'));
+    });
+
     test('calcule les longueurs de réseaux et volumes techniques', () {
       final electrical = TakeoffEngine.calculate(
         category: 'electrical', length: 25, width: 1, height: 1,
