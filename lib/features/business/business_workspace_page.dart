@@ -307,7 +307,59 @@ class _CreateRecordDialogState extends State<_CreateRecordDialog>{
 }
 class _RecordTile extends StatelessWidget{
  const _RecordTile({required this.row,required this.module,this.onTap,this.onEdit,this.onDelete});final Map<String,dynamic> row;final _BusinessModule module;final VoidCallback? onTap,onEdit,onDelete;
- @override Widget build(BuildContext context){final title=(row['name']??row['display_name']??row['full_name']??row['title']??row['description']??row['number']??row['category']??'Enregistrement').toString();final subtitle=[row['status'],row['city'],row['job_title'],row['category'],row['body'],row['amount']!=null?row['amount'].toString()+' FCFA':null,row['default_unit_price']!=null?row['default_unit_price'].toString()+' FCFA / unité':null].where((v)=>v!=null&&v.toString().isNotEmpty).join(' • ');return Card(child:ListTile(leading:Icon(module.icon,color:Theme.of(context).colorScheme.primary),title:Text(title,maxLines:1,overflow:TextOverflow.ellipsis),subtitle:subtitle.isEmpty?null:Text(subtitle,maxLines:2,overflow:TextOverflow.ellipsis),trailing:row['read_at']==null&&module.table=='user_notifications'?const Icon(Icons.mark_email_unread_outlined):PopupMenuButton<String>(onSelected:(value){if(value=='edit')onEdit?.call();if(value=='delete')onDelete?.call();},itemBuilder:(_)=>[if(onEdit!=null)const PopupMenuItem(value:'edit',child:ListTile(dense:true,leading:Icon(Icons.edit_outlined),title:Text('Modifier'))),if(onDelete!=null)const PopupMenuItem(value:'delete',child:ListTile(dense:true,leading:Icon(Icons.delete_outline,color:Colors.red),title:Text('Supprimer')))]));}
+  @override
+  Widget build(BuildContext context) {
+    final title = (row['name'] ?? row['display_name'] ?? row['full_name'] ??
+        row['title'] ?? row['description'] ?? row['number'] ??
+        row['category'] ?? 'Enregistrement').toString();
+    final subtitle = [
+      row['status'], row['city'], row['job_title'], row['category'],
+      row['body'],
+      row['amount'] != null ? '${row['amount']} FCFA' : null,
+      row['default_unit_price'] != null
+          ? '${row['default_unit_price']} FCFA / unité' : null,
+    ].where((value) => value != null && value.toString().isNotEmpty)
+        .join(' • ');
+    return Card(
+      child: ListTile(
+        leading: Icon(module.icon,
+            color: Theme.of(context).colorScheme.primary),
+        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: subtitle.isEmpty
+            ? null
+            : Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+        trailing: row['read_at'] == null &&
+                module.table == 'user_notifications'
+            ? const Icon(Icons.mark_email_unread_outlined)
+            : PopupMenuButton<String>(
+                onSelected: (value) {
+                  if (value == 'edit') onEdit?.call();
+                  if (value == 'delete') onDelete?.call();
+                },
+                itemBuilder: (_) => [
+                  if (onEdit != null)
+                    const PopupMenuItem(
+                      value: 'edit',
+                      child: Row(children: [
+                        Icon(Icons.edit_outlined),
+                        SizedBox(width: 8),
+                        Text('Modifier'),
+                      ]),
+                    ),
+                  if (onDelete != null)
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Row(children: [
+                        Icon(Icons.delete_outline, color: Colors.red),
+                        SizedBox(width: 8),
+                        Text('Supprimer'),
+                      ]),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
 }
 class _EmptyPanel extends StatelessWidget{const _EmptyPanel({required this.title,required this.body});final String title,body;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.all(28),child:Column(mainAxisSize:MainAxisSize.min,children:[Icon(Icons.inbox_outlined,size:40,color:Theme.of(context).colorScheme.onSurfaceVariant),const SizedBox(height:12),Text(title,style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:6),Text(body,textAlign:TextAlign.center,style:Theme.of(context).textTheme.bodySmall)]));}
 class _ErrorPanel extends StatelessWidget{const _ErrorPanel({required this.message,required this.onRetry});final String message;final VoidCallback onRetry;@override Widget build(BuildContext context)=>Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.cloud_off_outlined,size:38),const SizedBox(height:12),Text(message,textAlign:TextAlign.center),const SizedBox(height:12),OutlinedButton.icon(onPressed:onRetry,icon:const Icon(Icons.refresh),label:const Text('Réessayer'))]));}
